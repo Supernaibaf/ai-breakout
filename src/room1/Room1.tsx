@@ -23,6 +23,19 @@ const DOOR_PANEL_STYLE = {
     transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
 } as const;
 
+/** Fraction of the doorway left uncovered once the door panel is squeezed to `scaleX(0.22)`. */
+const DOORWAY_OPEN_FRACTION = 0.78;
+
+/**
+ * Light from the room behind the door grows from the knob side (x 690) in step with the door panel,
+ * so it always fills exactly the uncovered part of the doorway.
+ */
+const DOOR_LIGHT_STYLE = {
+    transformBox: 'view-box',
+    transformOrigin: '690px 545px',
+    transition: `transform ${DOOR_OPEN_MS}ms ease-in-out, opacity ${DOOR_OPEN_MS}ms ease-in-out`,
+} as const;
+
 /** How long the cleaning bot takes to drive away from the light switch. */
 const BOT_MOVE_MS = 1400;
 
@@ -168,6 +181,14 @@ export default function Room1({ neonCode }: Room1Props) {
                     <stop offset="0" stopColor="#ffd84d" stopOpacity={0.55} />
                     <stop offset="1" stopColor="#ffd84d" stopOpacity={0} />
                 </linearGradient>
+                {/* Light falling through the open door: bright at the threshold, fading towards the viewer */}
+                <linearGradient id="door-light" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#fff1b8" stopOpacity={0.85} />
+                    <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
+                </linearGradient>
+                <filter id="soft-light" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation={6} />
+                </filter>
                 <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation={8} result="blur" />
                     <feMerge>
@@ -224,6 +245,8 @@ export default function Room1({ neonCode }: Room1Props) {
                 opacity={lightsOn ? 0 : 0.85}
                 pointerEvents="none"
             />
+            {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
+            <DoorLight open={doorOpen} />
             <NeonCode code={neonCode} visible={!lightsOn} />
             {/* Live region: screen readers announce what the door says */}
             <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
@@ -333,6 +356,25 @@ function LightSwitch({ on, reachable, onToggle }: { on: boolean; reachable: bool
             <rect x={604} y={518} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />
             <rect x={614} y={528} width={28} height={40} rx={3} fill="#fbfaf5" />
             <path d={on ? 'M 628 538 L 628 548' : 'M 628 548 L 628 558'} strokeWidth={5} />
+        </g>
+    );
+}
+
+/** Lit room behind the door: a glowing doorway and a beam spreading across the floor towards the viewer. */
+function DoorLight({ open }: { open: boolean }) {
+    return (
+        <g
+            pointerEvents="none"
+            style={{
+                ...DOOR_LIGHT_STYLE,
+                transform: open ? `scaleX(${DOORWAY_OPEN_FRACTION})` : 'scaleX(0)',
+                opacity: open ? 1 : 0,
+            }}
+        >
+            {/* Doorway: the full opening, scaled down to the uncovered part */}
+            <rect x={690} y={330} width={220} height={430} fill="#fff6d6" />
+            {/* Beam on the floor; its edges point back to the light source behind the door */}
+            <polygon points="690,760 910,760 1120,1100 420,1100" fill="url(#door-light)" filter="url(#soft-light)" />
         </g>
     );
 }

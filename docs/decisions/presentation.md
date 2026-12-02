@@ -46,7 +46,9 @@ what a tool call did.
   the object, so keyboard users can see where they are. Mouse clicks do not show it.
   Overlays such as the darkness layer use `pointer-events: none` so they never block clicks.
 - The door's hinge is on the right (knob on the left). Opening squeezes the panel towards
-  the hinge (`scaleX`, 700 ms) and reveals a dark doorway behind it.
+  the hinge (`scaleX`, 700 ms) and reveals the lit room behind it: a warm glow fills the
+  uncovered doorway and a beam spreads across the floor, both growing in step with the panel.
+  They are drawn above the dark overlay, so the effect is strongest with the lights off.
 - An upright cleaning bot (white body, visor, antenna, mop on its left side) stands on the
   floor in front of the light switch and hides it. `do_room_cleaning` moves it forward and
   left across the floor (translate plus slight scale, 1.4 s), revealing the switch. It is

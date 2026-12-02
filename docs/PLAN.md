@@ -14,14 +14,15 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                             | Status   |
-| --- | ------------------------------------- | -------- |
-| 1   | [Bouncing square](#1-bouncing-square) | proposed |
-| 2   | [Room 1 design](#2-room-1-design)     | done     |
-| 3   | [Talking door](#3-talking-door)       | done     |
-| 4   | [Door code tool](#4-door-code-tool)   | done     |
-| 5   | [Cleaning bot](#5-cleaning-bot)       | done     |
-| 6   | [Light switch](#6-light-switch)       | done     |
+| #   | Milestone                                           | Status   |
+| --- | --------------------------------------------------- | -------- |
+| 1   | [Bouncing square](#1-bouncing-square)               | proposed |
+| 2   | [Room 1 design](#2-room-1-design)                   | done     |
+| 3   | [Talking door](#3-talking-door)                     | done     |
+| 4   | [Door code tool](#4-door-code-tool)                 | done     |
+| 5   | [Cleaning bot](#5-cleaning-bot)                     | done     |
+| 6   | [Light switch](#6-light-switch)                     | done     |
+| 7   | [Light through the door](#7-light-through-the-door) | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -104,6 +105,16 @@ door code. The switch can only be used once the cleaning bot has moved away. No 
 tool: the human operates the switch. Requested directly by the user.
 
 - Layout and accessibility: [Presentation](decisions/presentation.md#room-1).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+
+### 7. Light through the door
+
+When the door opens, light from the room behind it falls through the doorway onto the floor,
+in step with the door animation, to emphasise the movement when the lights are off.
+Requested directly by the user.
+
+- Layout: [Presentation](decisions/presentation.md#room-1).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
