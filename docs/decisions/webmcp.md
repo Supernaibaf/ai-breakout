@@ -2,8 +2,8 @@
 
 [Decision index](../DECISIONS.md) | [Product overview](../PLAN.md)
 
-**Decision:** Use the imperative WebMCP API directly through a small own React hook,
-with one tool per user-visible action.
+**Decision:** Use the imperative WebMCP API directly, registering each tool in the
+component that owns the state it changes, with one tool per user-visible action.
 
 **Rationale:** The project exists to learn WebMCP; wrapping libraries would hide the API
 we want to understand.
@@ -13,21 +13,37 @@ re-check the spec when something stops working.
 
 ## API usage (state as of 2026-12)
 
-- Feature-detect `document.modelContext ?? navigator.modelContext`. The API moved to
-  `document`; `navigator.modelContext` is deprecated since Chrome 150 but still present.
-  Without either, the page shows that tools are unavailable.
-- Register with `registerTool(tool, { signal })`. There is no `unregisterTool()`:
-  unregister by aborting the `AbortController` whose signal was passed.
-  `provideContext()` / `clearContext()` were removed from the spec.
-- Register in a React effect and abort in its cleanup, so StrictMode double-mounts and
-  HMR never leave duplicate registrations.
-- `execute(input, { signal })` returns a short plain-text string describing what happened.
-  Resolve only after the visible effect has finished; honour `signal` to cancel.
-- TypeScript types come from `webmcp-types` (recommended by Chrome's docs); fall back to
-  a hand-written declaration file if it does not match the API we use.
+- Use `document.modelContext` only. The deprecated `navigator.modelContext` fallback was
+  dropped. Without `document.modelContext`, the page works but registers no tools.
+- Types come from the hand-written `src/webmcp.d.ts`, which covers only what we use. It
+  replaced the `webmcp-types` package. `registerTool()` returns a promise; catch its rejection.
+- Register with `registerTool(tool, { signal })` inside a React effect and abort the
+  `AbortController` in its cleanup. Aborting is how a tool is unregistered; this keeps
+  StrictMode double-mounts and HMR free of duplicate registrations.
+- A tool's `execute` reads component state through the effect's closure, so the effect
+  depends on that state and re-registers the tool when it changes. Keep such state small
+  (e.g. `doorOpen`), not frequently changing UI state like speech bubbles.
+- `execute(input)` returns a short plain-text string for the agent. Resolve only after the
+  visible effect has finished.
 - We do not use `use-webmcp-tool` or the MCP-B polyfill.
 
 ## Tools
+
+### `open_door` (Room 1)
+
+- **Input:** optional `code` (string). Whitespace is ignored, so `" 9 8 7 "` works.
+- **Behaviour and results** (the door also answers in its speech bubble):
+
+| Call                      | Door says         | Result for the agent                                                |
+| ------------------------- | ----------------- | ------------------------------------------------------------------- |
+| No code                   | "I need a code."  | The door needs a numeric code; ask the user for it.                 |
+| Wrong code                | "Wrong code!"     | The code is wrong, the door stays locked.                           |
+| Correct code (`neonCode`) | "Access granted." | The door is now open (resolves after the 700 ms opening animation). |
+| Door already open         | —                 | The door is already open.                                           |
+
+- The description tells the agent to only use a code the user has given it, so the
+  player has to find the code (scenario: lights off reveals the neon code).
+- The tool stays registered after the door opens and reports that it is already open.
 
 ### `bounce_square`
 

@@ -1,5 +1,5 @@
 /*
- * Room 1 — drawing plus the room's own interactions (the talking door).
+ * Room 1 — drawing plus the room's own interactions: the talking door and the `open_door` WebMCP tool.
  * Hand-drawn line style, one-point perspective in a 1600×1000 viewBox.
  * Back wall spans x 560–1040, y 220–760. The SVG uses `meet`, so the whole viewBox is always
  * visible; walls, floor and ceiling extend far beyond it to fill any extra screen space.
@@ -12,8 +12,23 @@ const INK = '#1d1d1f';
 /** How long a speech bubble stays visible. */
 const SPEECH_MS = 4000;
 
+/** How long the door takes to swing open. */
+const DOOR_OPEN_MS = 700;
+
+/** Door panel transform: the hinge is on the right (knob on the left), so opening squeezes the panel to the right. */
+const DOOR_PANEL_STYLE = {
+    transformBox: 'view-box',
+    transformOrigin: '910px 545px',
+    transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
+} as const;
+
 /** A line spoken by an object. A new `id` replays the bubble's pop-in, even for the same text. */
 type Speech = { id: number; text: string };
+
+/** State updater for a new spoken line; the new id replays the bubble even for the same text. */
+function nextSpeech(text: string) {
+    return (previous: Speech | undefined): Speech => ({ id: (previous?.id ?? 0) + 1, text });
+}
 
 type Room1Props = {
     /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
@@ -24,6 +39,7 @@ type Room1Props = {
 
 export default function Room1({ lightsOn, neonCode }: Room1Props) {
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
+    const [doorOpen, setDoorOpen] = useState(false);
 
     useEffect(() => {
         if (!doorSpeech) {
@@ -34,8 +50,56 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
     }, [doorSpeech]);
 
     function handleDoorClick() {
-        setDoorSpeech((previous) => ({ id: (previous?.id ?? 0) + 1, text: "You can't unlock electronic locks." }));
+        setDoorSpeech(nextSpeech(doorOpen ? 'The door is open.' : "You can't unlock electronic locks."));
     }
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+
+        /** Tries to open the door with a code. Returns the result text for the agent. */
+        async function openDoor(code: string): Promise<string> {
+            if (doorOpen) {
+                return 'The door is already open.';
+            }
+            if (code === '') {
+                setDoorSpeech(nextSpeech('I need a code.'));
+                return 'The door has an electronic lock and needs a numeric code to open. Ask the user for the code.';
+            }
+            if (code !== neonCode) {
+                setDoorSpeech(nextSpeech('Wrong code!'));
+                return `The code "${code}" is wrong. The door stays locked.`;
+            }
+            setDoorSpeech(nextSpeech('Access granted.'));
+            setDoorOpen(true);
+            await new Promise((resolve) => setTimeout(resolve, DOOR_OPEN_MS));
+            return 'The code is correct. The door is now open.';
+        }
+
+        // Aborting the signal unregisters the tool: on unmount, and before re-registering with new state.
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'open_door',
+                    description:
+                        'Unlocks and opens the electronic door in the room. The door needs a numeric code: ' +
+                        'only enter a code the user has told you. Without a code, the door tells you it needs one.',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            code: { type: 'string', description: 'The door code given by the user, e.g. "123".' },
+                        },
+                    },
+                    execute: (input) => openDoor(String(input.code ?? '').replace(/\s/g, '')),
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [doorOpen, neonCode]);
 
     return (
         <svg
@@ -76,7 +140,13 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
                 <polygon points="4600,-1792 1040,220 1040,760 3543,3000 4600,3000" fill="#a6c8da" />
                 <polygon points="560,220 1040,220 1040,760 560,760" fill="#d6e8ef" />
                 <polygon points="-1943,3000 3543,3000 1040,760 560,760" fill="#d8b28a" />
-                <polygon points="690,760 690,330 910,330 910,760" fill="#c4553b" />
+                {/* Dark doorway behind the door panel, visible once the door swings open */}
+                <polygon points="690,760 690,330 910,330 910,760" fill="#2b2b3a" />
+                <polygon
+                    points="690,760 690,330 910,330 910,760"
+                    fill="#c4553b"
+                    style={{ ...DOOR_PANEL_STYLE, transform: doorOpen ? 'scaleX(0.22)' : 'none' }}
+                />
                 {lightsOn && <polygon points="222,336 290,322 470,820 60,860" fill="url(#lamp-light)" />}
             </g>
 
@@ -94,7 +164,7 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
                 <path d="M 560 220 L 1040 220" />
                 <path d="M 560 760 L 1040 760" />
 
-                <Door onClick={handleDoorClick} />
+                <Door open={doorOpen} onClick={handleDoorClick} />
                 <LightSwitch on={lightsOn} />
                 <WallLamp on={lightsOn} />
             </g>
@@ -115,7 +185,7 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
     );
 }
 
-function Door({ onClick }: { onClick: () => void }) {
+function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
     function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -127,7 +197,7 @@ function Door({ onClick }: { onClick: () => void }) {
         <g
             role="button"
             tabIndex={0}
-            aria-label="Door"
+            aria-label={open ? 'Door (open)' : 'Door (locked)'}
             onClick={onClick}
             onKeyDown={handleKeyDown}
             className="group cursor-pointer outline-none"
@@ -142,9 +212,13 @@ function Door({ onClick }: { onClick: () => void }) {
             />
             {/* Invisible hit area: the door outline itself has no fill to click on */}
             <rect x={690} y={330} width={220} height={430} fill="none" stroke="none" pointerEvents="all" />
+            {/* Door frame */}
             <path d="M 690 760 L 690 330 L 910 330 L 910 760" />
-            {/* Knob */}
-            <circle cx={712} cy={556} r={8} fill="#f2c14e" />
+            {/* Door panel: its free edge and knob swing towards the hinge when the door opens */}
+            <g style={{ ...DOOR_PANEL_STYLE, transform: open ? 'scaleX(0.22)' : 'none' }}>
+                <path d="M 690 330 L 690 760" />
+                <circle cx={712} cy={556} r={8} fill="#f2c14e" />
+            </g>
         </g>
     );
 }

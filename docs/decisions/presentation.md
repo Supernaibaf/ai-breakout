@@ -34,13 +34,16 @@ what a tool call did.
   in the bottom-right corner.
 - Lights off darkens the room and reveals the neon door code on the left wall
   (`lightsOn` prop, currently always on).
-- `Room1` owns its own interaction state (the door's speech and its timer); `App` only
-  composes the page. Lights and the neon code are still props.
+- `Room1` owns its own interaction state (the door's speech, its timer and whether the door
+  is open) and registers the WebMCP tools that change it; `App` only composes the page.
+  Lights and the neon code are still props.
 - Clickable objects have an invisible hit area, `role="button"`, keyboard support
   (Enter/Space) and a pointer cursor, but no hover highlight (no hints in the room).
   Exception: keyboard focus (`:focus-visible`) shows an amber marker-style outline around
   the object, so keyboard users can see where they are. Mouse clicks do not show it.
   Overlays such as the darkness layer use `pointer-events: none` so they never block clicks.
+- The door's hinge is on the right (knob on the left). Opening squeezes the panel towards
+  the hinge (`scaleX`, 700 ms) and reveals a dark doorway behind it.
 
 ## Speech bubbles
 

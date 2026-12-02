@@ -7,7 +7,8 @@ interface ModelContextTool {
 }
 
 interface ModelContext {
-    registerTool(tool: ModelContextTool, options?: { signal?: AbortSignal }): void;
+    /** Resolves once registered; rejects e.g. for an invalid tool or a duplicate name. */
+    registerTool(tool: ModelContextTool, options?: { signal?: AbortSignal }): Promise<void>;
     unregisterTool?(name: string): void;
 }
 

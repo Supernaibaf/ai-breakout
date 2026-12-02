@@ -19,6 +19,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 1   | [Bouncing square](#1-bouncing-square) | proposed |
 | 2   | [Room 1 design](#2-room-1-design)     | done     |
 | 3   | [Talking door](#3-talking-door)       | done     |
+| 4   | [Door code tool](#4-door-code-tool)   | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -66,6 +67,20 @@ Requested and approved directly by the user.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; click, keyboard,
 4 s timeout and phone width checked in a browser.
+
+### 4. Door code tool
+
+The agent opens the Room 1 door with the WebMCP tool `open_door` and a code the user tells
+it ([scenario](../scenario1.md#room1)). Requested and approved directly by the user.
+
+- Without a code the door asks for one; a wrong code is refused; the correct code
+  (`neonCode`) swings the door open, revealing a dark doorway.
+- Clicking the open door: "The door is open."
+- Tool contract: [WebMCP](decisions/webmcp.md#open_door-room-1).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: all four tool results, door speech, the opening animation and
+exactly one active registration checked in a browser. Real agent check in Chrome pending.
 
 ## Architecture
 
