@@ -1,0 +1,57 @@
+# AI Breakout — Plan
+
+Hackathon playground for [WebMCP](https://webmachinelearning.github.io/webmcp/): a web
+page that exposes its own functionality as tools a browser agent can call.
+
+This is the product/architecture overview and milestone list, not a detailed rules
+catalogue. Read the relevant topics through the [decision index](DECISIONS.md) before
+implementation, and follow the [contributor rules](../CLAUDE.md) for approval.
+
+## Goal
+
+Learn how WebMCP works by building small, observable interactions: every tool call
+should produce a visible effect on the page so it is obvious what the agent did.
+
+## Milestones
+
+| #   | Milestone                             | Status   |
+| --- | ------------------------------------- | -------- |
+| 1   | [Bouncing square](#1-bouncing-square) | proposed |
+
+Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
+
+### 1. Bouncing square
+
+A page shows a 2D square resting on a floor and exposes one WebMCP tool,
+`bounce_square`, which makes the square jump/bounce 3 times.
+
+- A status line shows whether WebMCP is available and the last tool invocation.
+- A **Bounce** button triggers the same action, for testing without an agent.
+- Tool contract, queueing and testing: [WebMCP](decisions/webmcp.md),
+  animation: [Presentation](decisions/presentation.md).
+
+**Verification:**
+
+1. `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+2. Page and Bounce button checked in a browser.
+3. In Chrome 158 with WebMCP enabled:
+    - `await document.modelContext.getTools()` in DevTools lists `bounce_square`.
+    - Calling it from the Model Context Tool Inspector bounces the square 3 times and returns the result text.
+    - Two quick calls bounce 6 times in sequence.
+
+## Architecture
+
+| Area          | Responsibility                                          |
+| ------------- | ------------------------------------------------------- |
+| `src/App.tsx` | Page composition                                        |
+| `src/square/` | The square and its animations                           |
+| `src/webmcp/` | WebMCP feature detection and the tool-registration hook |
+
+Client-only: no backend, router or state library. Planned structure; created by milestone 1.
+
+## Development and validation
+
+- React 19 with React Compiler, Vite, Tailwind CSS v4, TypeScript, pnpm.
+  `package.json` is authoritative for dependencies and scripts.
+- Lint with oxlint, format with oxfmt; see [Tooling](decisions/tooling.md).
+- Use the smallest relevant checks, plus lint/format/build for code changes.
