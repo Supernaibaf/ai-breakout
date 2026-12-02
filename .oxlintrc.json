@@ -1,0 +1,29 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn"
+    },
+    "env": { "browser": true },
+    "ignorePatterns": ["dist"],
+    "rules": {
+        "react/react-in-jsx-scope": "off",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+        "react/only-export-components": ["warn", { "allowConstantExport": true }],
+        "react/purity": "error",
+        "react/refs": "error",
+        "react/set-state-in-render": "error",
+        "react/set-state-in-effect": "error",
+        "react/immutability": "error",
+        "react/globals": "error",
+        "react/static-components": "error",
+        "react/use-memo": "error",
+        "react/preserve-manual-memoization": "error",
+        "react/error-boundaries": "error",
+        "react/incompatible-library": "warn",
+        "react/unsupported-syntax": "warn",
+        "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
+    }
+}
