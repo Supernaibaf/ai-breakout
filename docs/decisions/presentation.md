@@ -32,11 +32,14 @@ what a tool call did.
   and ceiling extend far beyond the viewBox, so extra space shows more room, not bars.
 - No hints or labels in the room itself. One context hint for the current room/step sits
   in the bottom-right corner.
-- Lights off darkens the room and reveals the neon door code on the left wall
-  (`lightsOn` prop, currently always on).
-- `Room1` owns its own interaction state (the door's speech, its timer and whether the door
-  is open) and registers the WebMCP tools that change it; `App` only composes the page.
-  Lights and the neon code are still props.
+- Lights off darkens the room and reveals the neon door code on the left wall. Clicking the
+  light switch (or Enter/Space when focused) toggles the lights; it starts on.
+- The switch is only reachable once the cleaning bot has driven away: until then the bot,
+  drawn on top, blocks clicks and the switch is out of the tab order (`tabIndex=-1`,
+  `aria-hidden`). The dark overlay ignores pointer events, so the switch also works in the dark.
+- `Room1` owns its own interaction state (the door's speech, its timer, whether the door
+  is open and whether the lights are on) and registers the WebMCP tools that change it; `App` only composes the page.
+  The neon code is still a prop.
 - Clickable objects have an invisible hit area, `role="button"`, keyboard support
   (Enter/Space) and a pointer cursor, but no hover highlight (no hints in the room).
   Exception: keyboard focus (`:focus-visible`) shows an amber marker-style outline around

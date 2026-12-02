@@ -1,6 +1,6 @@
 /*
- * Room 1 — drawing plus the room's own interactions: the talking door and the WebMCP tools
- * `open_door` and `do_room_cleaning`.
+ * Room 1 — drawing plus the room's own interactions: the talking door, the light switch and the
+ * WebMCP tools `open_door` and `do_room_cleaning`.
  * Hand-drawn line style, one-point perspective in a 1600×1000 viewBox.
  * Back wall spans x 560–1040, y 220–760. The SVG uses `meet`, so the whole viewBox is always
  * visible; walls, floor and ceiling extend far beyond it to fill any extra screen space.
@@ -42,13 +42,13 @@ function nextSpeech(text: string) {
 }
 
 type Room1Props = {
-    /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
-    lightsOn: boolean;
     /** Door code shown as neon on the left wall when the lights are off. */
     neonCode: string;
 };
 
-export default function Room1({ lightsOn, neonCode }: Room1Props) {
+export default function Room1({ neonCode }: Room1Props) {
+    /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
+    const [lightsOn, setLightsOn] = useState(true);
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
     const [doorOpen, setDoorOpen] = useState(false);
     const [botMoved, setBotMoved] = useState(false);
@@ -209,7 +209,7 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
                 <path d="M 560 760 L 1040 760" />
 
                 <Door open={doorOpen} onClick={handleDoorClick} />
-                <LightSwitch on={lightsOn} />
+                <LightSwitch on={lightsOn} reachable={botMoved} onToggle={() => setLightsOn((on) => !on)} />
                 <WallLamp on={lightsOn} />
                 {/* Drawn after the switch so it hides it until it drives away */}
                 <CleaningBot moved={botMoved} />
@@ -231,13 +231,18 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
     );
 }
 
-function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
-    function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
+/** Keyboard handler for SVG buttons: Enter and Space activate, like a native button. */
+function activateOnEnterOrSpace(action: () => void) {
+    return (event: KeyboardEvent<SVGGElement>) => {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            onClick();
+            action();
         }
-    }
+    };
+}
+
+function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
+    const handleKeyDown = activateOnEnterOrSpace(onClick);
 
     return (
         <g
@@ -296,9 +301,36 @@ function CleaningBot({ moved }: { moved: boolean }) {
     );
 }
 
-function LightSwitch({ on }: { on: boolean }) {
+/**
+ * Clickable light switch. While the cleaning bot stands in front of it (`reachable` false), the bot
+ * blocks pointer clicks and the switch is left out of the tab order.
+ */
+function LightSwitch({ on, reachable, onToggle }: { on: boolean; reachable: boolean; onToggle: () => void }) {
     return (
-        <g>
+        <g
+            role="button"
+            tabIndex={reachable ? 0 : -1}
+            aria-hidden={!reachable}
+            aria-label={on ? 'Light switch (lights on)' : 'Light switch (lights off)'}
+            aria-pressed={on}
+            onClick={onToggle}
+            onKeyDown={activateOnEnterOrSpace(onToggle)}
+            className="group cursor-pointer outline-none"
+        >
+            {/* Focus highlight, shown only for keyboard focus */}
+            <rect
+                x={604}
+                y={518}
+                width={48}
+                height={60}
+                rx={8}
+                stroke="#ffb627"
+                strokeWidth={10}
+                opacity={0}
+                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+            />
+            {/* Invisible hit area, a little larger than the small switch plate */}
+            <rect x={604} y={518} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />
             <rect x={614} y={528} width={28} height={40} rx={3} fill="#fbfaf5" />
             <path d={on ? 'M 628 538 L 628 548' : 'M 628 548 L 628 558'} strokeWidth={5} />
         </g>

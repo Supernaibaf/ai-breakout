@@ -21,6 +21,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 3   | [Talking door](#3-talking-door)       | done     |
 | 4   | [Door code tool](#4-door-code-tool)   | done     |
 | 5   | [Cleaning bot](#5-cleaning-bot)       | done     |
+| 6   | [Light switch](#6-light-switch)       | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -95,6 +96,16 @@ turning off the lights harder to discover. Requested and approved directly by th
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
 `document.modelContext`: tool results, the bot's movement revealing the switch and one
 active registration per tool checked in a browser. Real agent check in Chrome pending.
+
+### 6. Light switch
+
+Clicking the light switch toggles the lights: off darkens the room and reveals the neon
+door code. The switch can only be used once the cleaning bot has moved away. No WebMCP
+tool: the human operates the switch. Requested directly by the user.
+
+- Layout and accessibility: [Presentation](decisions/presentation.md#room-1).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
 ## Architecture
 
