@@ -1,5 +1,6 @@
 /*
- * Room 1 — drawing plus the room's own interactions: the talking door and the `open_door` WebMCP tool.
+ * Room 1 — drawing plus the room's own interactions: the talking door and the WebMCP tools
+ * `open_door` and `do_room_cleaning`.
  * Hand-drawn line style, one-point perspective in a 1600×1000 viewBox.
  * Back wall spans x 560–1040, y 220–760. The SVG uses `meet`, so the whole viewBox is always
  * visible; walls, floor and ceiling extend far beyond it to fill any extra screen space.
@@ -22,6 +23,16 @@ const DOOR_PANEL_STYLE = {
     transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
 } as const;
 
+/** How long the cleaning bot takes to drive away from the light switch. */
+const BOT_MOVE_MS = 1400;
+
+/** The bot drives forward and to the left across the floor, growing slightly as it nears the viewer. */
+const BOT_STYLE = {
+    transformBox: 'view-box',
+    transformOrigin: '628px 772px',
+    transition: `transform ${BOT_MOVE_MS}ms ease-in-out`,
+} as const;
+
 /** A line spoken by an object. A new `id` replays the bubble's pop-in, even for the same text. */
 type Speech = { id: number; text: string };
 
@@ -40,6 +51,7 @@ type Room1Props = {
 export default function Room1({ lightsOn, neonCode }: Room1Props) {
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
     const [doorOpen, setDoorOpen] = useState(false);
+    const [botMoved, setBotMoved] = useState(false);
 
     useEffect(() => {
         if (!doorSpeech) {
@@ -101,13 +113,45 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
         return () => controller.abort();
     }, [doorOpen, neonCode]);
 
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'do_room_cleaning',
+                    description:
+                        'Starts the cleaning bot standing by the back wall of the room, so it cleans the room.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: async () => {
+                        if (botMoved) {
+                            return 'The cleaning bot is already cleaning the room.';
+                        }
+                        setBotMoved(true);
+                        await new Promise((resolve) => setTimeout(resolve, BOT_MOVE_MS));
+                        return 'The cleaning bot started cleaning and moved away from the back wall.';
+                    },
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [botMoved]);
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="A room with a locked door on the back wall, a light switch beside it and a lamp on the left wall."
+            aria-label={
+                botMoved
+                    ? 'A room with a locked door on the back wall, a light switch beside it, a cleaning bot on the floor and a lamp on the left wall.'
+                    : 'A room with a locked door on the back wall, a cleaning bot standing beside it and a lamp on the left wall.'
+            }
         >
             <defs>
                 {/* Slight wobble so lines look drawn by hand */}
@@ -167,6 +211,8 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
                 <Door open={doorOpen} onClick={handleDoorClick} />
                 <LightSwitch on={lightsOn} />
                 <WallLamp on={lightsOn} />
+                {/* Drawn after the switch so it hides it until it drives away */}
+                <CleaningBot moved={botMoved} />
             </g>
 
             <rect
@@ -219,6 +265,33 @@ function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
                 <path d="M 690 330 L 690 760" />
                 <circle cx={712} cy={556} r={8} fill="#f2c14e" />
             </g>
+        </g>
+    );
+}
+
+/** Upright cleaning robot with a mop, standing on the floor in front of the light switch. */
+function CleaningBot({ moved }: { moved: boolean }) {
+    return (
+        <g style={{ ...BOT_STYLE, transform: moved ? 'translate(-148px, 128px) scale(1.2)' : 'none' }}>
+            {/* Wheels */}
+            <circle cx={596} cy={756} r={16} fill="#5a5a5a" />
+            <circle cx={660} cy={756} r={16} fill="#5a5a5a" />
+            {/* Body */}
+            <rect x={578} y={560} width={100} height={182} rx={18} fill="#eef0f2" />
+            <path d="M 578 650 L 678 650" />
+            <circle cx={628} cy={696} r={9} fill="#5fb3a8" />
+            {/* Head with visor and eyes */}
+            <path d="M 586 560 Q 586 496 628 496 Q 670 496 670 560 Z" fill="#eef0f2" />
+            <rect x={598} y={520} width={60} height={24} rx={10} fill="#2f3b45" />
+            <circle cx={615} cy={532} r={5} fill="#7fe0d4" stroke="none" />
+            <circle cx={641} cy={532} r={5} fill="#7fe0d4" stroke="none" />
+            {/* Antenna */}
+            <path d="M 628 496 L 628 474" />
+            <circle cx={628} cy={470} r={6} fill="#f2c14e" />
+            {/* Arm holding a mop */}
+            <path d="M 578 610 Q 554 626 554 660" />
+            <path d="M 554 600 L 554 772" strokeWidth={5} />
+            <path d="M 534 772 Q 554 754 574 772 Z" fill="#5fb3a8" />
         </g>
     );
 }

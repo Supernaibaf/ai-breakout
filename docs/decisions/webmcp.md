@@ -45,6 +45,15 @@ re-check the spec when something stops working.
   player has to find the code (scenario: lights off reveals the neon code).
 - The tool stays registered after the door opens and reports that it is already open.
 
+### `do_room_cleaning` (Room 1)
+
+- **Input:** none.
+- **First call:** the cleaning bot drives away from the back wall, revealing the light
+  switch. Resolves after the 1.4 s movement with "The cleaning bot started cleaning and
+  moved away from the back wall."
+- **Later calls:** "The cleaning bot is already cleaning the room."
+- The description and results do not mention the light switch: finding it is part of the puzzle.
+
 ### `bounce_square`
 
 - **Title:** Bounce the square.

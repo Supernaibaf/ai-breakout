@@ -20,6 +20,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 2   | [Room 1 design](#2-room-1-design)     | done     |
 | 3   | [Talking door](#3-talking-door)       | done     |
 | 4   | [Door code tool](#4-door-code-tool)   | done     |
+| 5   | [Cleaning bot](#5-cleaning-bot)       | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -81,6 +82,19 @@ it ([scenario](../scenario1.md#room1)). Requested and approved directly by the u
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
 `document.modelContext`: all four tool results, door speech, the opening animation and
 exactly one active registration checked in a browser. Real agent check in Chrome pending.
+
+### 5. Cleaning bot
+
+An upright cleaning bot stands on the floor in front of the light switch and hides it. The
+WebMCP tool `do_room_cleaning` makes it drive away, revealing the switch, which makes
+turning off the lights harder to discover. Requested and approved directly by the user.
+
+- Tool contract: [WebMCP](decisions/webmcp.md#do_room_cleaning-room-1),
+  drawing and movement: [Presentation](decisions/presentation.md#room-1).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: tool results, the bot's movement revealing the switch and one
+active registration per tool checked in a browser. Real agent check in Chrome pending.
 
 ## Architecture
 

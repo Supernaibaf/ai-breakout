@@ -44,6 +44,10 @@ what a tool call did.
   Overlays such as the darkness layer use `pointer-events: none` so they never block clicks.
 - The door's hinge is on the right (knob on the left). Opening squeezes the panel towards
   the hinge (`scaleX`, 700 ms) and reveals a dark doorway behind it.
+- An upright cleaning bot (white body, visor, antenna, mop on its left side) stands on the
+  floor in front of the light switch and hides it. `do_room_cleaning` moves it forward and
+  left across the floor (translate plus slight scale, 1.4 s), revealing the switch. It is
+  drawn after the switch and has no click interaction.
 
 ## Speech bubbles
 
