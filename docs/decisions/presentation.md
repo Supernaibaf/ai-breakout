@@ -34,3 +34,21 @@ what a tool call did.
   in the bottom-right corner.
 - Lights off darkens the room and reveals the neon door code on the left wall
   (`lightsOn` prop, currently always on).
+- `Room1` owns its own interaction state (the door's speech and its timer); `App` only
+  composes the page. Lights and the neon code are still props.
+- Clickable objects have an invisible hit area, `role="button"`, keyboard support
+  (Enter/Space) and a pointer cursor, but no hover highlight (no hints in the room).
+  Exception: keyboard focus (`:focus-visible`) shows an amber marker-style outline around
+  the object, so keyboard users can see where they are. Mouse clicks do not show it.
+  Overlays such as the darkness layer use `pointer-events: none` so they never block clicks.
+
+## Speech bubbles
+
+- Objects talk through a comic-style speech bubble drawn in the room's hand-drawn style:
+  paper fill, ink outline wobbled by the `hand-drawn` filter, text in Patrick Hand left unfiltered
+  so it stays readable. The tail points at the speaking object.
+- SVG text does not wrap; bubble text is word-wrapped at about 18 characters per line.
+- A bubble pops in (scale from the tail tip; skipped with reduced motion), stays 4 s, then
+  disappears. Speaking again restarts the timer and replays the pop.
+- Bubbles render above the darkness layer and sit in an `aria-live` region, so screen
+  readers announce them.

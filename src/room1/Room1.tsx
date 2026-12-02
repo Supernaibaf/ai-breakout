@@ -1,11 +1,19 @@
 /*
- * Room 1 — static design only, no game logic.
+ * Room 1 — drawing plus the room's own interactions (the talking door).
  * Hand-drawn line style, one-point perspective in a 1600×1000 viewBox.
  * Back wall spans x 560–1040, y 220–760. The SVG uses `meet`, so the whole viewBox is always
  * visible; walls, floor and ceiling extend far beyond it to fill any extra screen space.
  */
 
+import { type KeyboardEvent, useEffect, useState } from 'react';
+
 const INK = '#1d1d1f';
+
+/** How long a speech bubble stays visible. */
+const SPEECH_MS = 4000;
+
+/** A line spoken by an object. A new `id` replays the bubble's pop-in, even for the same text. */
+type Speech = { id: number; text: string };
 
 type Room1Props = {
     /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
@@ -15,12 +23,26 @@ type Room1Props = {
 };
 
 export default function Room1({ lightsOn, neonCode }: Room1Props) {
+    const [doorSpeech, setDoorSpeech] = useState<Speech>();
+
+    useEffect(() => {
+        if (!doorSpeech) {
+            return;
+        }
+        const timeout = setTimeout(() => setDoorSpeech(undefined), SPEECH_MS);
+        return () => clearTimeout(timeout);
+    }, [doorSpeech]);
+
+    function handleDoorClick() {
+        setDoorSpeech((previous) => ({ id: (previous?.id ?? 0) + 1, text: "You can't unlock electronic locks." }));
+    }
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="img"
+            role="group"
             aria-label="A room with a locked door on the back wall, a light switch beside it and a lamp on the left wall."
         >
             <defs>
@@ -72,20 +94,54 @@ export default function Room1({ lightsOn, neonCode }: Room1Props) {
                 <path d="M 560 220 L 1040 220" />
                 <path d="M 560 760 L 1040 760" />
 
-                <Door />
+                <Door onClick={handleDoorClick} />
                 <LightSwitch on={lightsOn} />
                 <WallLamp on={lightsOn} />
             </g>
 
-            <rect x={-3000} y={-4000} width={7600} height={7000} fill="#0b1030" opacity={lightsOn ? 0 : 0.85} />
+            <rect
+                x={-3000}
+                y={-4000}
+                width={7600}
+                height={7000}
+                fill="#0b1030"
+                opacity={lightsOn ? 0 : 0.85}
+                pointerEvents="none"
+            />
             <NeonCode code={neonCode} visible={!lightsOn} />
+            {/* Live region: screen readers announce what the door says */}
+            <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
         </svg>
     );
 }
 
-function Door() {
+function Door({ onClick }: { onClick: () => void }) {
+    function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onClick();
+        }
+    }
+
     return (
-        <g>
+        <g
+            role="button"
+            tabIndex={0}
+            aria-label="Door"
+            onClick={onClick}
+            onKeyDown={handleKeyDown}
+            className="group cursor-pointer outline-none"
+        >
+            {/* Focus highlight: a marker-style glow around the frame, shown only for keyboard focus */}
+            <path
+                d="M 676 762 L 676 316 L 924 316 L 924 762"
+                stroke="#ffb627"
+                strokeWidth={12}
+                opacity={0}
+                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+            />
+            {/* Invisible hit area: the door outline itself has no fill to click on */}
+            <rect x={690} y={330} width={220} height={430} fill="none" stroke="none" pointerEvents="all" />
             <path d="M 690 760 L 690 330 L 910 330 L 910 760" />
             {/* Knob */}
             <circle cx={712} cy={556} r={8} fill="#f2c14e" />
@@ -119,6 +175,75 @@ function WallLamp({ on }: { on: boolean }) {
             )}
         </g>
     );
+}
+
+/** Where the bubble's tail points: just right of the door's top-right corner. */
+const BUBBLE_TAIL_TIP = { x: 918, y: 382 };
+
+function SpeechBubble({ text }: { text: string }) {
+    const lines = wrapText(text, 18);
+    const fontSize = 40;
+    const lineHeight = 46;
+    const padding = 34;
+    const radius = 28;
+    const x = 945;
+    const width = 400;
+    const height = 2 * padding + lines.length * lineHeight - (lineHeight - fontSize);
+    const y = BUBBLE_TAIL_TIP.y - 70 - height;
+    const tip = BUBBLE_TAIL_TIP;
+    const outline = [
+        `M ${x + radius} ${y}`,
+        `H ${x + width - radius} Q ${x + width} ${y} ${x + width} ${y + radius}`,
+        `V ${y + height - radius} Q ${x + width} ${y + height} ${x + width - radius} ${y + height}`,
+        `H ${x + 95} L ${tip.x} ${tip.y} L ${x + 45} ${y + height}`,
+        `H ${x + radius} Q ${x} ${y + height} ${x} ${y + height - radius}`,
+        `V ${y + radius} Q ${x} ${y} ${x + radius} ${y} Z`,
+    ].join(' ');
+
+    return (
+        <g
+            pointerEvents="none"
+            className="motion-safe:animate-bubble-pop"
+            style={{ transformBox: 'view-box', transformOrigin: `${tip.x}px ${tip.y}px` }}
+        >
+            <path
+                d={outline}
+                filter="url(#hand-drawn)"
+                fill="#fbfaf5"
+                stroke={INK}
+                strokeWidth={4}
+                strokeLinejoin="round"
+            />
+            <text
+                x={x + width / 2}
+                y={y + padding + fontSize * 0.8}
+                textAnchor="middle"
+                fontFamily="'Patrick Hand', sans-serif"
+                fontSize={fontSize}
+                fill={INK}
+            >
+                {lines.map((line, index) => (
+                    <tspan key={index} x={x + width / 2} dy={index === 0 ? 0 : lineHeight}>
+                        {line}
+                    </tspan>
+                ))}
+            </text>
+        </g>
+    );
+}
+
+/** Greedy word wrap; SVG text does not wrap by itself. */
+function wrapText(text: string, maxChars: number): string[] {
+    const lines: string[] = [];
+    for (const word of text.split(/\s+/)) {
+        const last = lines.at(-1);
+        if (last !== undefined && last.length + 1 + word.length <= maxChars) {
+            lines[lines.length - 1] = `${last} ${word}`;
+        } else {
+            lines.push(word);
+        }
+    }
+    return lines;
 }
 
 function NeonCode({ code, visible }: { code: string; visible: boolean }) {

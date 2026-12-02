@@ -18,6 +18,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | --- | ------------------------------------- | -------- |
 | 1   | [Bouncing square](#1-bouncing-square) | proposed |
 | 2   | [Room 1 design](#2-room-1-design)     | done     |
+| 3   | [Talking door](#3-talking-door)       | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -52,13 +53,27 @@ and no WebMCP tools yet. Requested directly by the user from whiteboard sketches
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
+### 3. Talking door
+
+First Room 1 interaction ([scenario](../scenario1.md#room1)): clicking the door makes it
+answer in a speech bubble: "You can't unlock electronic locks." No WebMCP tools yet.
+Requested and approved directly by the user.
+
+- Clicking the door (or Enter/Space when focused) shows the bubble; it hides after 4 s,
+  and clicking again replays it.
+- The door's speech state and timer live in `Room1`.
+- Bubble design: [Presentation](decisions/presentation.md#speech-bubbles).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; click, keyboard,
+4 s timeout and phone width checked in a browser.
+
 ## Architecture
 
 | Area          | Responsibility                                          |
 | ------------- | ------------------------------------------------------- |
 | `src/App.tsx` | Page composition                                        |
 | `src/square/` | The square and its animations                           |
-| `src/room1/`  | Room 1 drawing and the context hint                     |
+| `src/room1/`  | Room 1 drawing, speech bubbles and the context hint     |
 | `src/webmcp/` | WebMCP feature detection and the tool-registration hook |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
