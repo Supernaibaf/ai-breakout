@@ -53,6 +53,8 @@ what a tool call did.
   floor in front of the light switch and hides it. `do_room_cleaning` moves it forward and
   left across the floor (translate plus slight scale, 1.4 s), revealing the switch. It is
   drawn after the switch and has no click interaction.
+- With the lights off, the bot's eyes glow cyan: a copy of the eyes is drawn above the dark
+  overlay with the same transform as the bot, so it follows the bot's movement.
 
 ## Speech bubbles
 

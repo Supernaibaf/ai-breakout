@@ -247,6 +247,7 @@ export default function Room1({ neonCode }: Room1Props) {
             />
             {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
             <DoorLight open={doorOpen} />
+            <BotEyesGlow moved={botMoved} visible={!lightsOn} />
             <NeonCode code={neonCode} visible={!lightsOn} />
             {/* Live region: screen readers announce what the door says */}
             <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
@@ -298,9 +299,20 @@ function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
 }
 
 /** Upright cleaning robot with a mop, standing on the floor in front of the light switch. */
+/** Where the cleaning bot ends up after `do_room_cleaning`. */
+function botTransform(moved: boolean) {
+    return moved ? 'translate(-148px, 128px) scale(1.2)' : 'none';
+}
+
+/** The bot's eye positions, shared by the drawing and the glow above the dark overlay. */
+const BOT_EYES = [
+    { cx: 615, cy: 532 },
+    { cx: 641, cy: 532 },
+];
+
 function CleaningBot({ moved }: { moved: boolean }) {
     return (
-        <g style={{ ...BOT_STYLE, transform: moved ? 'translate(-148px, 128px) scale(1.2)' : 'none' }}>
+        <g style={{ ...BOT_STYLE, transform: botTransform(moved) }}>
             {/* Wheels */}
             <circle cx={596} cy={756} r={16} fill="#5a5a5a" />
             <circle cx={660} cy={756} r={16} fill="#5a5a5a" />
@@ -311,8 +323,9 @@ function CleaningBot({ moved }: { moved: boolean }) {
             {/* Head with visor and eyes */}
             <path d="M 586 560 Q 586 496 628 496 Q 670 496 670 560 Z" fill="#eef0f2" />
             <rect x={598} y={520} width={60} height={24} rx={10} fill="#2f3b45" />
-            <circle cx={615} cy={532} r={5} fill="#7fe0d4" stroke="none" />
-            <circle cx={641} cy={532} r={5} fill="#7fe0d4" stroke="none" />
+            {BOT_EYES.map((eye) => (
+                <circle key={eye.cx} {...eye} r={5} fill="#7fe0d4" stroke="none" />
+            ))}
             {/* Antenna */}
             <path d="M 628 496 L 628 474" />
             <circle cx={628} cy={470} r={6} fill="#f2c14e" />
@@ -356,6 +369,22 @@ function LightSwitch({ on, reachable, onToggle }: { on: boolean; reachable: bool
             <rect x={604} y={518} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />
             <rect x={614} y={528} width={28} height={40} rx={3} fill="#fbfaf5" />
             <path d={on ? 'M 628 538 L 628 548' : 'M 628 548 L 628 558'} strokeWidth={5} />
+        </g>
+    );
+}
+
+/**
+ * Glowing copy of the bot's eyes, drawn above the dark overlay so they shine when the lights are
+ * off. Moves with the bot by sharing its transform and transition.
+ */
+function BotEyesGlow({ moved, visible }: { moved: boolean; visible: boolean }) {
+    return (
+        <g pointerEvents="none" style={{ ...BOT_STYLE, transform: botTransform(moved) }}>
+            <g filter="url(#neon-glow)" opacity={visible ? 1 : 0} className="transition-opacity duration-500">
+                {BOT_EYES.map((eye) => (
+                    <circle key={eye.cx} {...eye} r={6} fill="#a8fff4" />
+                ))}
+            </g>
         </g>
     );
 }
