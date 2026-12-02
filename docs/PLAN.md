@@ -17,6 +17,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | #   | Milestone                             | Status   |
 | --- | ------------------------------------- | -------- |
 | 1   | [Bouncing square](#1-bouncing-square) | proposed |
+| 2   | [Room 1 design](#2-room-1-design)     | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -39,12 +40,25 @@ A page shows a 2D square resting on a floor and exposes one WebMCP tool,
     - Calling it from the Model Context Tool Inspector bounces the square 3 times and returns the result text.
     - Two quick calls bounce 6 times in sequence.
 
+### 2. Room 1 design
+
+First escape-room screen ([scenario](../scenario1.md#room1)), design only: no game logic
+and no WebMCP tools yet. Requested directly by the user from whiteboard sketches.
+
+- Full-screen, hand-drawn room: back wall with a door and knob; light switch
+  left of the door; wall lamp on the left wall.
+- A context hint in the bottom-right corner: "You are a burglar breaking into Zühlke."
+- Layout: [Presentation](decisions/presentation.md#room-1).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+
 ## Architecture
 
 | Area          | Responsibility                                          |
 | ------------- | ------------------------------------------------------- |
 | `src/App.tsx` | Page composition                                        |
 | `src/square/` | The square and its animations                           |
+| `src/room1/`  | Room 1 drawing and the context hint                     |
 | `src/webmcp/` | WebMCP feature detection and the tool-registration hook |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.

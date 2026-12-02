@@ -22,3 +22,15 @@ what a tool call did.
   animation has finished.
 - 3 hops of decreasing height with a squash on landing.
 - An aborted tool signal cancels the running animation.
+
+## Room 1
+
+- Hand-drawn style (no comic styling, no halftone): dark ink lines over soft colour
+  washes on off-white paper; lines and washes are wobbled by SVG displacement filters.
+- One full-screen SVG in a 1600×1000 viewBox with `preserveAspectRatio="xMidYMid meet"`:
+  every object stays visible at any window size (e.g. with DevTools docked). Walls, floor
+  and ceiling extend far beyond the viewBox, so extra space shows more room, not bars.
+- No hints or labels in the room itself. One context hint for the current room/step sits
+  in the bottom-right corner.
+- Lights off darkens the room and reveals the neon door code on the left wall
+  (`lightsOn` prop, currently always on).

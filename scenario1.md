@@ -1,6 +1,6 @@
 ## Room1
 
-* we are breaking into the zühlke office *
+- we are breaking into the zühlke office *
 
 Users clicks on the door, it sais you cant unlock electronic locks.
 
@@ -16,7 +16,7 @@ and the user tells the AI it has found the code 123... and then the door opens.
 
 ## Room2
 
-* in the fnc finance and control they are hiding the EBIT bonus *
+- in the fnc finance and control they are hiding the EBIT bonus *
 
 someone left the laptop open on the desk.
 
@@ -26,12 +26,11 @@ the AI returns the figure-number matching. so you need to find the code to the s
 
 for the safe pin you need to add the three numbers up from the figures on the wall.
 
-you look at the painting of the figures and 
+you look at the painting of the figures and
 
 in the SAFE are the EBIT bonuses.
 
 to exit the room we need a badge.
-
 
 ## ideas
 

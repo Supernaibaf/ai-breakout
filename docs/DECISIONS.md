@@ -10,7 +10,7 @@ there is no need to load every topic for every task.
 | Task                                              | Read                                                                                      |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Registering, changing or testing WebMCP tools     | [WebMCP](decisions/webmcp.md)                                                             |
-| Page layout, the square, animations               | [Presentation](decisions/presentation.md)                                                 |
+| Page layout, the square, rooms, animations        | [Presentation](decisions/presentation.md)                                                 |
 | Dependencies, build, lint, format, React Compiler | [Tooling](decisions/tooling.md) and `package.json`                                        |
 | Planning a new milestone                          | [PLAN.md](PLAN.md#milestones) and [contributor rules](../CLAUDE.md#planning-and-approval) |
 
