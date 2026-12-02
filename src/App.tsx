@@ -4,7 +4,7 @@ export default function App() {
     const [rotation, setRotation] = useState(0);
 
     useEffect(() => {
-        const mc = document.modelContext ?? navigator.modelContext;
+        const mc = document.modelContext;
         if (!mc) return;
 
         const controller = new AbortController();
