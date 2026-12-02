@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+const wait = () => new Promise(resolve => setTimeout(() => {resolve(null);}, 5000));
+
 export default function App() {
     const [rotation, setRotation] = useState(0);
 
@@ -14,8 +16,10 @@ export default function App() {
                     name: 'spin_hello_world',
                     description: 'Spin the "Hello, world" heading around once (360°).',
                     inputSchema: { type: 'object', properties: {} },
-                    execute: () => {
+                    execute: async () => {
                         setRotation((r) => r + 360);
+                        await wait();
+                        console.log("after the wait");
                         return 'Spun Hello, world around once';
                     },
                 },
