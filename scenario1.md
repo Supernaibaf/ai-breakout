@@ -15,13 +15,11 @@ if the light is turned off the code appears for the user. in a slow animation a 
 and the user tells the AI it has found the code 123... and then the door opens.
 
 
-shake the tree, then the badge shows. the guest badge on the counter cannot be elevated. use the badge from the tree. mcp tool to shake the tree.
-
-
 ## Reception Room
 
 we need to get the visitor badge and elevate its right using the computer on the desk. with the badge we can open the elevator
 
+shake the tree, then the badge shows. the guest badge on the counter cannot be elevated. use the badge from the tree. mcp tool to shake the tree.
 
 
 

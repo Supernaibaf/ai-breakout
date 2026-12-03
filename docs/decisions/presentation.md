@@ -73,13 +73,21 @@ what a tool call did.
   `wash`, `soft-light`, `neon-glow`); each room renders `<SketchDefs />` once and keeps its
   room-specific gradients in its own `<defs>`. Only one room is on screen at a time, so the
   filter ids do not clash.
-- `src/drawing/Hint.tsx` is the bottom-right context hint used by every room.
+- `src/drawing/Hint.tsx` is the bottom-right context hint (used by the entry).
 
 ## Reception
 
 - Drawn from a photo of the real reception, in the entry room's style. One-point perspective with
   the vanishing point at (800, 470); ceiling meets the back wall at y 230, floor at y 640.
   Wall, floor and ceiling washes extend far beyond the viewBox like in the entry.
-- Objects that a later puzzle will use are separate components: `ReceptionPc`, `BadgeTray`,
-  `BadgeEncoder`, `OfficeDoor`, `BadgeReader`, `AdventWreath`.
-- Night, no people. Static: no interactions yet.
+- Objects that a later puzzle will use are separate components: `ReceptionPc`,
+  `BadgeEncoder`, `OfficeDoor`, `BadgeReader`.
+- Decorations: Sugus box on the counter, two Christmas trees, sample-product table bottom
+  right, square Zühlke logo above the office door. No context hint in this room.
+- Two wall switches (room lighting, Christmas-tree lighting), both on at start, with the
+  same click/keyboard/focus behaviour as the entry's light switch. Room lights off darkens
+  the room with an overlay that ignores pointer events and turns off the chandelier glow and
+  pendant bulbs. Tree lights are drawn above that overlay, so they shine in the dark.
+- Room code stays local to `Reception.tsx` (own switch and keyboard helper) instead of
+  sharing with the entry, to avoid cross-branch refactorings during the hackathon.
+- Night, no people.
