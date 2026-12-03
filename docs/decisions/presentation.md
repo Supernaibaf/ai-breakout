@@ -288,3 +288,15 @@ what a tool call did.
   instant with reduced motion). Then `FloorPage` lies flat on the floor in front of the printer
   (A4, turned 25°, drawn in perspective with an affine map like the logo): a small floor plan with
   the F&C room crossed in red. Clicking it shows "F&C room: **2nd floor**".
+
+## Finance & Controlling
+
+- Standalone `/#fnc` preview, drawn in the reception's full-screen 1600×1000 SVG style.
+- Arrange a whiteboard with three visual symbols on the left, a desk with PC/monitor and
+  drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
+  above the door. The symbols are visual clues only; no solving rule is defined yet.
+- Keep interactions local to the room. The visible keypad accepts four digits; `1234` is a
+  temporary code that opens the safe, and other entries leave it locked with feedback.
+- Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
+  ends the run in a game-over state.
+- Do not connect this preview to room progression or register WebMCP tools in this milestone.
