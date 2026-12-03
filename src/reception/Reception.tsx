@@ -18,7 +18,7 @@ const WALL_TOP = 230;
 const FLOOR_LINE = 640;
 
 /** Reception desk: an ellipse seen from the front. Counter top and floor edge of the front. */
-const DESK = { cx: 840, rx: 330, topY: 660, topRy: 62, bottomY: 830, bottomRy: 78 };
+const DESK = { cx: 840, rx: 330, topY: 660, topRy: 62, bottomY: 830, bottomRy: 78, innerRx: 230, innerRy: 36 };
 
 /** How long a speech bubble stays visible. */
 const SPEECH_MS = 4000;
@@ -38,10 +38,10 @@ type Zone = { x: number; y: number; width: number; height: number };
 /** Badge centre positions: hanging in the big tree, after the fall, and on the reception computer. */
 const BADGE_IN_TREE: Point = { x: 410, y: 520 };
 const BADGE_ON_FLOOR: Point = { x: 450, y: 800 };
-const BADGE_ON_PC: Point = { x: 1082, y: 642 };
+const BADGE_ON_PC: Point = { x: 993, y: 688 };
 
 /** Drop zones for the badge. */
-const PC_ZONE: Zone = { x: 920, y: 505, width: 190, height: 195 };
+const PC_ZONE: Zone = { x: 890, y: 525, width: 210, height: 195 };
 const DOOR_ZONE: Zone = { x: 1170, y: 390, width: 240, height: 260 };
 
 /** Where the badge is. `floor` means loose anywhere in the room (also while dragged). */
@@ -104,7 +104,7 @@ export default function Reception() {
     function dropSugus() {
         const drop: SugusDrop = {
             id: Date.now() + Math.random(),
-            x: 640 + Math.random() * 150,
+            x: 550 + Math.random() * 150,
             y: 912 + Math.random() * 40,
             colour: SUGUS_COLOURS[Math.floor(Math.random() * SUGUS_COLOURS.length)],
             rotation: Math.random() * 90 - 45,
@@ -325,7 +325,7 @@ export default function Reception() {
                 <ChristmasTree tree={TREE_RIGHT} />
                 <Chandelier on={roomLightsOn} />
                 <Desk />
-                <Clickable label="Box of Sugus" zone={{ x: 676, y: 650, width: 74, height: 76 }} onActivate={dropSugus}>
+                <Clickable label="Box of Sugus" zone={{ x: 586, y: 625, width: 74, height: 76 }} onActivate={dropSugus}>
                     <SugusBox />
                 </Clickable>
                 <ReceptionPc
@@ -333,7 +333,6 @@ export default function Reception() {
                     elevated={badgeElevated}
                     elevating={badgeElevating}
                 />
-                <BadgeEncoder />
                 <FigTree />
                 <Sofa />
                 <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
@@ -688,16 +687,57 @@ function deskFront(t: number, y: number, ry: number) {
 /** Vertical corrugation lines on the desk front, denser towards the sides like a real curve. */
 const CORRUGATION = Array.from({ length: 40 }, (_, i) => ((i + 0.5) / 40) * Math.PI);
 
-/** Round reception desk with everything on its counter. */
+/** Cabinet door lines on the inside of the desk's back half, seen through the open middle. */
+const CABINET_DOORS = [640, 700, 760, 820, 880, 940, 1000, 1060];
+
+/** Round reception desk: a ring with an open middle, white counter top and corrugated metal front. */
 function Desk() {
-    const { cx, rx, topY, topRy, bottomY, bottomRy } = DESK;
+    const { cx, rx, topY, topRy, bottomY, bottomRy, innerRx, innerRy } = DESK;
     const front = `M ${cx - rx} ${topY} A ${rx} ${topRy} 0 0 0 ${cx + rx} ${topY} L ${cx + rx} ${bottomY} A ${rx} ${bottomRy} 0 0 1 ${cx - rx} ${bottomY} Z`;
+    const ellipse = (radiusX: number, radiusY: number) =>
+        `M ${cx - radiusX} ${topY} A ${radiusX} ${radiusY} 0 1 0 ${cx + radiusX} ${topY} A ${radiusX} ${radiusY} 0 1 0 ${cx - radiusX} ${topY} Z`;
     return (
         <g>
-            {/* Raised inner counter behind the front */}
-            <rect x={640} y={590} width={420} height={70} fill="#f3f1ec" />
-            {/* Counter top */}
-            <ellipse cx={cx} cy={topY} rx={rx} ry={topRy} fill="#fbfaf5" />
+            <defs>
+                <clipPath id="reception-desk-hole">
+                    <path d={ellipse(innerRx, innerRy)} />
+                </clipPath>
+                <linearGradient id="reception-desk-hole-shade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#1d1d1f" stopOpacity={0} />
+                    <stop offset="1" stopColor="#1d1d1f" stopOpacity={0.35} />
+                </linearGradient>
+            </defs>
+            {/* Open middle: inside of the back cabinets and the receptionist's chair */}
+            <g clipPath="url(#reception-desk-hole)">
+                <rect
+                    x={cx - innerRx}
+                    y={topY - innerRy}
+                    width={innerRx * 2}
+                    height={innerRy * 2}
+                    fill="#e9e7e1"
+                    stroke="none"
+                />
+                <g strokeWidth={2} stroke="#8d8f94">
+                    {CABINET_DOORS.map((x) => (
+                        <path key={x} d={`M ${x} ${topY - innerRy} L ${x} ${topY + innerRy}`} />
+                    ))}
+                </g>
+                <path
+                    d={`M 790 ${topY + innerRy} L 792 650 Q 820 628 848 650 L 850 ${topY + innerRy} Z`}
+                    fill="#cfd0d2"
+                    strokeWidth={3}
+                />
+                <rect
+                    x={cx - innerRx}
+                    y={topY - innerRy}
+                    width={innerRx * 2}
+                    height={innerRy * 2}
+                    fill="url(#reception-desk-hole-shade)"
+                    stroke="none"
+                />
+            </g>
+            {/* Counter top: a white ring around the open middle */}
+            <path d={`${ellipse(rx, topRy)} ${ellipse(innerRx, innerRy)}`} fill="#fbfaf5" fillRule="evenodd" />
             {/* Corrugated metal front */}
             <path d={front} fill="#a9adb2" />
             <g strokeWidth={2} stroke="#5d6167">
@@ -717,7 +757,7 @@ function Desk() {
     );
 }
 
-/** Monitor and keyboard on the right of the counter. Badges dropped here can be elevated by the agent. */
+/** Large monitor on the front of the counter ring with a badge reader built into its bottom bezel: badges go there to be elevated. */
 function ReceptionPc({
     badgeOnPc,
     elevated,
@@ -735,33 +775,43 @@ function ReceptionPc({
           : ['VISITOR', 'lobby only'];
     return (
         <g>
-            <rect x={926} y={510} width={134} height={100} rx={5} fill="#2b2d42" />
+            <rect x={903} y={540} width={180} height={150} rx={6} fill="#2b2d42" />
             {granted ? (
                 <GrantedScreen />
             ) : (
-                <rect x={934} y={518} width={118} height={78} rx={3} fill="#3d5a73" strokeWidth={2} />
+                <rect x={911} y={548} width={164} height={108} rx={3} fill="#3d5a73" strokeWidth={2} />
             )}
             {elevating ? (
                 <ElevatingScreen />
             ) : (
                 <text
                     x={993}
-                    y={551}
+                    y={595}
                     textAnchor="middle"
                     fontFamily="ui-monospace, monospace"
-                    fontSize={16}
+                    fontSize={21}
                     fontWeight="bold"
                     fill={granted ? '#ffffff' : '#a8fff4'}
                     stroke="none"
                 >
                     <tspan x={993}>{lines[0]}</tspan>
-                    <tspan x={993} dy={22}>
+                    <tspan x={993} dy={28}>
                         {lines[1]}
                     </tspan>
                 </text>
             )}
-            <path d="M 993 610 L 993 632 M 975 634 L 1011 634" strokeWidth={5} />
-            <path d="M 952 652 L 1032 652 L 1044 666 L 964 666 Z" fill="#d9d9cf" strokeWidth={3} />
+            {/* Badge reader in the bottom bezel; its LED is amber while waiting, cyan with a badge, green once elevated */}
+            <rect x={961} y={662} width={64} height={22} rx={3} fill="#4a4c5e" strokeWidth={2} />
+            <path d="M 971 673 L 1015 673" stroke="#8d8f94" strokeWidth={3} />
+            <circle
+                cx={1056}
+                cy={673}
+                r={5}
+                fill={granted ? '#4dff7a' : badgeOnPc ? '#a8fff4' : '#ffb627'}
+                stroke="none"
+                className={badgeOnPc ? undefined : 'motion-safe:animate-pulse'}
+            />
+            <path d="M 993 690 L 993 700 M 969 702 L 1017 702" strokeWidth={5} />
         </g>
     );
 }
@@ -772,21 +822,21 @@ function ElevatingScreen() {
         <g stroke="none">
             <text
                 x={993}
-                y={548}
+                y={590}
                 textAnchor="middle"
                 fontFamily="ui-monospace, monospace"
-                fontSize={14}
+                fontSize={20}
                 fontWeight="bold"
                 fill="#a8fff4"
             >
                 ELEVATING…
             </text>
-            <rect x={946} y={562} width={94} height={12} rx={2} fill="none" stroke="#a8fff4" strokeWidth={2} />
+            <rect x={925} y={608} width={136} height={16} rx={2} fill="none" stroke="#a8fff4" strokeWidth={2} />
             <rect
-                x={948}
-                y={564}
-                width={90}
-                height={8}
+                x={927}
+                y={610}
+                width={132}
+                height={12}
                 fill="#4dff7a"
                 style={{ transformBox: 'fill-box', transformOrigin: 'left center' }}
                 ref={(bar) => {
@@ -805,10 +855,10 @@ function ElevatingScreen() {
 function GrantedScreen() {
     return (
         <rect
-            x={934}
-            y={518}
-            width={118}
-            height={78}
+            x={911}
+            y={548}
+            width={164}
+            height={108}
             rx={3}
             fill="#1f9d4a"
             strokeWidth={2}
@@ -816,16 +866,6 @@ function GrantedScreen() {
                 screen?.animate([{ fill: '#b9ffcf' }, { fill: '#1f9d4a' }], { duration: 400, easing: 'ease-out' });
             }}
         />
-    );
-}
-
-/** Small badge encoder pad on the counter. */
-function BadgeEncoder() {
-    return (
-        <g>
-            <path d="M 566 650 L 618 646 L 624 660 L 570 665 Z" fill="#3a3a40" strokeWidth={3} />
-            <circle cx={612} cy={652} r={3} fill="#ffb627" stroke="none" />
-        </g>
     );
 }
 
@@ -1068,8 +1108,8 @@ const SUGUS_COLOURS = ['#3a6fd8', '#f6c431', '#e8742c', '#c8324a', '#7a2a4a'];
 
 /** Clear acrylic box full of Sugus on the front-left of the counter. */
 function SugusBox() {
-    const x = 680;
-    const y = 665;
+    const x = 590;
+    const y = 640;
     const size = 56;
     return (
         <g>
@@ -1113,8 +1153,8 @@ function SugusBox() {
 function FallingSugus({ drop }: { drop: SugusDrop }) {
     const ref = useRef<SVGGElement>(null);
     useEffect(() => {
-        const dx = 712 - drop.x;
-        const dy = 650 - drop.y;
+        const dx = 622 - drop.x;
+        const dy = 625 - drop.y;
         ref.current?.animate(
             [
                 { transform: `translate(${dx}px, ${dy}px)`, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
