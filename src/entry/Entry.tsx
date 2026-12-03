@@ -478,6 +478,11 @@ function wrapText(text: string, maxChars: number): string[] {
 }
 
 function NeonCode({ code, visible }: { code: string; visible: boolean }) {
+
+    if (!visible) {
+        return <></>;
+    }
+
     return (
         <text
             x={140}
@@ -490,6 +495,7 @@ function NeonCode({ code, visible }: { code: string; visible: boolean }) {
             fill="none"
             stroke="#ff4fd8"
             strokeWidth={4}
+            className={'select-none'}
         >
             {code}
         </text>
