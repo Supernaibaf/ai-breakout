@@ -425,7 +425,7 @@ bubble checked in a browser.
 ### 24. Finance & Controlling room
 
 Standalone preview at `/#fnc`, styled like the reception; not yet connected to room
-progression. The room has a whiteboard with three visual symbols on the left, a central desk
+progression. The room has a whiteboard showing `💰 + 📈 + 🧮 = success` on the left, a central desk
 with a PC and monitor plus drawers, and a safe and exit door on the right.
 
 - The safe has a visible keypad and opens with the four-digit clue from the PC.

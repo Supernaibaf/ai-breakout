@@ -261,14 +261,8 @@ function Whiteboard() {
             <rect x={160} y={328} width={365} height={218} rx={8} fill="#b9b8b2" />
             <rect x={176} y={344} width={333} height={184} rx={3} fill="#fbfaf5" />
             <path d="M 210 546 L 200 586 M 476 546 L 486 586 M 190 586 L 496 586" strokeWidth={5} />
-            <text x={244} y={450} fontSize={56} textAnchor="middle" stroke="none" fill="#1d1d1f">
-                💰
-            </text>
-            <text x={342} y={450} fontSize={56} textAnchor="middle" stroke="none" fill="#1d1d1f">
-                📈
-            </text>
-            <text x={440} y={450} fontSize={56} textAnchor="middle" stroke="none" fill="#1d1d1f">
-                🧮
+            <text x={342} y={450} fontSize={26} textAnchor="middle" stroke="none" fill="#1d1d1f">
+                💰 + 📈 + 🧮 = success
             </text>
             <path d="M 211 478 Q 342 490 475 478" stroke="#8a8f96" strokeWidth={2} />
             <rect x={414} y={322} width={44} height={8} rx={4} fill="#d64545" stroke="none" />

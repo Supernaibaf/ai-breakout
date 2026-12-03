@@ -292,9 +292,9 @@ what a tool call did.
 ## Finance & Controlling
 
 - Standalone `/#fnc` preview, drawn in the reception's full-screen 1600×1000 SVG style.
-- Arrange a whiteboard with three visual symbols on the left, a desk with PC/monitor and
+- Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a desk with PC/monitor and
   drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
-  above the door. The whiteboard shows 💰, 📈, and 🧮.
+  above the door.
 - Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
   the safe, and other entries leave it locked with feedback.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
