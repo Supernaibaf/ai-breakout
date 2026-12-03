@@ -28,6 +28,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 10  | [Reception decorations and lights](#10-reception-decorations-and-lights)       | done             |
 | 11  | [Reception interactions](#11-reception-interactions)                           | done             |
 | 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
+| 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -190,15 +191,16 @@ user (2026-12-03).
 - The room starts dark (room lights off, tree lights on).
 - Clicking the Sugus box drops a Sugus to the floor; clicking the sample products toggles them
   on (screens on, lights blinking).
-- WebMCP `shake_christmas_tree` shakes the big left tree; the purple visitor badge hidden in
-  it falls to the floor.
+- Clicking the big left tree shakes it, a little harder with each click; the third click
+  knocks the purple visitor badge hidden in it to the floor. (Was the WebMCP tool
+  `shake_christmas_tree` until 2026-12-03; replaced by clicks at the user's request.)
 - The badge is dragged and dropped (pointer only). Clicking the office door (or its badge
   reader): "Find the visitor badge to open me." Dropping the badge on the door: "Elevate my
   rights on the computer." Dropping it on the reception computer places it there.
 - WebMCP `elevate_badge_rights` gives the badge on the computer staff rights (it turns shiny gold and its label changes to STAFF).
 - Dropping the elevated badge on the door: "Access granted. You're in!"; the double door opens
   onto a lit room and the reader turns green.
-- Tool contracts: [WebMCP](decisions/webmcp.md#shake_christmas_tree-reception);
+- Tool contracts: [WebMCP](decisions/webmcp.md#elevate_badge_rights-reception);
   layout: [Presentation](decisions/presentation.md#reception).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
@@ -217,6 +219,20 @@ Requested directly by the user from a photo of the real entrance (2026-12-03).
 - Puzzle, door messages and WebMCP tools unchanged.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 13. Reception disco mode
+
+Requested directly by the user (2026-12-03).
+
+- WebMCP `year-end-party` with `active: true | false` starts or stops disco mode.
+- On: a mirror ball comes down from the ceiling under the chandelier and spins; coloured beams
+  sweep the room, mirror-ball spots twinkle and the room is washed in cycling colours. Off: the
+  ball goes back up and the lights fade out. Works with room lights on or off.
+- Not part of the badge puzzle; just for fun.
+- Tool contract: [WebMCP](decisions/webmcp.md#year-end-party-reception).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
+check in Chrome pending.
 
 ## Architecture
 

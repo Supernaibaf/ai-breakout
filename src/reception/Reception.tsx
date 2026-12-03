@@ -1,7 +1,8 @@
 /*
  * Reception — not linked to the entry yet. Interactions: wall switches (room and tree lights),
- * Sugus box, sample products, the office door and the visitor badge (drag and drop), plus the
- * WebMCP tools `shake_christmas_tree` and `elevate_badge_rights`.
+ * Sugus box, sample products, the big Christmas tree (click it a few times to shake the badge
+ * loose), the office door and the visitor badge (drag and drop), plus the WebMCP tools
+ * `elevate_badge_rights` and `year-end-party`.
  * Based on photos of the reception: round desk with a corrugated-metal front and a box of Sugus,
  * a glowing ring chandelier, steel roof trusses with skylights, plants, two decorated Christmas
  * trees, a table with sample products and a dark wall with the office door and the logo.
@@ -26,11 +27,17 @@ const SPEECH_MS = 4000;
 const DOOR_OPEN_MS = 700;
 /** Tree shake and badge fall durations. */
 const SHAKE_MS = 900;
+/** Clicks on the big tree needed to shake the badge loose; each click shakes harder. */
+const SHAKES_TO_DROP = 3;
 const BADGE_FALL_MS = 700;
 /** Small pause so the agent's result arrives after the badge visibly changed. */
 const ELEVATE_MS = 1400;
 /** Maximum Sugus on the floor; older ones disappear. */
 const MAX_SUGUS = 40;
+/** How long the disco ball takes to come down or go back up. */
+const DISCO_DROP_MS = 1200;
+/** Where the disco ball hangs once it is down: under the middle of the chandelier. */
+const DISCO_BALL = { x: 840, y: 405, r: 46 };
 
 type Point = { x: number; y: number };
 type Zone = { x: number; y: number; width: number; height: number };
@@ -63,8 +70,13 @@ function wait(ms: number) {
 }
 
 /** Side-to-side wobble for the tree (rotation around its foot) and the badge (swing on its lanyard). */
-const SHAKE_KEYFRAMES = [0, 4, -4, 3, -3, 1.5, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }));
-const SWING_KEYFRAMES = [0, 18, -16, 12, -8, 4, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }));
+/** Shake and badge-swing keyframes, scaled by `strength` (1 = the full shake that drops the badge). */
+function shakeKeyframes(strength: number) {
+    return [0, 4, -4, 3, -3, 1.5, 0].map((deg) => ({ transform: `rotate(${deg * strength}deg)` }));
+}
+function swingKeyframes(strength: number) {
+    return [0, 18, -16, 12, -8, 4, 0].map((deg) => ({ transform: `rotate(${deg * strength}deg)` }));
+}
 
 type SugusDrop = { id: number; x: number; y: number; colour: string; rotation: number };
 
@@ -79,8 +91,10 @@ export default function Reception() {
     const [badgeLocation, setBadgeLocation] = useState<BadgeLocation>('tree');
     const [badgeElevated, setBadgeElevated] = useState(false);
     const [badgeElevating, setBadgeElevating] = useState(false);
+    const [discoOn, setDiscoOn] = useState(false);
     const [badgePosition, setBadgePosition] = useState<Point>(BADGE_IN_TREE);
     const [badgeFalling, setBadgeFalling] = useState(false);
+    const shakeCount = useRef(0);
 
     const svgRef = useRef<SVGSVGElement>(null);
     const treeRef = useRef<SVGGElement>(null);
@@ -110,6 +124,26 @@ export default function Reception() {
             rotation: Math.random() * 90 - 45,
         };
         setSugusDrops((drops) => [...drops.slice(-(MAX_SUGUS - 1)), drop]);
+    }
+
+    /** Each click shakes the big tree a bit harder; the SHAKES_TO_DROP-th click knocks the badge loose. */
+    async function shakeTree() {
+        shakeCount.current += 1;
+        const strength = Math.min(shakeCount.current, SHAKES_TO_DROP) / SHAKES_TO_DROP;
+        const options = { duration: SHAKE_MS * (0.5 + strength / 2), easing: 'ease-in-out' };
+        const badgeInTree = badgeLocation === 'tree';
+        await Promise.all([
+            treeRef.current?.animate(shakeKeyframes(strength), options).finished,
+            treeGlowRef.current?.animate(shakeKeyframes(strength), options).finished,
+            badgeInTree ? badgeSwingRef.current?.animate(swingKeyframes(strength), options).finished : null,
+        ]);
+        if (badgeInTree && shakeCount.current >= SHAKES_TO_DROP) {
+            setBadgeFalling(true);
+            setBadgeLocation('floor');
+            setBadgePosition(BADGE_ON_FLOOR);
+            await wait(BADGE_FALL_MS);
+            setBadgeFalling(false);
+        }
     }
 
     function handleDoorClick() {
@@ -174,46 +208,6 @@ export default function Reception() {
             return;
         }
 
-        async function shakeTree(): Promise<string> {
-            const options = { duration: SHAKE_MS, easing: 'ease-in-out' };
-            await Promise.all([
-                treeRef.current?.animate(SHAKE_KEYFRAMES, options).finished,
-                treeGlowRef.current?.animate(SHAKE_KEYFRAMES, options).finished,
-                badgeLocation === 'tree' ? badgeSwingRef.current?.animate(SWING_KEYFRAMES, options).finished : null,
-            ]);
-            if (badgeLocation !== 'tree') {
-                return 'You shook the big Christmas tree. The baubles wobbled, but nothing else fell out.';
-            }
-            setBadgeFalling(true);
-            setBadgeLocation('floor');
-            setBadgePosition(BADGE_ON_FLOOR);
-            await wait(BADGE_FALL_MS);
-            setBadgeFalling(false);
-            return 'You shook the big Christmas tree. Something purple fell out of it onto the floor.';
-        }
-
-        // Aborting the signal unregisters the tool: on unmount, and before re-registering with new state.
-        const controller = new AbortController();
-        modelContext
-            .registerTool(
-                {
-                    name: 'shake_christmas_tree',
-                    description: 'Shakes the big Christmas tree in the reception.',
-                    inputSchema: { type: 'object', properties: {} },
-                    execute: shakeTree,
-                },
-                { signal: controller.signal },
-            )
-            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
-        return () => controller.abort();
-    }, [badgeLocation]);
-
-    useEffect(() => {
-        const modelContext = document.modelContext;
-        if (!modelContext) {
-            return;
-        }
-
         async function elevateBadgeRights(): Promise<string> {
             if (badgeLocation !== 'computer') {
                 return 'There is no badge on the reception computer. Ask the user to put a badge on the computer first.';
@@ -248,6 +242,49 @@ export default function Reception() {
             .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
         return () => controller.abort();
     }, [badgeLocation, badgeElevated, badgeElevating]);
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+
+        async function setDiscoMode(input: Record<string, unknown>): Promise<string> {
+            if (typeof input.active !== 'boolean') {
+                return 'Pass "active": true to start disco mode or false to stop it.';
+            }
+            if (input.active === discoOn) {
+                return discoOn ? 'Disco mode is already on.' : 'Disco mode is already off.';
+            }
+            setDiscoOn(input.active);
+            await wait(DISCO_DROP_MS);
+            return input.active
+                ? 'Disco mode is on: a disco ball came down and coloured lights are flashing through the reception.'
+                : 'Disco mode is off: the disco ball went back up and the lights stopped flashing.';
+        }
+
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'year-end-party',
+                    description:
+                        'Starts or stops disco mode in the reception: a disco ball comes down from the ceiling and ' +
+                        'coloured lights flash through the room.',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            active: { type: 'boolean', description: 'true starts disco mode, false stops it.' },
+                        },
+                        required: ['active'],
+                    },
+                    execute: setDiscoMode,
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [discoOn]);
 
     return (
         <svg
@@ -321,7 +358,18 @@ export default function Reception() {
                 <PendantLamp x={380} y={240} on={roomLightsOn} />
                 <PendantLamp x={1430} y={290} on={roomLightsOn} />
                 <PendantLamp x={1220} y={250} on={roomLightsOn} small />
-                <ChristmasTree tree={TREE_LEFT} ref={treeRef} />
+                <Clickable
+                    label="Big Christmas tree (click to shake it)"
+                    zone={{
+                        x: TREE_LEFT.cx - TREE_LEFT.width / 2,
+                        y: TREE_LEFT.baseY - TREE_LEFT.height,
+                        width: TREE_LEFT.width,
+                        height: TREE_LEFT.height + 30,
+                    }}
+                    onActivate={() => void shakeTree()}
+                >
+                    <ChristmasTree tree={TREE_LEFT} ref={treeRef} />
+                </Clickable>
                 <ChristmasTree tree={TREE_RIGHT} />
                 <Chandelier on={roomLightsOn} />
                 <Desk />
@@ -370,6 +418,9 @@ export default function Reception() {
             <DoorLight open={doorOpen} />
             <TreeGlow tree={TREE_LEFT} on={treeLightsOn} ref={treeGlowRef} />
             <TreeGlow tree={TREE_RIGHT} on={treeLightsOn} />
+            {/* Disco: drawn above the dark overlay so it shines in the dark */}
+            <DiscoLights on={discoOn} />
+            <DiscoBall down={discoOn} />
             {/* Live region: screen readers announce what the door says */}
             <g aria-live="polite">{speech && <SpeechBubble key={speech.id} text={speech.text} />}</g>
         </svg>
@@ -1184,7 +1235,7 @@ function FallingSugus({ drop }: { drop: SugusDrop }) {
 
 /**
  * Purple visitor badge with a lanyard. Hangs in the big tree like an ornament until the tree is
- * shaken; afterwards it can be dragged (pointer only). Purple; once elevated it turns shiny gold with sparkles and its label changes from VISITOR to STAFF.
+ * shaken loose by clicking the tree; afterwards it can be dragged (pointer only). Purple; once elevated it turns shiny gold with sparkles and its label changes from VISITOR to STAFF.
  */
 function VisitorBadge({
     position,
@@ -1216,6 +1267,8 @@ function VisitorBadge({
             onPointerCancel={onPointerUp}
             className={draggable ? 'cursor-grab active:cursor-grabbing' : undefined}
             style={{
+                // While hanging in the tree, clicks go through to the tree
+                pointerEvents: draggable ? undefined : 'none',
                 transform: `translate(${position.x}px, ${position.y}px)`,
                 transition: falling ? `transform ${BADGE_FALL_MS}ms cubic-bezier(0.5, 0, 1, 1)` : undefined,
                 touchAction: 'none',
@@ -1223,7 +1276,7 @@ function VisitorBadge({
         >
             <g ref={swingRef} style={{ transformBox: 'fill-box', transformOrigin: 'center top' }}>
                 {/* Larger invisible hit area for easier grabbing */}
-                <rect x={-24} y={-36} width={48} height={62} fill="none" pointerEvents="all" />
+                <rect x={-24} y={-36} width={48} height={62} fill="none" pointerEvents={draggable ? 'all' : 'none'} />
                 <path
                     d="M -9 -17 Q 0 -44 9 -17"
                     fill="none"
@@ -1259,6 +1312,137 @@ function VisitorBadge({
                     </g>
                 )}
             </g>
+        </g>
+    );
+}
+
+/** Colours of the disco beams and the flashing room wash. */
+const DISCO_COLOURS = ['#ff3fb4', '#3fe0ff', '#ffe23f', '#7dff5a', '#a46bff', '#ff8a3f'];
+
+/** Mirror-ball reflections scattered over the room: x, y, radius (deterministic, no random flicker per render). */
+const DISCO_SPOTS = Array.from({ length: 46 }, (_, i) => {
+    const x = (i * 337 + 90) % 1600;
+    const y = 60 + ((i * 211) % 900);
+    return [x, y, 5 + (i % 4) * 2];
+});
+
+/** Starts an endless Web Animation on mount, unless the user prefers reduced motion. */
+function loop(keyframes: Keyframe[], duration: number, delay = 0) {
+    return (element: Element | null) => {
+        if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const animation = element.animate(keyframes, { duration, delay, iterations: Infinity });
+        return () => animation.cancel();
+    };
+}
+
+/** Disco ball on a cord; slides down from above the ceiling and spins its facets. */
+function DiscoBall({ down }: { down: boolean }) {
+    const { x, y, r } = DISCO_BALL;
+    return (
+        <g
+            pointerEvents="none"
+            aria-hidden="true"
+            style={{
+                transform: down ? 'none' : 'translateY(-560px)',
+                transition: `transform ${DISCO_DROP_MS}ms cubic-bezier(0.34, 1.2, 0.64, 1)`,
+            }}
+        >
+            <defs>
+                <radialGradient id="reception-disco-ball" cx="0.35" cy="0.3" r="0.8">
+                    <stop offset="0" stopColor="#ffffff" />
+                    <stop offset="0.45" stopColor="#c9ccd3" />
+                    <stop offset="1" stopColor="#5d6170" />
+                </radialGradient>
+                <clipPath id="reception-disco-ball-clip">
+                    <circle cx={x} cy={y} r={r} />
+                </clipPath>
+            </defs>
+            <path d={`M ${x} -700 L ${x} ${y - r}`} stroke={INK} strokeWidth={3} />
+            <circle cx={x} cy={y} r={r} fill="url(#reception-disco-ball)" stroke={INK} strokeWidth={3} />
+            {/* Facets: latitude lines, and longitude lines that slide sideways so the ball seems to spin */}
+            <g clipPath="url(#reception-disco-ball-clip)" stroke="#5d6170" strokeWidth={1.5} fill="none">
+                {[-0.7, -0.45, -0.2, 0.05, 0.3, 0.55, 0.8].map((f) => (
+                    <path key={f} d={`M ${x - r} ${y + f * r} L ${x + r} ${y + f * r}`} />
+                ))}
+                <g ref={loop([{ transform: 'translateX(0px)' }, { transform: 'translateX(16px)' }], 500)}>
+                    {Array.from({ length: 9 }, (_, i) => (
+                        <path key={i} d={`M ${x - r - 16 + i * 16} ${y - r} L ${x - r - 16 + i * 16} ${y + r}`} />
+                    ))}
+                </g>
+            </g>
+            <g fill="#ffffff" stroke="none">
+                {[
+                    [x - 18, y - 22],
+                    [x + 14, y - 6],
+                    [x - 6, y + 20],
+                ].map(([sx, sy], i) => (
+                    <path
+                        key={i}
+                        d={`M ${sx} ${sy - 7} L ${sx + 2} ${sy - 2} L ${sx + 7} ${sy} L ${sx + 2} ${sy + 2} L ${sx} ${sy + 7} L ${sx - 2} ${sy + 2} L ${sx - 7} ${sy} L ${sx - 2} ${sy - 2} Z`}
+                        ref={loop([{ opacity: 0.2 }, { opacity: 1 }, { opacity: 0.2 }], 700, i * 230)}
+                    />
+                ))}
+            </g>
+        </g>
+    );
+}
+
+/** Flashing disco lights: a colour-cycling wash, sweeping beams and twinkling mirror-ball spots. */
+function DiscoLights({ on }: { on: boolean }) {
+    const { x, y } = DISCO_BALL;
+    return (
+        <g
+            pointerEvents="none"
+            aria-hidden="true"
+            style={{ opacity: on ? 1 : 0, transition: `opacity ${DISCO_DROP_MS}ms ease-in-out` }}
+        >
+            {/* Kept mounted so the lights can fade out as well as in */}
+            <>
+                <rect
+                    x={-3000}
+                    y={-4000}
+                    width={7600}
+                    height={7000}
+                    opacity={0.16}
+                    ref={loop(
+                        DISCO_COLOURS.map((colour) => ({ fill: colour })),
+                        2400,
+                    )}
+                />
+                <g
+                    style={{ mixBlendMode: 'screen', transformBox: 'view-box', transformOrigin: `${x}px ${y}px` }}
+                    ref={loop([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 7000)}
+                >
+                    {DISCO_COLOURS.map((colour, i) => {
+                        const angle = (i / DISCO_COLOURS.length) * 2 * Math.PI;
+                        const beamWidth = 0.12;
+                        const far = 1600;
+                        return (
+                            <polygon
+                                key={colour}
+                                points={`${x},${y} ${x + far * Math.cos(angle - beamWidth)},${y + far * Math.sin(angle - beamWidth)} ${x + far * Math.cos(angle + beamWidth)},${y + far * Math.sin(angle + beamWidth)}`}
+                                fill={colour}
+                                opacity={0.28}
+                            />
+                        );
+                    })}
+                </g>
+                <g stroke="none">
+                    {DISCO_SPOTS.map(([sx, sy, radius], i) => (
+                        <circle
+                            key={i}
+                            cx={sx}
+                            cy={sy}
+                            r={radius}
+                            fill={DISCO_COLOURS[i % DISCO_COLOURS.length]}
+                            opacity={0.8}
+                            ref={loop([{ opacity: 0.1 }, { opacity: 0.9 }, { opacity: 0.1 }], 900, (i * 137) % 900)}
+                        />
+                    ))}
+                </g>
+            </>
         </g>
     );
 }

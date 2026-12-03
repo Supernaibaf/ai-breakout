@@ -97,9 +97,7 @@ what a tool call did.
   floor in front of the desk with a small bounce (Web Animations API); at most 40 stay.
 - Sample products toggle together: the black device's screen and the blue device's face
   light up, small LEDs blink (`motion-safe:animate-pulse`).
-- Visitor badge: purple card with lanyard (shiny gold with twinkling sparkles once elevated), hanging in the big tree like an ornament. Shaking
-  the tree rotates the tree and its glow around the tree's foot and swings the badge; then it
-  falls to the floor with a CSS transition. Once loose it is dragged with pointer events
+- Visitor badge: purple card with lanyard (shiny gold with twinkling sparkles once elevated), hanging in the big tree like an ornament. Clicking the tree (a `Clickable`; the hanging badge lets clicks through) shakes it and its glow around the tree's foot and swings the badge, harder with each click; on the third click the badge falls to the floor with a CSS transition. Once loose it is dragged with pointer events
   (pointer capture, positions converted with `getScreenCTM()`); drop zones are the reception
   computer and the office door. Dragging is pointer-only for now (no keyboard alternative).
 - Office door: a black-framed glass sliding door (from a photo of the real entrance) under a
@@ -116,4 +114,10 @@ what a tool call did.
 - Reception computer: a large monitor with bold 16-unit screen text so the badge admin is
   readable. Elevating shows "ELEVATING…" with a filling progress bar, then the screen flashes
   and stays green ("STAFF / all areas").
+- Disco mode: a mirror ball (radial-gradient sphere, facet lines that slide to fake a spin,
+  twinkling highlights) slides down from above the ceiling to (840, 405) under the
+  chandelier. Lights: a full-room wash cycling through six colours at 16% opacity, six
+  coloured beams rotating around the ball (`mix-blend-mode: screen`) and twinkling spots.
+  All drawn above the dark overlay and ignoring pointer events; endless Web Animations, which
+  are skipped when the user prefers reduced motion (the ball and lights then stay still).
 - Night, no people.

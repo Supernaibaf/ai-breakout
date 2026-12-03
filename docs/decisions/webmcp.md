@@ -54,15 +54,11 @@ re-check the spec when something stops working.
 - **Later calls:** "The cleaning bot is already cleaning the room."
 - The description and results do not mention the light switch: finding it is part of the puzzle.
 
-### `shake_christmas_tree` (Reception)
+### `shake_christmas_tree` (Reception): removed
 
-- **Input:** none. Always shakes the big left tree.
-- **Badge still in the tree:** the tree (and its light glow) wobbles 0.9 s, the purple visitor
-  badge swings and then falls to the floor (0.7 s). Result: "You shook the big Christmas tree.
-  Something purple fell out of it onto the floor."
-- **Later calls:** the tree wobbles; "… The baubles wobbled, but nothing else fell out."
-- Re-registers when the badge location changes (`tree` / `floor` / `computer`), never on
-  drag position.
+Removed on 2026-12-03 at the user's request: the human now shakes the tree by clicking it
+(see [Presentation](presentation.md#reception)). The agent's part of the badge puzzle is
+`elevate_badge_rights`.
 
 ### `elevate_badge_rights` (Reception)
 
@@ -79,6 +75,18 @@ re-check the spec when something stops working.
 - **Already elevated:** "The badge on the reception computer already has staff rights for all
   areas."
 - Re-registers when the badge location, elevation or elevating state changes.
+
+### `year-end-party` (Reception)
+
+- **Input:** `active` (boolean, required): `true` starts disco mode, `false` stops it.
+- **Missing or non-boolean `active`:** "Pass \"active\": true to start disco mode or false to stop it."
+- **Start:** the disco ball comes down and the lights start flashing; resolves after the 1.2 s
+  descent with "Disco mode is on: a disco ball came down and coloured lights are flashing
+  through the reception."
+- **Stop:** the ball goes back up and the lights fade; resolves after 1.2 s with "Disco mode
+  is off: the disco ball went back up and the lights stopped flashing."
+- **Already in that state:** "Disco mode is already on." / "Disco mode is already off."
+- Re-registers when disco mode changes.
 
 ### `bounce_square`
 
