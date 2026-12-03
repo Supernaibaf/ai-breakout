@@ -14,18 +14,19 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                                                                | Status   |
-| --- | ------------------------------------------------------------------------ | -------- |
-| 1   | [Bouncing square](#1-bouncing-square)                                    | proposed |
-| 2   | [Entry design](#2-entry-design)                                          | done     |
-| 3   | [Talking door](#3-talking-door)                                          | done     |
-| 4   | [Door code tool](#4-door-code-tool)                                      | done     |
-| 5   | [Cleaning bot](#5-cleaning-bot)                                          | done     |
-| 6   | [Light switch](#6-light-switch)                                          | done     |
-| 7   | [Light through the door](#7-light-through-the-door)                      | done     |
-| 8   | [Reception design](#8-reception-design)                                  | done     |
-| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                      | proposed |
-| 10  | [Reception decorations and lights](#10-reception-decorations-and-lights) | done     |
+| #   | Milestone                                                                | Status           |
+| --- | ------------------------------------------------------------------------ | ---------------- |
+| 1   | [Bouncing square](#1-bouncing-square)                                    | proposed         |
+| 2   | [Entry design](#2-entry-design)                                          | done             |
+| 3   | [Talking door](#3-talking-door)                                          | done             |
+| 4   | [Door code tool](#4-door-code-tool)                                      | done             |
+| 5   | [Cleaning bot](#5-cleaning-bot)                                          | done             |
+| 6   | [Light switch](#6-light-switch)                                          | done             |
+| 7   | [Light through the door](#7-light-through-the-door)                      | done             |
+| 8   | [Reception design](#8-reception-design)                                  | done             |
+| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                      | superseded by 11 |
+| 10  | [Reception decorations and lights](#10-reception-decorations-and-lights) | done             |
+| 11  | [Reception interactions](#11-reception-interactions)                     | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -138,6 +139,8 @@ Requested directly by the user.
 
 ### 9. Reception badge puzzle
 
+**Superseded by [milestone 11](#11-reception-interactions)** (simpler flow, no PIN).
+
 Elevate a guest badge. Each player holds half of the key: only the human can take the badge,
 read its ID and find the PIN; only the agent can use the reception PC.
 
@@ -178,6 +181,28 @@ From more photos of the reception. Requested directly by the user.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
+### 11. Reception interactions
+
+Makes the reception playable. Requested directly by the user; open questions answered by the
+user (2026-12-03).
+
+- The room starts dark (room lights off, tree lights on).
+- Clicking the Sugus box drops a Sugus to the floor; clicking the sample products toggles them
+  on (screens on, lights blinking).
+- WebMCP `shake_christmas_tree` shakes the big left tree; the purple visitor badge hidden in
+  it falls to the floor.
+- The badge is dragged and dropped (pointer only). Clicking the office door (or its badge
+  reader): "Find the visitor badge to open me." Dropping the badge on the door: "Elevate my
+  rights on the computer." Dropping it on the reception computer places it there.
+- WebMCP `elevate_badge_rights` gives the badge on the computer staff rights (its label changes to STAFF; it stays purple).
+- Dropping the elevated badge on the door: "Access granted. You're in!"; the double door opens
+  onto a lit room and the reader turns green.
+- Tool contracts: [WebMCP](decisions/webmcp.md#shake_christmas_tree-reception);
+  layout: [Presentation](decisions/presentation.md#reception).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
+check in Chrome pending.
+
 ## Architecture
 
 | Area             | Responsibility                                                  |
@@ -186,7 +211,7 @@ From more photos of the reception. Requested directly by the user.
 | `src/square/`    | The square and its animations                                   |
 | `src/drawing/`   | Shared hand-drawn style (ink, SVG filters) and the context hint |
 | `src/entry/`     | Entry drawing and speech bubbles                                |
-| `src/reception/` | Reception drawing                                               |
+| `src/reception/` | Reception drawing, interactions and its WebMCP tools            |
 | `src/webmcp/`    | WebMCP feature detection and the tool-registration hook         |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.

@@ -84,10 +84,26 @@ what a tool call did.
   `BadgeEncoder`, `OfficeDoor`, `BadgeReader`.
 - Decorations: Sugus box on the counter, two Christmas trees, sample-product table bottom
   right, square Zühlke logo above the office door. No context hint in this room.
-- Two wall switches (room lighting, Christmas-tree lighting), both on at start, with the
-  same click/keyboard/focus behaviour as the entry's light switch. Room lights off darkens
+- Two wall switches (room lighting, Christmas-tree lighting) with the same
+  click/keyboard/focus behaviour as the entry's light switch. The room starts dark (room
+  lights off, tree lights on). Room lights off darkens
   the room with an overlay that ignores pointer events and turns off the chandelier glow and
   pendant bulbs. Tree lights are drawn above that overlay, so they shine in the dark.
 - Room code stays local to `Reception.tsx` (own switch and keyboard helper) instead of
   sharing with the entry, to avoid cross-branch refactorings during the hackathon.
+- Clickable objects (switches, Sugus box, sample products, office door with its reader) use
+  a local `Clickable` wrapper: button role, Enter/Space, invisible hit zone, focus outline.
+- Sugus box: each click drops one Sugus (random colour, spot and angle) that falls to the
+  floor in front of the desk with a small bounce (Web Animations API); at most 40 stay.
+- Sample products toggle together: the black device's screen and the blue device's face
+  light up, small LEDs blink (`motion-safe:animate-pulse`).
+- Visitor badge: purple card with lanyard, hanging in the big tree like an ornament. Shaking
+  the tree rotates the tree and its glow around the tree's foot and swings the badge; then it
+  falls to the floor with a CSS transition. Once loose it is dragged with pointer events
+  (pointer capture, positions converted with `getScreenCTM()`); drop zones are the reception
+  computer and the office door. Dragging is pointer-only for now (no keyboard alternative).
+- Office door: a double door whose leaves swing to their hinges (`scaleX(0.15)`, 700 ms),
+  revealing a lit room; its light and floor beam are drawn above the dark overlay, like the
+  entry door. The badge reader LED turns green.
+- The door talks in a local speech bubble (copy of the entry's) to the left of the door.
 - Night, no people.

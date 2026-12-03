@@ -1,6 +1,7 @@
 /*
- * Reception — not linked to the entry yet. The only interactions are two wall switches: room
- * lighting and Christmas-tree lighting.
+ * Reception — not linked to the entry yet. Interactions: wall switches (room and tree lights),
+ * Sugus box, sample products, the office door and the visitor badge (drag and drop), plus the
+ * WebMCP tools `shake_christmas_tree` and `elevate_badge_rights`.
  * Based on photos of the reception: round desk with a corrugated-metal front and a box of Sugus,
  * a glowing ring chandelier, steel roof trusses with skylights, plants, two decorated Christmas
  * trees, a table with sample products and a dark wall with the office door and the logo.
@@ -9,7 +10,7 @@
  * vanishing point at (800, 470): ceiling meets the back wall at y 230, floor at y 640.
  */
 
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
 import { INK, SketchDefs } from '../drawing/sketch';
 
@@ -19,19 +20,244 @@ const FLOOR_LINE = 640;
 /** Reception desk: an ellipse seen from the front. Counter top and floor edge of the front. */
 const DESK = { cx: 840, rx: 330, topY: 660, topRy: 62, bottomY: 830, bottomRy: 78 };
 
+/** How long a speech bubble stays visible. */
+const SPEECH_MS = 4000;
+/** How long the office door takes to open. */
+const DOOR_OPEN_MS = 700;
+/** Tree shake and badge fall durations. */
+const SHAKE_MS = 900;
+const BADGE_FALL_MS = 700;
+/** Small pause so the agent's result arrives after the badge visibly changed. */
+const ELEVATE_MS = 600;
+/** Maximum Sugus on the floor; older ones disappear. */
+const MAX_SUGUS = 40;
+
+type Point = { x: number; y: number };
+type Zone = { x: number; y: number; width: number; height: number };
+
+/** Badge centre positions: hanging in the big tree, after the fall, and on the reception computer. */
+const BADGE_IN_TREE: Point = { x: 410, y: 520 };
+const BADGE_ON_FLOOR: Point = { x: 450, y: 800 };
+const BADGE_ON_PC: Point = { x: 1082, y: 642 };
+
+/** Drop zones for the badge. */
+const PC_ZONE: Zone = { x: 960, y: 530, width: 150, height: 170 };
+const DOOR_ZONE: Zone = { x: 1170, y: 390, width: 240, height: 260 };
+
+/** Where the badge is. `floor` means loose anywhere in the room (also while dragged). */
+type BadgeLocation = 'tree' | 'floor' | 'computer';
+
+/** A line spoken by the door. A new `id` replays the bubble's pop-in, even for the same text. */
+type Speech = { id: number; text: string };
+
+function nextSpeech(text: string) {
+    return (previous: Speech | undefined): Speech => ({ id: (previous?.id ?? 0) + 1, text });
+}
+
+function isInside(point: Point, zone: Zone) {
+    return point.x >= zone.x && point.x <= zone.x + zone.width && point.y >= zone.y && point.y <= zone.y + zone.height;
+}
+
+function wait(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Side-to-side wobble for the tree (rotation around its foot) and the badge (swing on its lanyard). */
+const SHAKE_KEYFRAMES = [0, 4, -4, 3, -3, 1.5, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }));
+const SWING_KEYFRAMES = [0, 18, -16, 12, -8, 4, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }));
+
+type SugusDrop = { id: number; x: number; y: number; colour: string; rotation: number };
+
 export default function Reception() {
-    const [roomLightsOn, setRoomLightsOn] = useState(true);
+    /** The room starts dark; only the Christmas trees are lit. */
+    const [roomLightsOn, setRoomLightsOn] = useState(false);
     const [treeLightsOn, setTreeLightsOn] = useState(true);
+    const [devicesOn, setDevicesOn] = useState(false);
+    const [sugusDrops, setSugusDrops] = useState<SugusDrop[]>([]);
+    const [speech, setSpeech] = useState<Speech>();
+    const [doorOpen, setDoorOpen] = useState(false);
+    const [badgeLocation, setBadgeLocation] = useState<BadgeLocation>('tree');
+    const [badgeElevated, setBadgeElevated] = useState(false);
+    const [badgePosition, setBadgePosition] = useState<Point>(BADGE_IN_TREE);
+    const [badgeFalling, setBadgeFalling] = useState(false);
+
+    const svgRef = useRef<SVGSVGElement>(null);
+    const treeRef = useRef<SVGGElement>(null);
+    const treeGlowRef = useRef<SVGGElement>(null);
+    const badgeSwingRef = useRef<SVGGElement>(null);
+    /** Offset between the pointer and the badge centre while dragging; null when not dragging. */
+    const dragOffset = useRef<Point | null>(null);
+
+    useEffect(() => {
+        if (!speech) {
+            return;
+        }
+        const timeout = setTimeout(() => setSpeech(undefined), SPEECH_MS);
+        return () => clearTimeout(timeout);
+    }, [speech]);
+
+    function say(text: string) {
+        setSpeech(nextSpeech(text));
+    }
+
+    function dropSugus() {
+        const drop: SugusDrop = {
+            id: Date.now() + Math.random(),
+            x: 640 + Math.random() * 150,
+            y: 912 + Math.random() * 40,
+            colour: SUGUS_COLOURS[Math.floor(Math.random() * SUGUS_COLOURS.length)],
+            rotation: Math.random() * 90 - 45,
+        };
+        setSugusDrops((drops) => [...drops.slice(-(MAX_SUGUS - 1)), drop]);
+    }
+
+    function handleDoorClick() {
+        say(doorOpen ? 'The door is open.' : 'Find the visitor badge to open me.');
+    }
+
+    /** Pointer position in viewBox coordinates. */
+    function toViewBox(event: PointerEvent<SVGGElement>): Point | undefined {
+        const matrix = svgRef.current?.getScreenCTM();
+        if (!matrix) {
+            return undefined;
+        }
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        return { x: point.x, y: point.y };
+    }
+
+    function handleBadgePointerDown(event: PointerEvent<SVGGElement>) {
+        const point = toViewBox(event);
+        if (badgeLocation === 'tree' || !point) {
+            return;
+        }
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragOffset.current = { x: badgePosition.x - point.x, y: badgePosition.y - point.y };
+        if (badgeLocation === 'computer') {
+            setBadgeLocation('floor');
+        }
+    }
+
+    function handleBadgePointerMove(event: PointerEvent<SVGGElement>) {
+        const offset = dragOffset.current;
+        const point = toViewBox(event);
+        if (!offset || !point) {
+            return;
+        }
+        setBadgePosition({ x: point.x + offset.x, y: point.y + offset.y });
+    }
+
+    function handleBadgePointerUp(event: PointerEvent<SVGGElement>) {
+        const point = toViewBox(event);
+        if (!dragOffset.current || !point) {
+            return;
+        }
+        dragOffset.current = null;
+        if (isInside(point, PC_ZONE)) {
+            setBadgeLocation('computer');
+            setBadgePosition(BADGE_ON_PC);
+        } else if (isInside(point, DOOR_ZONE)) {
+            if (doorOpen) {
+                say('The door is open.');
+            } else if (badgeElevated) {
+                say("Access granted. You're in!");
+                setDoorOpen(true);
+            } else {
+                say('Elevate my rights on the computer.');
+            }
+        }
+    }
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+
+        async function shakeTree(): Promise<string> {
+            const options = { duration: SHAKE_MS, easing: 'ease-in-out' };
+            await Promise.all([
+                treeRef.current?.animate(SHAKE_KEYFRAMES, options).finished,
+                treeGlowRef.current?.animate(SHAKE_KEYFRAMES, options).finished,
+                badgeLocation === 'tree' ? badgeSwingRef.current?.animate(SWING_KEYFRAMES, options).finished : null,
+            ]);
+            if (badgeLocation !== 'tree') {
+                return 'You shook the big Christmas tree. The baubles wobbled, but nothing else fell out.';
+            }
+            setBadgeFalling(true);
+            setBadgeLocation('floor');
+            setBadgePosition(BADGE_ON_FLOOR);
+            await wait(BADGE_FALL_MS);
+            setBadgeFalling(false);
+            return 'You shook the big Christmas tree. Something purple fell out of it onto the floor.';
+        }
+
+        // Aborting the signal unregisters the tool: on unmount, and before re-registering with new state.
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'shake_christmas_tree',
+                    description: 'Shakes the big Christmas tree in the reception.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: shakeTree,
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [badgeLocation]);
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+
+        async function elevateBadgeRights(): Promise<string> {
+            if (badgeLocation !== 'computer') {
+                return 'There is no badge on the reception computer. Ask the user to put a badge on the computer first.';
+            }
+            if (badgeElevated) {
+                return 'The badge on the reception computer already has staff rights for all areas.';
+            }
+            setBadgeElevated(true);
+            await wait(ELEVATE_MS);
+            return 'The badge on the reception computer now has staff rights for all areas.';
+        }
+
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'elevate_badge_rights',
+                    description:
+                        'Uses the badge admin on the reception computer to give the badge lying on the computer ' +
+                        'staff rights for all areas.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: elevateBadgeRights,
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [badgeLocation, badgeElevated]);
 
     return (
         <svg
+            ref={svgRef}
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office reception at night: a round reception desk with a box of Sugus under a large ring chandelier, two Christmas trees, a table with sample products, and a black office door with a badge reader and light switches on the dark back wall."
+            aria-label="An office reception at night: a round reception desk with a box of Sugus and a computer under a large ring chandelier, two Christmas trees, a table with sample products, and a black office door with a badge reader and light switches on the dark back wall."
         >
             <SketchDefs />
+            <defs>
+                <linearGradient id="reception-door-light" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#fff1b8" stopOpacity={0.8} />
+                    <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
+                </linearGradient>
+            </defs>
 
             {/* Colour washes */}
             <g filter="url(#wash)" opacity={0.9}>
@@ -54,8 +280,14 @@ export default function Reception() {
                 <path d={`M -3000 ${WALL_TOP} L 4600 ${WALL_TOP}`} />
                 <path d={`M -3000 ${FLOOR_LINE} L 4600 ${FLOOR_LINE}`} />
                 <Gallery />
-                <OfficeDoor />
-                <BadgeReader />
+                <Clickable
+                    label={doorOpen ? 'Office door (open)' : 'Office door (locked)'}
+                    zone={{ x: 1180, y: 400, width: 220, height: 240 }}
+                    onActivate={handleDoorClick}
+                >
+                    <OfficeDoor open={doorOpen} />
+                    <BadgeReader granted={doorOpen} />
+                </Clickable>
                 <WallSwitch
                     x={1066}
                     y={500}
@@ -73,16 +305,36 @@ export default function Reception() {
                 <PendantLamp x={380} y={240} on={roomLightsOn} />
                 <PendantLamp x={1430} y={290} on={roomLightsOn} />
                 <PendantLamp x={1220} y={250} on={roomLightsOn} small />
-                <ChristmasTree tree={TREE_LEFT} />
+                <ChristmasTree tree={TREE_LEFT} ref={treeRef} />
                 <ChristmasTree tree={TREE_RIGHT} />
                 <Chandelier on={roomLightsOn} />
                 <Desk />
+                <Clickable label="Box of Sugus" zone={{ x: 676, y: 650, width: 74, height: 76 }} onActivate={dropSugus}>
+                    <SugusBox />
+                </Clickable>
+                <ReceptionPc badgeOnPc={badgeLocation === 'computer'} elevated={badgeElevated} />
+                <BadgeEncoder />
                 <FigTree />
                 <Sofa />
-                <ProductTable />
+                <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
             </g>
 
             <ZuehlkeLogo />
+            <g pointerEvents="none">
+                {sugusDrops.map((drop) => (
+                    <FallingSugus key={drop.id} drop={drop} />
+                ))}
+            </g>
+            <VisitorBadge
+                position={badgePosition}
+                location={badgeLocation}
+                elevated={badgeElevated}
+                falling={badgeFalling}
+                swingRef={badgeSwingRef}
+                onPointerDown={handleBadgePointerDown}
+                onPointerMove={handleBadgePointerMove}
+                onPointerUp={handleBadgePointerUp}
+            />
 
             {/* Room lights off: darken everything; switches stay clickable through it */}
             <rect
@@ -95,8 +347,12 @@ export default function Reception() {
                 pointerEvents="none"
                 className="transition-opacity duration-300"
             />
-            {/* Above the dark overlay, so the tree lights shine in the dark */}
-            <TreeLightsGlow on={treeLightsOn} />
+            {/* Above the dark overlay, so these lights shine in the dark */}
+            <DoorLight open={doorOpen} />
+            <TreeGlow tree={TREE_LEFT} on={treeLightsOn} ref={treeGlowRef} />
+            <TreeGlow tree={TREE_RIGHT} on={treeLightsOn} />
+            {/* Live region: screen readers announce what the door says */}
+            <g aria-live="polite">{speech && <SpeechBubble key={speech.id} text={speech.text} />}</g>
         </svg>
     );
 }
@@ -164,23 +420,61 @@ function Gallery() {
 }
 
 /** Black office door on the dark right wall, the way into the offices. */
-function OfficeDoor() {
+function OfficeDoor({ open }: { open: boolean }) {
+    const leafStyle = (hingeX: number) =>
+        ({
+            transformBox: 'view-box',
+            transformOrigin: `${hingeX}px 520px`,
+            transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
+            transform: open ? 'scaleX(0.15)' : 'none',
+        }) as const;
     return (
         <g>
-            <rect x={1230} y={400} width={170} height={FLOOR_LINE - 400} fill="#232326" />
-            <path d="M 1315 400 L 1315 640" stroke="#4a4a50" strokeWidth={3} />
-            <path d="M 1296 525 L 1296 545 M 1334 525 L 1334 545" stroke="#c9c9c9" strokeWidth={5} />
+            {/* Lit room behind the double door */}
+            <rect x={1230} y={400} width={170} height={FLOOR_LINE - 400} fill="#fff1c4" />
+            {/* Left and right leaves swing towards their hinges */}
+            <g style={leafStyle(1230)}>
+                <rect x={1230} y={400} width={85} height={FLOOR_LINE - 400} fill="#232326" />
+                <path d="M 1296 525 L 1296 545" stroke="#c9c9c9" strokeWidth={5} />
+            </g>
+            <g style={leafStyle(1400)}>
+                <rect x={1315} y={400} width={85} height={FLOOR_LINE - 400} fill="#232326" />
+                <path d="M 1334 525 L 1334 545" stroke="#c9c9c9" strokeWidth={5} />
+            </g>
         </g>
     );
 }
 
-/** Badge reader beside the office door, red LED: locked. */
-function BadgeReader() {
+/** Badge reader beside the office door: red LED locked, green once access is granted. */
+function BadgeReader({ granted }: { granted: boolean }) {
     return (
         <g>
             <rect x={1188} y={498} width={28} height={44} rx={4} fill="#3a3a40" />
-            <circle cx={1202} cy={510} r={5} fill="#ff3b3b" stroke="none" />
+            <circle cx={1202} cy={510} r={5} fill={granted ? '#4dff7a' : '#ff3b3b'} stroke="none" />
             <rect x={1195} y={520} width={14} height={14} rx={2} fill="#6b6b73" strokeWidth={2} />
+        </g>
+    );
+}
+
+/** Light from the room behind the open door, drawn above the dark overlay. */
+function DoorLight({ open }: { open: boolean }) {
+    return (
+        <g
+            pointerEvents="none"
+            style={{
+                transformBox: 'view-box',
+                transformOrigin: '1315px 520px',
+                transition: `transform ${DOOR_OPEN_MS}ms ease-in-out, opacity ${DOOR_OPEN_MS}ms ease-in-out`,
+                transform: open ? 'scaleX(0.85)' : 'scaleX(0)',
+                opacity: open ? 1 : 0,
+            }}
+        >
+            <rect x={1230} y={400} width={170} height={FLOOR_LINE - 400} fill="#fff6d6" />
+            <polygon
+                points={`1230,${FLOOR_LINE} 1400,${FLOOR_LINE} 1560,1000 1070,1000`}
+                fill="url(#reception-door-light)"
+                filter="url(#soft-light)"
+            />
         </g>
     );
 }
@@ -286,26 +580,42 @@ function Desk() {
                 stroke="#fbfaf5"
             />
             <path d={`M ${cx - rx} ${topY} A ${rx} ${topRy} 0 0 0 ${cx + rx} ${topY}`} />
-            <SugusBox />
-            <ReceptionPc />
-            <BadgeEncoder />
         </g>
     );
 }
 
-/** Monitor and keyboard on the right of the counter: the future agent-only reception PC. */
-function ReceptionPc() {
+/** Monitor and keyboard on the right of the counter. Badges dropped here can be elevated by the agent. */
+function ReceptionPc({ badgeOnPc, elevated }: { badgeOnPc: boolean; elevated: boolean }) {
+    const lines = !badgeOnPc
+        ? ['BADGE ADMIN', 'no badge']
+        : elevated
+          ? ['STAFF', 'all areas']
+          : ['VISITOR', 'lobby only'];
     return (
         <g>
             <rect x={1000} y={548} width={96} height={62} rx={4} fill="#2b2d42" />
             <rect x={1008} y={556} width={80} height={46} rx={2} fill="#3d5a73" strokeWidth={2} />
+            <text
+                x={1048}
+                y={575}
+                textAnchor="middle"
+                fontFamily="ui-monospace, monospace"
+                fontSize={10}
+                fill={elevated && badgeOnPc ? '#4dff7a' : '#a8fff4'}
+                stroke="none"
+            >
+                <tspan x={1048}>{lines[0]}</tspan>
+                <tspan x={1048} dy={13}>
+                    {lines[1]}
+                </tspan>
+            </text>
             <path d="M 1048 610 L 1048 632 M 1030 634 L 1066 634" strokeWidth={5} />
             <path d="M 972 652 L 1052 652 L 1064 666 L 984 666 Z" fill="#d9d9cf" strokeWidth={3} />
         </g>
     );
 }
 
-/** Small badge encoder pad on the counter, next to the tray. */
+/** Small badge encoder pad on the counter. */
 function BadgeEncoder() {
     return (
         <g>
@@ -384,6 +694,45 @@ function activateOnEnterOrSpace(action: () => void) {
     };
 }
 
+/** Clickable area: button semantics, Enter/Space, an invisible hit `zone` and a keyboard focus outline. */
+function Clickable({
+    label,
+    zone,
+    pressed,
+    onActivate,
+    children,
+}: {
+    label: string;
+    zone: Zone;
+    pressed?: boolean;
+    onActivate: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <g
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            aria-pressed={pressed}
+            onClick={onActivate}
+            onKeyDown={activateOnEnterOrSpace(onActivate)}
+            className="group cursor-pointer outline-none"
+        >
+            {/* Focus highlight, shown only for keyboard focus */}
+            <rect
+                {...zone}
+                rx={8}
+                stroke="#ffb627"
+                strokeWidth={10}
+                opacity={0}
+                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+            />
+            <rect {...zone} fill="none" stroke="none" pointerEvents="all" />
+            {children}
+        </g>
+    );
+}
+
 /** Clickable wall switch; `x`/`y` is the top-left corner of its 28×40 plate. */
 function WallSwitch({
     x,
@@ -399,35 +748,18 @@ function WallSwitch({
     onToggle: () => void;
 }) {
     return (
-        <g
-            role="button"
-            tabIndex={0}
-            aria-label={`${label} (${on ? 'on' : 'off'})`}
-            aria-pressed={on}
-            onClick={onToggle}
-            onKeyDown={activateOnEnterOrSpace(onToggle)}
-            className="group cursor-pointer outline-none"
+        <Clickable
+            label={`${label} (${on ? 'on' : 'off'})`}
+            pressed={on}
+            zone={{ x: x - 10, y: y - 10, width: 48, height: 60 }}
+            onActivate={onToggle}
         >
-            {/* Focus highlight, shown only for keyboard focus */}
-            <rect
-                x={x - 10}
-                y={y - 10}
-                width={48}
-                height={60}
-                rx={8}
-                stroke="#ffb627"
-                strokeWidth={10}
-                opacity={0}
-                className="transition-opacity duration-150 group-focus-visible:opacity-90"
-            />
-            {/* Invisible hit area, a little larger than the plate */}
-            <rect x={x - 10} y={y - 10} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />
             <rect x={x} y={y} width={28} height={40} rx={3} fill="#fbfaf5" />
             <path
                 d={on ? `M ${x + 14} ${y + 10} L ${x + 14} ${y + 20}` : `M ${x + 14} ${y + 20} L ${x + 14} ${y + 30}`}
                 strokeWidth={5}
             />
-        </g>
+        </Clickable>
     );
 }
 
@@ -454,7 +786,7 @@ function treePoints(tree: Tree, count: number, phase: number) {
 const ORNAMENT_COLOURS = ['#7b3fa0', '#b07cc6', '#f3f1ec', '#5a2a82'];
 
 /** Decorated Christmas tree: three tiers, purple and white baubles, fairy lights, silver presents. */
-function ChristmasTree({ tree }: { tree: Tree }) {
+function ChristmasTree({ tree, ref }: { tree: Tree; ref?: Ref<SVGGElement> }) {
     const { cx, baseY, height, width } = tree;
     const top = baseY - height;
     const tiers = [
@@ -463,7 +795,7 @@ function ChristmasTree({ tree }: { tree: Tree }) {
         { apex: top + height * 0.42, bottom: baseY - height * 0.08, w: width },
     ];
     return (
-        <g>
+        <g ref={ref} style={{ transformBox: 'view-box', transformOrigin: `${cx}px ${baseY}px` }}>
             {/* Trunk */}
             <rect x={cx - 10} y={baseY - height * 0.1} width={20} height={height * 0.1} fill="#6b4a2f" />
             {tiers.map(({ apex, bottom, w }) => {
@@ -473,7 +805,7 @@ function ChristmasTree({ tree }: { tree: Tree }) {
                 }).join(' ');
                 return <polygon key={apex} points={`${cx},${apex} ${teeth}`} fill="#3f7a3c" />;
             })}
-            {/* Unlit fairy-light bulbs; the glow is drawn above the dark overlay by TreeLightsGlow */}
+            {/* Unlit fairy-light bulbs; the glow is drawn above the dark overlay by TreeGlow */}
             <g stroke="none" fill="#cfc59a">
                 {treePoints(tree, 26, 0.5).map(({ x, y }) => (
                     <circle key={`${x}-${y}`} cx={x} cy={y} r={3} />
@@ -509,19 +841,21 @@ function ChristmasTree({ tree }: { tree: Tree }) {
     );
 }
 
-/** Warm glow for both trees' fairy lights, drawn above the dark overlay. */
-function TreeLightsGlow({ on }: { on: boolean }) {
+/** Warm glow for a tree's fairy lights, drawn above the dark overlay. Shakes together with its tree. */
+function TreeGlow({ tree, on, ref }: { tree: Tree; on: boolean; ref?: Ref<SVGGElement> }) {
     return (
         <g
+            ref={ref}
             pointerEvents="none"
             filter="url(#neon-glow)"
             fill="#ffe9a8"
             opacity={on ? 1 : 0}
             className="transition-opacity duration-300"
+            style={{ transformBox: 'view-box', transformOrigin: `${tree.cx}px ${tree.baseY}px` }}
         >
-            {[TREE_LEFT, TREE_RIGHT].flatMap((tree) =>
-                treePoints(tree, 26, 0.5).map(({ x, y }) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4.5} />),
-            )}
+            {treePoints(tree, 26, 0.5).map(({ x, y }) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r={4.5} />
+            ))}
         </g>
     );
 }
@@ -571,43 +905,250 @@ function SugusBox() {
     );
 }
 
+/** One Sugus falling from the box to the floor in front of the desk, with a small bounce. */
+function FallingSugus({ drop }: { drop: SugusDrop }) {
+    const ref = useRef<SVGGElement>(null);
+    useEffect(() => {
+        const dx = 712 - drop.x;
+        const dy = 650 - drop.y;
+        ref.current?.animate(
+            [
+                { transform: `translate(${dx}px, ${dy}px)`, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
+                { transform: 'translate(0px, 0px)', offset: 0.75, easing: 'ease-out' },
+                { transform: 'translate(0px, -14px)', offset: 0.87, easing: 'ease-in' },
+                { transform: 'translate(0px, 0px)' },
+            ],
+            { duration: 700 },
+        );
+    }, [drop]);
+    return (
+        <g ref={ref}>
+            <rect
+                x={drop.x - 7}
+                y={drop.y - 7}
+                width={14}
+                height={13}
+                rx={2}
+                fill={drop.colour}
+                stroke={INK}
+                strokeWidth={1.5}
+                transform={`rotate(${drop.rotation} ${drop.x} ${drop.y})`}
+            />
+        </g>
+    );
+}
+
+/**
+ * Purple visitor badge with a lanyard. Hangs in the big tree like an ornament until the tree is
+ * shaken; afterwards it can be dragged (pointer only). Always purple; its label changes from VISITOR to STAFF once elevated.
+ */
+function VisitorBadge({
+    position,
+    location,
+    elevated,
+    falling,
+    swingRef,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+}: {
+    position: Point;
+    location: BadgeLocation;
+    elevated: boolean;
+    falling: boolean;
+    swingRef: Ref<SVGGElement>;
+    onPointerDown: (event: PointerEvent<SVGGElement>) => void;
+    onPointerMove: (event: PointerEvent<SVGGElement>) => void;
+    onPointerUp: (event: PointerEvent<SVGGElement>) => void;
+}) {
+    const draggable = location !== 'tree';
+    return (
+        <g
+            aria-label={elevated ? 'Visitor badge with staff rights' : 'Visitor badge'}
+            role="img"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            className={draggable ? 'cursor-grab active:cursor-grabbing' : undefined}
+            style={{
+                transform: `translate(${position.x}px, ${position.y}px)`,
+                transition: falling ? `transform ${BADGE_FALL_MS}ms cubic-bezier(0.5, 0, 1, 1)` : undefined,
+                touchAction: 'none',
+            }}
+        >
+            <g ref={swingRef} style={{ transformBox: 'fill-box', transformOrigin: 'center top' }}>
+                {/* Larger invisible hit area for easier grabbing */}
+                <rect x={-24} y={-36} width={48} height={62} fill="none" pointerEvents="all" />
+                <path d="M -9 -17 Q 0 -44 9 -17" fill="none" stroke="#7b3fa0" strokeWidth={4} />
+                <rect x={-14} y={-18} width={28} height={36} rx={3} fill="#9461a9" stroke={INK} strokeWidth={2.5} />
+                <rect x={-8} y={-11} width={16} height={12} rx={1} fill="#fbfaf5" stroke="none" />
+                <text x={0} y={12} textAnchor="middle" fontFamily="ui-monospace, monospace" fontSize={6} fill="#fbfaf5">
+                    {elevated ? 'STAFF' : 'VISITOR'}
+                </text>
+            </g>
+        </g>
+    );
+}
+
+/** Where the bubble's tail points: the top-left corner of the office door. */
+const BUBBLE_TAIL_TIP = { x: 1228, y: 410 };
+
+/** Speech bubble for the office door, left of the door; its tail points to the door. */
+function SpeechBubble({ text }: { text: string }) {
+    const lines = wrapText(text, 18);
+    const fontSize = 36;
+    const lineHeight = 42;
+    const padding = 28;
+    const radius = 26;
+    const width = 360;
+    const x = BUBBLE_TAIL_TIP.x - 40 - width;
+    const height = 2 * padding + lines.length * lineHeight - (lineHeight - fontSize);
+    const y = BUBBLE_TAIL_TIP.y - 50 - height;
+    const tip = BUBBLE_TAIL_TIP;
+    const outline = [
+        `M ${x + radius} ${y}`,
+        `H ${x + width - radius} Q ${x + width} ${y} ${x + width} ${y + radius}`,
+        `V ${y + height - radius} Q ${x + width} ${y + height} ${x + width - radius} ${y + height}`,
+        `H ${x + width - 45} L ${tip.x} ${tip.y} L ${x + width - 95} ${y + height}`,
+        `H ${x + radius} Q ${x} ${y + height} ${x} ${y + height - radius}`,
+        `V ${y + radius} Q ${x} ${y} ${x + radius} ${y} Z`,
+    ].join(' ');
+
+    return (
+        <g
+            pointerEvents="none"
+            className="motion-safe:animate-bubble-pop"
+            style={{ transformBox: 'view-box', transformOrigin: `${tip.x}px ${tip.y}px` }}
+        >
+            <path
+                d={outline}
+                filter="url(#hand-drawn)"
+                fill="#fbfaf5"
+                stroke={INK}
+                strokeWidth={4}
+                strokeLinejoin="round"
+            />
+            <text
+                x={x + width / 2}
+                y={y + padding + fontSize * 0.8}
+                textAnchor="middle"
+                fontFamily="'Patrick Hand', sans-serif"
+                fontSize={fontSize}
+                fill={INK}
+            >
+                {lines.map((line, index) => (
+                    <tspan key={index} x={x + width / 2} dy={index === 0 ? 0 : lineHeight}>
+                        {line}
+                    </tspan>
+                ))}
+            </text>
+        </g>
+    );
+}
+
+/** Greedy word wrap; SVG text does not wrap by itself. */
+function wrapText(text: string, maxChars: number): string[] {
+    const lines: string[] = [];
+    for (const word of text.split(/\s+/)) {
+        const last = lines.at(-1);
+        if (last !== undefined && last.length + 1 + word.length <= maxChars) {
+            lines[lines.length - 1] = `${last} ${word}`;
+        } else {
+            lines.push(word);
+        }
+    }
+    return lines;
+}
+
 /** Wooden showcase table with sample products from client projects, bottom-right foreground. */
-function ProductTable() {
+function ProductTable({ devicesOn, onToggleDevices }: { devicesOn: boolean; onToggleDevices: () => void }) {
+    /** Blinking class for lights that are on; respects reduced motion. */
+    const blink = devicesOn ? 'motion-safe:animate-pulse' : undefined;
     return (
         <g>
             {/* Table: wooden top and front with a black frame */}
             <path d="M 1200 860 L 1540 860 L 1490 800 L 1240 800 Z" fill="#e0b47a" strokeWidth={6} />
             <rect x={1200} y={860} width={340} height={240} fill="#d9a868" strokeWidth={6} />
             <path d="M 1313 860 L 1313 1100 M 1426 860 L 1426 1100" strokeWidth={5} />
-            {/* Yellow handheld device with black ends */}
-            <rect x={1330} y={798} width={56} height={22} rx={3} fill="#f2c230" strokeWidth={3} />
-            <path d="M 1330 801 L 1330 818 M 1386 801 L 1386 818" strokeWidth={7} />
-            {/* Black-and-white device on a clear stand */}
-            <path d="M 1255 838 L 1320 838 L 1305 806 L 1270 806 Z" fill="#dbeef6" fillOpacity={0.6} strokeWidth={2} />
-            <rect
-                x={1252}
-                y={752}
-                width={70}
-                height={54}
-                rx={14}
-                fill={INK}
-                stroke="#fbfaf5"
-                strokeWidth={5}
-                transform="rotate(-14 1287 779)"
-            />
-            <rect x={1252} y={752} width={70} height={54} rx={14} fill="none" transform="rotate(-14 1287 779)" />
-            {/* Blue device with ears and a round white face */}
-            <circle cx={1376} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
-            <circle cx={1414} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
-            <ellipse cx={1383} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
-            <ellipse cx={1407} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
-            <circle cx={1395} cy={814} r={25} fill="#3fb3c4" strokeWidth={3} />
-            <circle cx={1395} cy={818} r={14} fill="#eeeeee" strokeWidth={2} />
-            {/* Pink grinding wheel on a black stand */}
-            <rect x={1440} y={838} width={64} height={9} fill={INK} />
-            <ellipse cx={1472} cy={804} rx={34} ry={36} fill="#e58fc8" strokeWidth={3} />
-            <ellipse cx={1480} cy={804} rx={13} ry={17} fill="#9c4f82" strokeWidth={2} />
-            <path d="M 1446 784 Q 1442 804 1446 824 M 1454 776 Q 1449 804 1454 832" stroke="#b9629c" strokeWidth={2} />
+            <Clickable
+                label={devicesOn ? 'Sample products (on)' : 'Sample products (off)'}
+                pressed={devicesOn}
+                zone={{ x: 1240, y: 735, width: 275, height: 115 }}
+                onActivate={onToggleDevices}
+            >
+                {/* Yellow handheld device with black ends */}
+                <rect x={1330} y={798} width={56} height={22} rx={3} fill="#f2c230" strokeWidth={3} />
+                <path d="M 1330 801 L 1330 818 M 1386 801 L 1386 818" strokeWidth={7} />
+                <g stroke="none" fill={devicesOn ? '#4dff7a' : '#3a3a40'} className={blink}>
+                    <circle cx={1346} cy={809} r={3} />
+                    <circle cx={1358} cy={809} r={3} />
+                    <circle cx={1370} cy={809} r={3} />
+                </g>
+                {/* Black-and-white device on a clear stand */}
+                <path
+                    d="M 1255 838 L 1320 838 L 1305 806 L 1270 806 Z"
+                    fill="#dbeef6"
+                    fillOpacity={0.6}
+                    strokeWidth={2}
+                />
+                <rect
+                    x={1252}
+                    y={752}
+                    width={70}
+                    height={54}
+                    rx={14}
+                    fill={INK}
+                    stroke="#fbfaf5"
+                    strokeWidth={5}
+                    transform="rotate(-14 1287 779)"
+                />
+                {/* Its screen turns on */}
+                <rect
+                    x={1264}
+                    y={763}
+                    width={46}
+                    height={32}
+                    rx={8}
+                    fill={devicesOn ? '#7fe0d4' : '#2f3b45'}
+                    stroke="none"
+                    transform="rotate(-14 1287 779)"
+                    className={blink}
+                />
+                <rect x={1252} y={752} width={70} height={54} rx={14} fill="none" transform="rotate(-14 1287 779)" />
+                {/* Blue device with ears and a round white face */}
+                <circle cx={1376} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
+                <circle cx={1414} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
+                <ellipse cx={1383} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
+                <ellipse cx={1407} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
+                <circle cx={1395} cy={814} r={25} fill="#3fb3c4" strokeWidth={3} />
+                <circle
+                    cx={1395}
+                    cy={818}
+                    r={14}
+                    fill={devicesOn ? '#fffbe0' : '#eeeeee'}
+                    strokeWidth={2}
+                    filter={devicesOn ? 'url(#neon-glow)' : undefined}
+                    className={blink}
+                />
+                {/* Pink grinding wheel on a black stand */}
+                <rect x={1440} y={838} width={64} height={9} fill={INK} />
+                <ellipse cx={1472} cy={804} rx={34} ry={36} fill="#e58fc8" strokeWidth={3} />
+                <ellipse cx={1480} cy={804} rx={13} ry={17} fill="#9c4f82" strokeWidth={2} />
+                <path
+                    d="M 1446 784 Q 1442 804 1446 824 M 1454 776 Q 1449 804 1454 832"
+                    stroke="#b9629c"
+                    strokeWidth={2}
+                />
+                <circle
+                    cx={1500}
+                    cy={843}
+                    r={2.5}
+                    stroke="none"
+                    fill={devicesOn ? '#4dff7a' : '#3a3a40'}
+                    className={blink}
+                />
+            </Clickable>
         </g>
     );
 }
