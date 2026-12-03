@@ -97,7 +97,7 @@ what a tool call did.
   floor in front of the desk with a small bounce (Web Animations API); at most 40 stay.
 - Sample products toggle together: the black device's screen and the blue device's face
   light up, small LEDs blink (`motion-safe:animate-pulse`).
-- Visitor badge: purple card with lanyard, hanging in the big tree like an ornament. Shaking
+- Visitor badge: purple card with lanyard (shiny gold with twinkling sparkles once elevated), hanging in the big tree like an ornament. Shaking
   the tree rotates the tree and its glow around the tree's foot and swings the badge; then it
   falls to the floor with a CSS transition. Once loose it is dragged with pointer events
   (pointer capture, positions converted with `getScreenCTM()`); drop zones are the reception

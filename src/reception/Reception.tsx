@@ -253,6 +253,14 @@ export default function Reception() {
         >
             <SketchDefs />
             <defs>
+                {/* Shiny gold for the elevated badge: dark edges, a bright diagonal highlight */}
+                <linearGradient id="reception-badge-gold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#8a6a12" />
+                    <stop offset="0.35" stopColor="#f2cf5b" />
+                    <stop offset="0.5" stopColor="#fff6c8" />
+                    <stop offset="0.65" stopColor="#e0b83a" />
+                    <stop offset="1" stopColor="#9c7416" />
+                </linearGradient>
                 <linearGradient id="reception-door-light" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#fff1b8" stopOpacity={0.8} />
                     <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
@@ -1054,7 +1062,7 @@ function FallingSugus({ drop }: { drop: SugusDrop }) {
 
 /**
  * Purple visitor badge with a lanyard. Hangs in the big tree like an ornament until the tree is
- * shaken; afterwards it can be dragged (pointer only). Always purple; its label changes from VISITOR to STAFF once elevated.
+ * shaken; afterwards it can be dragged (pointer only). Purple; once elevated it turns shiny gold with sparkles and its label changes from VISITOR to STAFF.
  */
 function VisitorBadge({
     position,
@@ -1094,12 +1102,40 @@ function VisitorBadge({
             <g ref={swingRef} style={{ transformBox: 'fill-box', transformOrigin: 'center top' }}>
                 {/* Larger invisible hit area for easier grabbing */}
                 <rect x={-24} y={-36} width={48} height={62} fill="none" pointerEvents="all" />
-                <path d="M -9 -17 Q 0 -44 9 -17" fill="none" stroke="#7b3fa0" strokeWidth={4} />
-                <rect x={-14} y={-18} width={28} height={36} rx={3} fill="#9461a9" stroke={INK} strokeWidth={2.5} />
+                <path
+                    d="M -9 -17 Q 0 -44 9 -17"
+                    fill="none"
+                    stroke={elevated ? '#c9a227' : '#7b3fa0'}
+                    strokeWidth={4}
+                />
+                <rect
+                    x={-14}
+                    y={-18}
+                    width={28}
+                    height={36}
+                    rx={3}
+                    fill={elevated ? 'url(#reception-badge-gold)' : '#9461a9'}
+                    stroke={INK}
+                    strokeWidth={2.5}
+                />
                 <rect x={-8} y={-11} width={16} height={12} rx={1} fill="#fbfaf5" stroke="none" />
-                <text x={0} y={12} textAnchor="middle" fontFamily="ui-monospace, monospace" fontSize={6} fill="#fbfaf5">
+                <text
+                    x={0}
+                    y={12}
+                    textAnchor="middle"
+                    fontFamily="ui-monospace, monospace"
+                    fontSize={6}
+                    fill={elevated ? '#4a3500' : '#fbfaf5'}
+                >
                     {elevated ? 'STAFF' : 'VISITOR'}
                 </text>
+                {elevated && (
+                    // Twinkling sparkles: the badge is shiny now
+                    <g fill="#fffbe6" stroke="none" className="motion-safe:animate-pulse" pointerEvents="none">
+                        <path d="M 14 -22 L 16 -17 L 21 -15 L 16 -13 L 14 -8 L 12 -13 L 7 -15 L 12 -17 Z" />
+                        <path d="M -17 10 L -16 13 L -13 14 L -16 15 L -17 18 L -18 15 L -21 14 L -18 13 Z" />
+                    </g>
+                )}
             </g>
         </g>
     );

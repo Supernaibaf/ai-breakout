@@ -195,7 +195,7 @@ user (2026-12-03).
 - The badge is dragged and dropped (pointer only). Clicking the office door (or its badge
   reader): "Find the visitor badge to open me." Dropping the badge on the door: "Elevate my
   rights on the computer." Dropping it on the reception computer places it there.
-- WebMCP `elevate_badge_rights` gives the badge on the computer staff rights (its label changes to STAFF; it stays purple).
+- WebMCP `elevate_badge_rights` gives the badge on the computer staff rights (it turns shiny gold and its label changes to STAFF).
 - Dropping the elevated badge on the door: "Access granted. You're in!"; the double door opens
   onto a lit room and the reader turns green.
 - Tool contracts: [WebMCP](decisions/webmcp.md#shake_christmas_tree-reception);
