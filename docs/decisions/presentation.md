@@ -120,4 +120,8 @@ what a tool call did.
   coloured beams rotating around the ball (`mix-blend-mode: screen`) and twinkling spots.
   All drawn above the dark overlay and ignoring pointer events; endless Web Animations, which
   are skipped when the user prefers reduced motion (the ball and lights then stay still).
+- Aura face scanner on a wooden side table in the bottom-left corner, drawn in front of the
+  sofa and slightly tilted. Its light modules also exist in a layer above the dark overlay:
+  dim warm dots while idle; during a scan they blink in turn and a white radial flash pulses
+  (endless Web Animations, skipped under reduced motion).
 - Night, no people.
