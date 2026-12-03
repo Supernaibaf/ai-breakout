@@ -146,8 +146,12 @@ what a tool call did.
   `SprinklerPipe` and black pendant lights; white walls; oak floor boards running into the room.
 - The sprinkler pipe is drawn round: `PipeSection` fills shaded strips around the half of the
   cross-section that faces the eye and outlines its silhouette. It hangs on rods from the ceiling,
-  has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). The
-  sprinklers are dry: no water is drawn.
+  has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). A short
+  branch pipe leads to a sprinkler above the janitor (`LEAK`). The sprinklers are dry, except when
+  the hack makes that one leak: `WaterDrops` fall to the floor (`animate-drip`, fall distance in the
+  `--fall` CSS variable) and a light-blue `WaterPond` spreads; while the janitor wipes (pose
+  `wiping`, his mop swinging with `animate-mop`, frowning face shared with `annoyed`) the pond
+  shrinks away (`animate-dry`).
 - The purple Zühlke logo (`WallLogo`, borderless, about 1 × 1 m, "zühlke" / "empowering ideas") is
   on the left wall, 3.55–4.5 m deep: as far forward as the left wall appears on screen, its bottom
   level with the mail shelf's top. The left pendant lamps hang further back so none covers it. The square is projected exactly; the text uses the wall's perspective at the logo's
@@ -185,6 +189,20 @@ what a tool call did.
   pulsing at his ears. He is clickable: each click shows the next snippet of "**Break-In Bites**",
   a true-crime podcast about burglars who look a lot like the player (`PODCAST_SNIPPETS`), in a
   bubble above his cap.
+- `hack_coffee_machine` sends the `Janitor` through poses (`JanitorPose`): listening → wondering (open
+  eyes, "?" next to his head) → alarmed (turned to the back: no face, crossed overall straps) →
+  running (Web Animations keyframes sampled along the floor from the elevator to the puddle, so he
+  shrinks with distance, with a bounce per step) → falling (slips, then turns −85° around his feet)
+  → knocked out (X eyes, `DizzyStars` circling his head on a flattened orbit). His transform is a CSS
+  `transform` (`janitorTransform`) so the animations can override it; his bucket stays at the
+  elevator. Clicking him knocked out: "Ouch… so many **stars**…".
+- Flickering lights: alternate pendant glows flicker out of step (`animate-flicker-a/-b`) while a
+  dark overlay dims the room (`animate-flicker-dim`), 2 s. The crazy `CoffeeMachine` shakes
+  (`animate-shake`), steams (`animate-steam`) and pours coffee down its cabinet; the `CoffeePuddle`
+  spreads from the machine (`animate-puddle`). The `Terminal` screen (`TerminalScreen`) is blue while on, shows
+  green command lines while hacking, a green tick with "done" for 1.5 s when the hack finishes, then
+  stays switched off (black), so the burglar leaves no trace. All of these keyframes live in `src/index.css` and are skipped with reduced motion (the
+  room is then dimmed briefly instead of flickering).
 - In front of the tower, a `WallPlantShelf` on the right wall: a black metal shelf drawn in 3D
   (back posts, boards, front posts) with `Planter` boxes (soil on top) and leafy plants on stems.
 - Behind the tower, a `Stairwell`: an opening in the floor with stairs that start at floor level

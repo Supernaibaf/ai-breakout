@@ -118,6 +118,26 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
 - The tool is registered in `MailboxArea`, which owns the print status, and re-registers when the
   status changes (idle → printing → printed).
 
+### `hack_coffee_machine` (Mailbox area)
+
+- **Input:** none. Described as using the office terminal to hack the coffee machine.
+- **Before the page is printed** (`start_print_job` for Sophie not done yet), calls alternate
+  between two pranks, starting with the lights:
+    - lights: they flicker for 2 s, the janitor wonders ("Huh? What was that?") and returns to his
+      podcast. Result: only the lights flickered; the coffee machine did not start.
+    - sprinkler: the one above the janitor leaks a small pond; he grumbles ("Argh! That sprinkler
+      again!"), wipes it away and returns to his podcast. Result: only the sprinkler leaked a little
+      water; the coffee machine did not start.
+- **After printing:** the full sequence (flicker, coffee machine nonstop, janitor screams, runs,
+  slips, knocked out). Resolves after about 6 s: the machine runs nonstop, the janitor is knocked
+  out next to it, the elevator is unguarded.
+- **Later calls:** the machine is already running and the janitor is knocked out. A call while a
+  sequence is running: the terminal is still busy.
+- **Terminal screen:** busy (green command lines) during the sequence; at the end a tick ("done")
+  for 1.5 s, then off. The tool resolves once the screen is off.
+- Registered in `MailboxArea`; re-registers when the print status, the coffee machine or the
+  janitor's pose changes.
+
 ### `bounce_square`
 
 - **Title:** Bounce the square.

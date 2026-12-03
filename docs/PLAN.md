@@ -34,6 +34,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 16  | [Mailbox owners](#16-mailbox-owners)                                           | done             |
 | 17  | [Printer print job](#17-printer-print-job)                                     | done             |
 | 18  | [Janitor's podcast](#18-janitors-podcast)                                      | done             |
+| 19  | [Coffee machine hack](#19-coffee-machine-hack)                                 | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -328,6 +329,29 @@ lot like the player. Requested and approved directly by the user.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the four snippets cycle on
 click and the nod runs, checked in a browser.
+
+### 19. Coffee machine hack
+
+The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with the WebMCP tool
+`hack_coffee_machine`, run through the terminal. Requested and approved directly by the user.
+
+- Before Sophie's page is printed, the hack takes turns between two pranks:
+    - the lights flicker for 2 s and come back; the janitor looks around ("Huh? What was that?") and
+      goes back to his podcast;
+    - the sprinkler above the janitor (on a branch pipe) leaks a small water pond; he frowns up at it
+      ("Argh! That sprinkler again!"), wipes the pond away with his mop and goes back to his podcast.
+- After printing: the lights flicker (alternate pendants out of step, the room dimming), the coffee
+  machine goes crazy (shakes, steams, pours coffee into a spreading puddle), the janitor turns to
+  the back, screams "AAAH! My coffee machine!!", runs to it with his mop, slips at the puddle and
+  lies knocked out with stars circling his head. The machine keeps running; the elevator is free.
+- While hacking, the terminal's screen shows green command lines; when the hack is done it shows a
+  green tick with "done", then switches off so the burglar leaves no trace.
+- Tool contract: [WebMCP](decisions/webmcp.md#hack_coffee_machine-mailbox-area); drawing and
+  animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: both paths, repeated calls, the janitor's poses, puddle, stars and the
+terminal screen checked in a browser. Real agent check in Chrome pending.
 
 ## Architecture
 

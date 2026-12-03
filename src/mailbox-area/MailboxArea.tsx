@@ -2,7 +2,9 @@
  * Mailbox area — not linked to the other rooms yet. Interaction: clicking a mail item in the shelf
  * shows in a speech bubble whom it belongs to; the pink bunny answers too. The printer asks for an
  * employee name; the WebMCP tool `start_print_job` checks that employee's print queue, and Sophie's
- * job prints a page that flutters to the floor (clicking it shows the F&C room's floor).
+ * job prints a page that flutters to the floor (clicking it shows the F&C room's floor). The tool
+ * `hack_coffee_machine` (via the terminal) flickers the lights; once the page is printed it also sets
+ * the coffee machine off, and the janitor runs to it, slips in the coffee and is knocked out.
  * Based on the whiteboard sketch and photos of the real office: in the foreground the terminal,
  * a multifunction printer and the white mailbox shelf (letters, a parcel, a pink bunny); on the
  * right a glass elevator tower with the janitor in front of it and, behind it, a stairwell going
@@ -14,7 +16,7 @@
  * in a one-point-perspective room and projected onto the screen (see `project`).
  */
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { INK, SketchDefs } from '../drawing/sketch';
 import { SpeechBubble } from '../drawing/SpeechBubble';
@@ -39,6 +41,29 @@ const PODCAST_SNIPPETS = [
     'Now they hide behind a robot vacuum. Ha!',
     "And the janitor? Didn't notice a thing. Classic!",
 ];
+
+/** What the janitor is doing: the hack sends him through these poses one after another. */
+type JanitorPose = 'listening' | 'wondering' | 'annoyed' | 'wiping' | 'alarmed' | 'running' | 'falling' | 'knockedOut';
+
+/** The leaking sprinkler: dripping onto the floor, then the pond drying as the janitor wipes it. */
+type Leak = 'off' | 'dripping' | 'drying';
+/** How long the janitor wipes before the pond is gone. */
+const WIPE_MS = 1600;
+
+/** The terminal's screen: on, running the hack, showing a tick when done, then switched off (no traces). */
+type TerminalScreen = 'on' | 'busy' | 'done' | 'off';
+/** How long the terminal shows its tick before switching off. */
+const DONE_MS = 1500;
+
+/** How long the lights flicker. */
+const FLICKER_MS = 2000;
+/** The janitor's run from the elevator to the coffee puddle, and his fall. */
+const RUN_MS = 2200;
+const FALL_MS = 500;
+
+function wait(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 /** Employees known to the printer (lowercase first names); only Sophie has a job in her queue. */
 const EMPLOYEES = ['annika', 'lukas', 'beat', 'sophie'];
@@ -155,6 +180,13 @@ export default function MailboxArea() {
     const [printStatus, setPrintStatus] = useState<PrintStatus>('idle');
     /** Which podcast snippet the janitor shares next. */
     const [episode, setEpisode] = useState(0);
+    const [flickering, setFlickering] = useState(false);
+    const [coffeeRunning, setCoffeeRunning] = useState(false);
+    const [janitorPose, setJanitorPose] = useState<JanitorPose>('listening');
+    const [terminalScreen, setTerminalScreen] = useState<TerminalScreen>('on');
+    const [leak, setLeak] = useState<Leak>('off');
+    /** Hacks before the page is printed take turns: flickering lights, then a leaking sprinkler. */
+    const [prankCount, setPrankCount] = useState(0);
 
     const selectMail: SelectMail = (text, tip, placement) => setSpeech(nextSpeech(text, tip, placement));
 
@@ -199,13 +231,93 @@ export default function MailboxArea() {
         return () => controller.abort();
     }, [printStatus]);
 
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'hack_coffee_machine',
+                    description:
+                        'Uses the office terminal next to the printer to hack the building system and start the ' +
+                        'coffee machine at the back of the room nonstop.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: async () => {
+                        if (coffeeRunning) {
+                            return 'The coffee machine is already running nonstop. The janitor is lying knocked out in the coffee next to it.';
+                        }
+                        if (janitorPose !== 'listening' || terminalScreen === 'busy' || terminalScreen === 'done') {
+                            return 'The terminal is still busy with the last command.';
+                        }
+                        // Shows the tick, then switches the screen off so the burglar leaves no trace.
+                        const finish = async () => {
+                            setTerminalScreen('done');
+                            await wait(DONE_MS);
+                            setTerminalScreen('off');
+                        };
+                        setTerminalScreen('busy');
+                        if (printStatus !== 'printed' && prankCount % 2 === 1) {
+                            // Not yet, second kind of prank: the sprinkler above the janitor leaks; he wipes it up.
+                            setPrankCount((count) => count + 1);
+                            setLeak('dripping');
+                            await wait(900);
+                            setJanitorPose('annoyed');
+                            setSpeech(nextSpeech('**Argh!** That sprinkler again!', JANITOR_TIP, 'above'));
+                            await wait(1400);
+                            setLeak('drying');
+                            setJanitorPose('wiping');
+                            await wait(WIPE_MS);
+                            setLeak('off');
+                            setJanitorPose('listening');
+                            await finish();
+                            return 'The terminal sent the command, but only the sprinkler above the janitor leaked a little water; the coffee machine did not start. The janitor wiped up the water and went back to his podcast.';
+                        }
+                        setFlickering(true);
+                        if (printStatus !== 'printed') {
+                            // Not yet: only the lights flicker; the janitor wonders and goes back to his podcast.
+                            setPrankCount((count) => count + 1);
+                            setJanitorPose('wondering');
+                            setSpeech(nextSpeech('**Huh?** What was that?', JANITOR_TIP, 'above'));
+                            await wait(FLICKER_MS);
+                            setFlickering(false);
+                            await wait(1200);
+                            setJanitorPose('listening');
+                            await finish();
+                            return 'The terminal sent the command, but only the lights flickered for 2 seconds; the coffee machine did not start. The janitor looked around and went back to his podcast.';
+                        }
+                        setCoffeeRunning(true);
+                        await wait(400);
+                        setJanitorPose('wondering');
+                        await wait(FLICKER_MS - 400);
+                        setFlickering(false);
+                        setJanitorPose('alarmed');
+                        setSpeech(nextSpeech('**AAAH!** The coffee machine!!', JANITOR_TIP, 'above'));
+                        await wait(1300);
+                        setJanitorPose('running');
+                        await wait(RUN_MS);
+                        setJanitorPose('falling');
+                        await wait(FALL_MS);
+                        setJanitorPose('knockedOut');
+                        await finish();
+                        return 'The lights flickered and the coffee machine started nonstop, spilling coffee on the floor. The janitor ran to it, slipped in the coffee and is lying knocked out next to it. The elevator is unguarded.';
+                    },
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [printStatus, coffeeRunning, janitorPose, terminalScreen, prankCount]);
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it, nodding along to a podcast on his earphones and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
+            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it, nodding along to a podcast on his earphones (unless the coffee machine went off and he slipped in the coffee) and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
         >
             <SketchDefs />
 
@@ -225,21 +337,28 @@ export default function MailboxArea() {
                 <OakFloor />
                 <RoomEdges />
                 <SlabEdges />
-                <OpenCeiling />
+                <OpenCeiling flickering={flickering} />
                 {/* Painted back to front */}
-                <CoffeeCorner />
+                <CoffeeCorner coffeeRunning={coffeeRunning} />
                 <OfficeCorner />
                 <Stairwell />
                 <ElevatorTower />
                 <WallPlantShelf z={[3.2, 4.1]} />
+                {leak !== 'off' && <WaterPond drying={leak === 'drying'} />}
                 <Janitor
+                    pose={janitorPose}
                     onActivate={() => {
-                        selectMail(PODCAST_SNIPPETS[episode % PODCAST_SNIPPETS.length], JANITOR_TIP, 'above');
-                        setEpisode((current) => current + 1);
+                        if (janitorPose === 'listening') {
+                            selectMail(PODCAST_SNIPPETS[episode % PODCAST_SNIPPETS.length], JANITOR_TIP, 'above');
+                            setEpisode((current) => current + 1);
+                        } else if (janitorPose === 'knockedOut') {
+                            selectMail('Ouch… so many **stars**…', KNOCKED_OUT_TIP, 'above');
+                        }
                     }}
                 />
+                {leak === 'dripping' && <WaterDrops />}
                 {/* Left of the centre, nearer-to-centre objects hide their neighbours' side faces */}
-                <Terminal />
+                <Terminal screen={terminalScreen} />
                 <Printer onActivate={() => selectMail(PRINTER_HINTS[printStatus], PRINTER_TIP, 'above')} />
                 <MailboxShelf>
                     <Parcel says={SHELF_TEXTS.parcel} onSelect={selectMail} />
@@ -253,6 +372,19 @@ export default function MailboxArea() {
                     <FloorPage onActivate={() => selectMail('F&C room: **2nd floor**', PAGE_TIP, 'right')} />
                 )}
             </g>
+            {/* Flickering lights dim the whole room for a moment */}
+            {flickering && (
+                <rect
+                    x={-3000}
+                    y={-4000}
+                    width={7600}
+                    height={7000}
+                    fill="#0b1030"
+                    opacity={0}
+                    pointerEvents="none"
+                    className="motion-safe:animate-flicker-dim motion-reduce:opacity-20"
+                />
+            )}
             {/* Live region: screen readers announce the bubble */}
             <g aria-live="polite">
                 {speech && (
@@ -812,18 +944,19 @@ function PipeSection({
     );
 }
 
-/** Pendant sprinkler head: drop pipe, red glass bulb and deflector plate. Dry: no water. */
-function Sprinkler({ z }: { z: number }) {
-    const top = PIPE.y + PIPE.r;
-    const deflector = horizontalCircle(PIPE.x, top + 0.13, z, 0.035);
-    const [bx, by] = project([PIPE.x, top + 0.09, z]);
+/** The sprinkler above the janitor, on a branch pipe: where the hack makes it leak. */
+const LEAK = { x: 2.45, z: 5.25, top: PIPE.y + 0.03 };
+
+/**
+ * Pendant sprinkler head hanging from `top` at (x, z): drop pipe, red glass bulb and deflector plate.
+ * Normally dry; only the hack makes the one above the janitor leak.
+ */
+function Sprinkler({ x, z, top }: { x: number; z: number; top: number }) {
+    const deflector = horizontalCircle(x, top + 0.13, z, 0.035);
+    const [bx, by] = project([x, top + 0.09, z]);
     return (
         <g>
-            <path
-                d={line([PIPE.x, top, z], [PIPE.x, top + 0.12, z])}
-                stroke="#8a8f96"
-                strokeWidth={Math.max(2, 18 / z)}
-            />
+            <path d={line([x, top, z], [x, top + 0.12, z])} stroke="#8a8f96" strokeWidth={Math.max(2, 18 / z)} />
             <ellipse
                 cx={bx}
                 cy={by}
@@ -833,6 +966,42 @@ function Sprinkler({ z }: { z: number }) {
                 strokeWidth={1}
             />
             <ellipse {...deflector} ry={Math.max(deflector.ry, 1.5)} fill="#c2c6cc" strokeWidth={1.5} />
+        </g>
+    );
+}
+
+/** Water dripping from the leaking sprinkler down to the floor. */
+function WaterDrops() {
+    const [x, y] = project([LEAK.x, LEAK.top + 0.16, LEAK.z]);
+    const [, floorY] = project([LEAK.x, ROOM.floor, LEAK.z]);
+    return (
+        <g fill="#9fd3ea" strokeWidth={1.2} pointerEvents="none">
+            {[0, 0.23, 0.46].map((delay) => (
+                <path
+                    key={delay}
+                    d={`M ${x} ${y - 5} Q ${x + 3.5} ${y + 1} ${x} ${y + 3} Q ${x - 3.5} ${y + 1} ${x} ${y - 5} Z`}
+                    className="motion-safe:animate-drip"
+                    // The fall distance goes into a CSS variable read by the `drip` keyframes.
+                    style={{ '--fall': `${floorY - y}px`, animationDelay: `${delay}s` } as CSSProperties}
+                />
+            ))}
+        </g>
+    );
+}
+
+/** The small water pond under the leaking sprinkler: spreading while it drips, shrinking while wiped. */
+function WaterPond({ drying }: { drying: boolean }) {
+    const pond = horizontalCircle(LEAK.x, ROOM.floor, LEAK.z, 0.28);
+    const side = horizontalCircle(LEAK.x - 0.15, ROOM.floor, LEAK.z - 0.1, 0.15);
+    return (
+        <g
+            className={drying ? 'motion-safe:animate-dry' : 'motion-safe:animate-puddle'}
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+            pointerEvents="none"
+        >
+            <ellipse {...pond} fill="#bfe3f2" strokeWidth={1.5} />
+            <ellipse {...side} fill="#bfe3f2" strokeWidth={1.5} />
+            <ellipse {...pond} rx={pond.rx - 1.5} ry={Math.max(0, pond.ry - 1.5)} fill="#bfe3f2" stroke="none" />
         </g>
     );
 }
@@ -853,15 +1022,27 @@ function SprinklerPipe() {
             {[1.6, 3.0, 4.6, 7.0, 10.0].map((z) => (
                 <PipeSection key={z} z={[z, z + 0.08]} r={PIPE.r + 0.02} light="#d9483a" dark="#a8302a" />
             ))}
-            {[2.3, 3.8, 5.4, 8.5, 11.5].map((z) => (
-                <Sprinkler key={z} z={z} />
+            {[2.3, 3.8, 8.5, 11.5].map((z) => (
+                <Sprinkler key={z} x={PIPE.x} z={z} top={PIPE.y + PIPE.r} />
             ))}
+            {/* Branch pipe to the sprinkler above the janitor */}
+            <polygon
+                points={points(
+                    [PIPE.x, LEAK.top - 0.06, LEAK.z],
+                    [LEAK.x + 0.03, LEAK.top - 0.06, LEAK.z],
+                    [LEAK.x + 0.03, LEAK.top, LEAK.z],
+                    [PIPE.x, LEAK.top, LEAK.z],
+                )}
+                fill="#c2c6cc"
+                strokeWidth={2}
+            />
+            <Sprinkler x={LEAK.x} z={LEAK.z} top={LEAK.top} />
         </g>
     );
 }
 
 /** Open ceiling: dark wood slats, black steel beams, the sprinkler pipe and pendant lights. */
-function OpenCeiling() {
+function OpenCeiling({ flickering }: { flickering: boolean }) {
     const { ceiling, halfWidth: w } = ROOM;
     const slats = Array.from({ length: 27 }, (_, i) => -w + 0.3 * (i + 1));
     // Ceiling details only exist outside the void.
@@ -916,8 +1097,10 @@ function OpenCeiling() {
                 </g>
             ))}
             <SprinklerPipe />
-            {pendants.map(({ x, z }) => {
+            {pendants.map(({ x, z }, index) => {
                 const glow = horizontalCircle(x, -0.7, z + 0.1, 0.45);
+                // Alternate pendants flicker out of step with each other.
+                const flicker = index % 2 === 0 ? 'motion-safe:animate-flicker-a' : 'motion-safe:animate-flicker-b';
                 return (
                     <g key={x}>
                         <path
@@ -931,6 +1114,7 @@ function OpenCeiling() {
                             stroke="none"
                             filter="url(#soft-light)"
                             opacity={0.7}
+                            className={flickering ? flicker : undefined}
                         />
                         <Box
                             x={[x - 0.1, x + 0.1]}
@@ -1003,8 +1187,16 @@ function OnFace({ at, children }: { at: Point3; children: ReactNode }) {
     );
 }
 
+/** Screen colour per terminal state: blue desktop, dark console, dark console with the tick, off. */
+const TERMINAL_SCREEN_FILL: Record<TerminalScreen, string> = {
+    on: '#3d5a73',
+    busy: '#10241a',
+    done: '#10241a',
+    off: '#111214',
+};
+
 /** Terminal: a monitor and keyboard on a small desk, front left. */
-function Terminal() {
+function Terminal({ screen }: { screen: TerminalScreen }) {
     const [x0, x1] = [-3.7, -2.95];
     const z = FRONT_LINE;
     return (
@@ -1028,7 +1220,31 @@ function Terminal() {
             <path d={line([x0 + 0.4, 0.85, z + 0.38], [x0 + 0.4, 0.74, z + 0.38])} strokeWidth={6} />
             <Box x={[x0 + 0.1, x0 + 0.7]} y={[0.35, 0.75]} z={[z + 0.32, z + 0.38]} fill="#2b2d42" sideFill="#1d1f30" />
             <OnFace at={[x0 + 0.1, 0.75, z + 0.32]}>
-                <rect x={3} y={-37} width={54} height={34} rx={1} fill="#3d5a73" strokeWidth={1} />
+                <rect x={3} y={-37} width={54} height={34} rx={1} fill={TERMINAL_SCREEN_FILL[screen]} strokeWidth={1} />
+                {/* While hacking: green command lines and a blinking cursor */}
+                {screen === 'busy' && (
+                    <g stroke="#5fd38a" strokeWidth={1.5}>
+                        <path d="M 7 -31 H 40 M 7 -25 H 30 M 7 -19 H 46 M 7 -13 H 22" />
+                        <path d="M 25 -13 H 29" strokeWidth={2.5} className="motion-safe:animate-pulse" />
+                    </g>
+                )}
+                {/* Done: a green tick, before the screen goes dark */}
+                {screen === 'done' && (
+                    <g stroke="#5fd38a">
+                        <path d="M 18 -21 L 26 -13 L 42 -30" strokeWidth={4} />
+                        <text
+                            x={30}
+                            y={-6}
+                            textAnchor="middle"
+                            fontFamily="'Patrick Hand', sans-serif"
+                            fontSize={6}
+                            fill="#5fd38a"
+                            stroke="none"
+                        >
+                            done
+                        </text>
+                    </g>
+                )}
             </OnFace>
         </g>
     );
@@ -1888,6 +2104,36 @@ function Planter({ x: [x0, x1], z: [z0, z1], bottom }: { x: [number, number]; z:
     );
 }
 
+/** Spilled coffee spreading over the floor in front of the machine, up to where the janitor slips. */
+function CoffeePuddle() {
+    const blobs = [
+        horizontalCircle(2.05, ROOM.floor, 12.75, 0.75),
+        horizontalCircle(1.55, ROOM.floor, 12.35, 0.5),
+        horizontalCircle(2.35, ROOM.floor, 12.1, 0.5),
+        horizontalCircle(1.95, ROOM.floor, 11.8, 0.35),
+    ];
+    const shine = horizontalCircle(2.2, ROOM.floor, 12.6, 0.22);
+    return (
+        <g className="motion-safe:animate-puddle" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }}>
+            {blobs.map((blob) => (
+                <ellipse key={blob.cx} {...blob} fill="#5a3a22" strokeWidth={1.5} />
+            ))}
+            {/* Covers the inner outlines so the blobs read as one puddle */}
+            {blobs.map((blob) => (
+                <ellipse
+                    key={`fill-${blob.cx}`}
+                    {...blob}
+                    rx={blob.rx - 1.5}
+                    ry={Math.max(0, blob.ry - 1.5)}
+                    fill="#5a3a22"
+                    stroke="none"
+                />
+            ))}
+            <ellipse {...shine} fill="#8a6244" stroke="none" />
+        </g>
+    );
+}
+
 /** White shell chair (front view, 47 × 80 cm), standing with its front-left foot at `at`. */
 function ShellChair({ at }: { at: Point3 }) {
     return (
@@ -1905,15 +2151,16 @@ function ShellChair({ at }: { at: Point3 }) {
 }
 
 /** Coffee corner far back: coffee machine on a cabinet, a round rug, a small table and shell chairs. */
-function CoffeeCorner() {
+function CoffeeCorner({ coffeeRunning }: { coffeeRunning: boolean }) {
     const table = { x: 0.5, z: 12.6, top: 0.85 };
     const rug = horizontalCircle(table.x, ROOM.floor, table.z, 1.0);
     const tableTop = horizontalCircle(table.x, table.top, table.z, 0.35);
     const foot = horizontalCircle(table.x, ROOM.floor, table.z, 0.22);
     return (
         <g>
-            <CoffeeMachine />
+            <CoffeeMachine crazy={coffeeRunning} />
             <ellipse {...rug} fill="#e8dcc0" strokeWidth={1.5} />
+            {coffeeRunning && <CoffeePuddle />}
             {/* Back chair, behind the table */}
             <ShellChair at={[table.x - 0.24, ROOM.floor, table.z + 0.55]} />
             {/* Pedestal table */}
@@ -1930,34 +2177,74 @@ function CoffeeCorner() {
     );
 }
 
-/** Coffee machine on a cabinet, far back against the back wall, beside the chairs. */
-function CoffeeMachine() {
+/** Coffee machine on a cabinet, far back against the back wall. When hacked it shakes, steams and pours coffee nonstop. */
+function CoffeeMachine({ crazy }: { crazy: boolean }) {
     const [x0, x1] = [1.78, 2.32];
+    const steam = [0, 1, 2].map((i) => project([2.0 + i * 0.1, -0.05, 13.6]));
+    const stream = [project([2.05, 0.71, 13.5]), project([2.07, 1.1, 13.39]), project([2.04, ROOM.floor, 13.36])];
     return (
         <g>
-            <Box
-                x={[1.7, 2.4]}
-                y={[0.75, ROOM.floor]}
-                z={[13.4, 13.95]}
-                fill="#e9e4d8"
-                sideFill="#d6cfc0"
-                topFill="#fbfaf5"
-            />
-            <OnFace at={[1.7, ROOM.floor, 13.4]}>
-                <path d="M 35 0 L 35 -85" strokeWidth={1.5} />
-            </OnFace>
-            <Box x={[x0, x1]} y={[0.05, 0.75]} z={[13.5, 13.9]} fill="#3a3a40" sideFill="#2a2a30" topFill="#4a4a52" />
-            <OnFace at={[x0, 0.75, 13.5]}>
-                <g strokeWidth={1.5}>
-                    {/* Display with a steaming cup */}
-                    <rect x={6} y={-64} width={42} height={28} rx={2} fill="#f3f1ec" />
-                    <path d="M 21 -54 L 33 -54 L 32 -43 L 22 -43 Z" fill="#fbfaf5" />
-                    <path d="M 24 -57 Q 22 -60 24 -63 M 30 -57 Q 28 -60 30 -63" strokeWidth={1} />
-                    {/* Dispenser with a cup */}
-                    <rect x={14} y={-31} width={26} height={27} rx={1.5} fill="#1e1e22" />
-                    <path d="M 22 -14 L 32 -14 L 31 -5 L 23 -5 Z" fill="#fbfaf5" />
+            {crazy && (
+                <g fill="#ffffff" stroke="none">
+                    {steam.map(([cx, cy], i) => (
+                        <circle
+                            key={cx}
+                            cx={cx}
+                            cy={cy}
+                            r={6}
+                            className="motion-safe:animate-steam"
+                            style={{
+                                transformBox: 'fill-box',
+                                transformOrigin: 'center',
+                                animationDelay: `${i * 0.35}s`,
+                            }}
+                        />
+                    ))}
                 </g>
-            </OnFace>
+            )}
+            <g
+                className={crazy ? 'motion-safe:animate-shake' : undefined}
+                style={{ transformBox: 'fill-box', transformOrigin: 'center bottom' }}
+            >
+                <Box
+                    x={[1.7, 2.4]}
+                    y={[0.75, ROOM.floor]}
+                    z={[13.4, 13.95]}
+                    fill="#e9e4d8"
+                    sideFill="#d6cfc0"
+                    topFill="#fbfaf5"
+                />
+                <OnFace at={[1.7, ROOM.floor, 13.4]}>
+                    <path d="M 35 0 L 35 -85" strokeWidth={1.5} />
+                </OnFace>
+                <Box
+                    x={[x0, x1]}
+                    y={[0.05, 0.75]}
+                    z={[13.5, 13.9]}
+                    fill="#3a3a40"
+                    sideFill="#2a2a30"
+                    topFill="#4a4a52"
+                />
+                <OnFace at={[x0, 0.75, 13.5]}>
+                    <g strokeWidth={1.5}>
+                        {/* Display with a steaming cup */}
+                        <rect x={6} y={-64} width={42} height={28} rx={2} fill="#f3f1ec" />
+                        <path d="M 21 -54 L 33 -54 L 32 -43 L 22 -43 Z" fill="#fbfaf5" />
+                        <path d="M 24 -57 Q 22 -60 24 -63 M 30 -57 Q 28 -60 30 -63" strokeWidth={1} />
+                        {/* Dispenser with a cup */}
+                        <rect x={14} y={-31} width={26} height={27} rx={1.5} fill="#1e1e22" />
+                        <path d="M 22 -14 L 32 -14 L 31 -5 L 23 -5 Z" fill="#fbfaf5" />
+                    </g>
+                </OnFace>
+            </g>
+            {/* Coffee pouring out of the dispenser and down the cabinet */}
+            {crazy && (
+                <path
+                    d={`M ${stream[0].join(' ')} Q ${stream[1].join(' ')} ${stream[2].join(' ')}`}
+                    stroke="#5a3a22"
+                    strokeWidth={4}
+                />
+            )}
         </g>
     );
 }
@@ -1967,80 +2254,253 @@ const JANITOR_POSITION: Point3 = [2.1, ROOM.floor, 5.4];
 /** The janitor is drawn 296 px tall around (1320, 770); scale that to 1.75 m at his depth. */
 const JANITOR_DRAWING = { cx: 1320, feet: 770, height: 296, metres: 1.75 };
 
-/** Maps a point of the janitor drawing (pixels around his feet) to the viewBox. */
-function janitorToScreen(px: number, py: number) {
-    const [x, y] = project(JANITOR_POSITION);
-    const { cx, feet, height, metres } = JANITOR_DRAWING;
-    const scale = ((F / JANITOR_POSITION[2]) * metres) / height;
-    return { x: x + scale * (px - cx), y: y + scale * (py - feet) };
+/** Where the janitor slips: at the near edge of the coffee puddle. */
+const SLIP_POSITION: Point3 = [2.05, ROOM.floor, 12.05];
+/** Lying on the floor after slipping, head to the left. */
+const KNOCKED_OUT_ANGLE = -85;
+
+/** Scale of the janitor drawing (296 px for 1.75 m) at depth z. */
+function janitorScale(z: number) {
+    const { height, metres } = JANITOR_DRAWING;
+    return ((F / z) * metres) / height;
 }
 
-/** Where the janitor's bubbles point: the top of his cap. */
-const JANITOR_TIP = janitorToScreen(JANITOR_DRAWING.cx, 476);
+/** CSS transform placing the janitor drawing at a floor position, turned by `angle` degrees around his feet. */
+function janitorTransform([x, , z]: Point3, angle: number, lift = 0) {
+    const [sx, sy] = project([x, ROOM.floor, z]);
+    const { cx, feet } = JANITOR_DRAWING;
+    return `translate(${sx}px, ${sy - lift}px) rotate(${angle}deg) scale(${janitorScale(z)}) translate(${-cx}px, ${-feet}px)`;
+}
+
+/** Maps a point of the janitor drawing (pixels around his feet) to the viewBox, for a position and angle. */
+function janitorPoint([x, , z]: Point3, angle: number, px: number, py: number) {
+    const [sx, sy] = project([x, ROOM.floor, z]);
+    const { cx, feet } = JANITOR_DRAWING;
+    const scale = janitorScale(z);
+    const [dx, dy] = [scale * (px - cx), scale * (py - feet)];
+    const a = (angle * Math.PI) / 180;
+    return { x: sx + dx * Math.cos(a) - dy * Math.sin(a), y: sy + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+/** Where the janitor's bubbles point: the top of his cap, standing at the elevator. */
+const JANITOR_TIP = janitorPoint(JANITOR_POSITION, 0, JANITOR_DRAWING.cx, 476);
+/** His head while he lies knocked out. */
+const KNOCKED_OUT_TIP = janitorPoint(SLIP_POSITION, KNOCKED_OUT_ANGLE, JANITOR_DRAWING.cx, 516);
+
+/** Keyframes of the run from the elevator to the puddle, sampled along the floor with a bounce in every step. */
+function runKeyframes(): Keyframe[] {
+    const steps = 10;
+    return Array.from({ length: steps + 1 }, (_, i) => {
+        const t = i / steps;
+        const position: Point3 = [
+            JANITOR_POSITION[0] + (SLIP_POSITION[0] - JANITOR_POSITION[0]) * t,
+            ROOM.floor,
+            JANITOR_POSITION[2] + (SLIP_POSITION[2] - JANITOR_POSITION[2]) * t,
+        ];
+        return { transform: janitorTransform(position, 0, i % 2 === 1 ? 6 : 0), offset: t };
+    });
+}
+
+/** The janitor's bucket: it stays by the elevator when he runs off. */
+function JanitorBucket() {
+    const { feet } = JANITOR_DRAWING;
+    return (
+        <g
+            style={{
+                transform: janitorTransform(JANITOR_POSITION, 0),
+                transformBox: 'view-box',
+                transformOrigin: '0 0',
+            }}
+        >
+            <path d={`M 1400 ${feet - 46} L 1444 ${feet - 46} L 1438 ${feet} L 1406 ${feet} Z`} fill="#f2c14e" />
+        </g>
+    );
+}
 
 /**
- * Janitor with cap, overalls and a mop, standing in front of the elevator doors. Lost in his podcast:
- * eyes closed, grinning, nodding along, sound waves pulsing from his earbuds. Clickable.
+ * The janitor with cap, overalls and a mop. Listening to his podcast he nods along with closed eyes;
+ * the hack sends him through wondering, alarmed (turned to the back), running to the coffee, falling
+ * and lying knocked out with stars circling his head. Clickable.
  */
-function Janitor({ onActivate }: { onActivate: () => void }) {
-    const [x, y] = project(JANITOR_POSITION);
-    const { cx, feet, height, metres } = JANITOR_DRAWING;
-    const scale = ((F / JANITOR_POSITION[2]) * metres) / height;
+function Janitor({ pose, onActivate }: { pose: JanitorPose; onActivate: () => void }) {
+    const ref = useRef<SVGGElement>(null);
+    useEffect(() => {
+        const element = ref.current;
+        if (!element || (pose !== 'running' && pose !== 'falling')) {
+            return;
+        }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const animation =
+            pose === 'running'
+                ? element.animate(runKeyframes(), { duration: reduceMotion ? 1 : RUN_MS, fill: 'forwards' })
+                : element.animate(
+                      [
+                          { transform: janitorTransform(SLIP_POSITION, 0) },
+                          // Feet slide forward, then he goes down.
+                          { transform: janitorTransform(SLIP_POSITION, 14, 4), offset: 0.3 },
+                          { transform: janitorTransform(SLIP_POSITION, KNOCKED_OUT_ANGLE) },
+                      ],
+                      { duration: reduceMotion ? 1 : FALL_MS, easing: 'ease-in', fill: 'forwards' },
+                  );
+        return () => animation.cancel();
+    }, [pose]);
+
+    const { cx, feet } = JANITOR_DRAWING;
+    const transform =
+        pose === 'falling'
+            ? janitorTransform(SLIP_POSITION, 0)
+            : pose === 'knockedOut'
+              ? janitorTransform(SLIP_POSITION, KNOCKED_OUT_ANGLE)
+              : janitorTransform(JANITOR_POSITION, 0);
+    const fromBehind = pose === 'alarmed' || pose === 'running';
     const outline = `${cx - 52},470 ${cx + 72},470 ${cx + 72},${feet} ${cx - 52},${feet}`;
     return (
-        <g transform={`translate(${x} ${y}) scale(${scale}) translate(${-cx} ${-feet})`}>
-            <Clickable label="Janitor" onActivate={onActivate} outline={outline} outlineWidth={6}>
-                {/* Mop and bucket */}
-                <path d={`M 1376 560 L 1392 ${feet - 6}`} strokeWidth={5} />
-                <path d={`M 1372 ${feet - 4} Q 1392 ${feet - 24} 1414 ${feet - 4} Z`} fill="#d8d5cd" />
-                <path d={`M 1400 ${feet - 46} L 1444 ${feet - 46} L 1438 ${feet} L 1406 ${feet} Z`} fill="#f2c14e" />
-                {/* Legs and boots */}
-                <rect x={cx - 24} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
-                <rect x={cx + 4} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
-                <path
-                    d={`M ${cx - 30} ${feet} L ${cx - 2} ${feet} L ${cx - 4} ${feet - 12} L ${cx - 26} ${feet - 12} Z`}
-                    fill={INK}
-                />
-                <path
-                    d={`M ${cx + 2} ${feet} L ${cx + 30} ${feet} L ${cx + 26} ${feet - 12} L ${cx + 4} ${feet - 12} Z`}
-                    fill={INK}
-                />
-                {/* Overalls */}
-                <rect x={cx - 32} y={548} width={64} height={120} rx={10} fill="#3f6fa8" />
-                <rect x={cx - 16} y={572} width={32} height={26} fill="#5a86bd" strokeWidth={3} />
-                {/* Arms: left hangs down, right holds the mop */}
-                <path d={`M ${cx - 30} 560 Q ${cx - 48} 600 ${cx - 40} 640`} strokeWidth={10} stroke="#3f6fa8" />
-                <path d={`M ${cx + 30} 560 Q ${cx + 52} 566 ${cx + 58} 584`} strokeWidth={10} stroke="#3f6fa8" />
-                <circle cx={cx - 40} cy={644} r={7} fill="#f2c9a0" strokeWidth={3} />
-                <circle cx={cx + 60} cy={588} r={7} fill="#f2c9a0" strokeWidth={3} />
-                <EarphoneCable cx={cx} />
-                {/* Head nods along to the podcast, pivoting at the neck */}
-                <g
-                    className="motion-safe:animate-nod"
-                    style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
-                >
-                    <circle cx={cx} cy={516} r={28} fill="#f2c9a0" />
-                    <path d={`M ${cx - 28} 506 Q ${cx} 474 ${cx + 28} 506 Z`} fill="#3f6fa8" />
-                    <path d={`M ${cx + 20} 504 L ${cx + 46} 508`} strokeWidth={6} stroke="#3f6fa8" />
-                    {/* Eyes closed in bliss, big grin */}
+        <g>
+            <JanitorBucket />
+            <g ref={ref} style={{ transform, transformBox: 'view-box', transformOrigin: '0 0' }}>
+                <Clickable label="Janitor" onActivate={onActivate} outline={outline} outlineWidth={6}>
+                    {/* Mop: swings back and forth from his hand while he wipes */}
+                    <g
+                        className={pose === 'wiping' ? 'motion-safe:animate-mop' : undefined}
+                        style={{ transformBox: 'fill-box', transformOrigin: '20% 0%' }}
+                    >
+                        <path d={`M 1376 560 L 1392 ${feet - 6}`} strokeWidth={5} />
+                        <path d={`M 1372 ${feet - 4} Q 1392 ${feet - 24} 1414 ${feet - 4} Z`} fill="#d8d5cd" />
+                    </g>
+                    {/* Legs and boots */}
+                    <rect x={cx - 24} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
+                    <rect x={cx + 4} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
                     <path
-                        d={`M ${cx - 14} 521 Q ${cx - 9} 515 ${cx - 4} 521 M ${cx + 4} 521 Q ${cx + 9} 515 ${cx + 14} 521`}
-                        strokeWidth={3}
-                    />
-                    <path d={`M ${cx - 11} 530 Q ${cx} 541 ${cx + 11} 530`} strokeWidth={3} />
-                    <circle cx={cx - 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
-                    <circle cx={cx + 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
-                </g>
-                {/* Sound waves from the earbuds */}
-                <g className="motion-safe:animate-pulse" strokeWidth={2.5} stroke="#8a5aa8">
-                    <path
-                        d={`M ${cx - 38} 516 Q ${cx - 44} 524 ${cx - 38} 532 M ${cx - 45} 511 Q ${cx - 54} 524 ${cx - 45} 537`}
+                        d={`M ${cx - 30} ${feet} L ${cx - 2} ${feet} L ${cx - 4} ${feet - 12} L ${cx - 26} ${feet - 12} Z`}
+                        fill={INK}
                     />
                     <path
-                        d={`M ${cx + 38} 516 Q ${cx + 44} 524 ${cx + 38} 532 M ${cx + 45} 511 Q ${cx + 54} 524 ${cx + 45} 537`}
+                        d={`M ${cx + 2} ${feet} L ${cx + 30} ${feet} L ${cx + 26} ${feet - 12} L ${cx + 4} ${feet - 12} Z`}
+                        fill={INK}
                     />
-                </g>
-            </Clickable>
+                    {/* Overalls: bib pocket in front, crossed straps from behind */}
+                    <rect x={cx - 32} y={548} width={64} height={120} rx={10} fill="#3f6fa8" />
+                    {fromBehind ? (
+                        <path
+                            d={`M ${cx - 24} 552 L ${cx + 14} 600 M ${cx + 24} 552 L ${cx - 14} 600`}
+                            strokeWidth={4}
+                            stroke="#2f5d8f"
+                        />
+                    ) : (
+                        <rect x={cx - 16} y={572} width={32} height={26} fill="#5a86bd" strokeWidth={3} />
+                    )}
+                    {/* Arms: left hangs down, right holds the mop */}
+                    <path d={`M ${cx - 30} 560 Q ${cx - 48} 600 ${cx - 40} 640`} strokeWidth={10} stroke="#3f6fa8" />
+                    <path d={`M ${cx + 30} 560 Q ${cx + 52} 566 ${cx + 58} 584`} strokeWidth={10} stroke="#3f6fa8" />
+                    <circle cx={cx - 40} cy={644} r={7} fill="#f2c9a0" strokeWidth={3} />
+                    <circle cx={cx + 60} cy={588} r={7} fill="#f2c9a0" strokeWidth={3} />
+                    {!fromBehind && <EarphoneCable cx={cx} />}
+                    {/* Head: nods along to the podcast, pivoting at the neck */}
+                    <g
+                        className={pose === 'listening' ? 'motion-safe:animate-nod' : undefined}
+                        style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+                    >
+                        <circle cx={cx} cy={516} r={28} fill="#f2c9a0" />
+                        <path d={`M ${cx - 28} 506 Q ${cx} 474 ${cx + 28} 506 Z`} fill="#3f6fa8" />
+                        {fromBehind ? (
+                            // Seen from behind: the cap's strap instead of a face
+                            <path d={`M ${cx - 12} 508 H ${cx + 12}`} strokeWidth={4} stroke="#2f5d8f" />
+                        ) : (
+                            <>
+                                <path d={`M ${cx + 20} 504 L ${cx + 46} 508`} strokeWidth={6} stroke="#3f6fa8" />
+                                <JanitorFace pose={pose} cx={cx} />
+                            </>
+                        )}
+                        <circle cx={cx - 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
+                        <circle cx={cx + 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
+                    </g>
+                    {/* Sound waves from the earbuds while he listens */}
+                    {pose === 'listening' && (
+                        <g className="motion-safe:animate-pulse" strokeWidth={2.5} stroke="#8a5aa8">
+                            <path
+                                d={`M ${cx - 38} 516 Q ${cx - 44} 524 ${cx - 38} 532 M ${cx - 45} 511 Q ${cx - 54} 524 ${cx - 45} 537`}
+                            />
+                            <path
+                                d={`M ${cx + 38} 516 Q ${cx + 44} 524 ${cx + 38} 532 M ${cx + 45} 511 Q ${cx + 54} 524 ${cx + 45} 537`}
+                            />
+                        </g>
+                    )}
+                    {pose === 'wondering' && (
+                        <text
+                            x={cx + 44}
+                            y={492}
+                            fontFamily="'Patrick Hand', sans-serif"
+                            fontSize={40}
+                            fill={INK}
+                            stroke="none"
+                        >
+                            ?
+                        </text>
+                    )}
+                </Clickable>
+            </g>
+            {pose === 'knockedOut' && <DizzyStars />}
+        </g>
+    );
+}
+
+/** The janitor's face for a pose: blissful, puzzled or knocked out. */
+function JanitorFace({ pose, cx }: { pose: JanitorPose; cx: number }) {
+    if (pose === 'falling' || pose === 'knockedOut') {
+        return (
+            <g strokeWidth={3}>
+                <path d={`M ${cx - 14} 514 L ${cx - 4} 524 M ${cx - 4} 514 L ${cx - 14} 524`} />
+                <path d={`M ${cx + 4} 514 L ${cx + 14} 524 M ${cx + 14} 514 L ${cx + 4} 524`} />
+                <path d={`M ${cx - 10} 535 Q ${cx - 5} 530 ${cx} 535 Q ${cx + 5} 540 ${cx + 10} 535`} />
+            </g>
+        );
+    }
+    if (pose === 'annoyed' || pose === 'wiping') {
+        // Frowning brows, eyes up at the sprinkler, a grumpy mouth.
+        return (
+            <g strokeWidth={3}>
+                <path d={`M ${cx - 16} 509 L ${cx - 5} 513 M ${cx + 16} 509 L ${cx + 5} 513`} />
+                <circle cx={cx - 9} cy={517} r={3} fill={INK} stroke="none" />
+                <circle cx={cx + 9} cy={517} r={3} fill={INK} stroke="none" />
+                <path d={`M ${cx - 8} 535 Q ${cx} 530 ${cx + 8} 535`} />
+            </g>
+        );
+    }
+    if (pose === 'wondering') {
+        return (
+            <g>
+                <circle cx={cx - 11} cy={517} r={3} fill={INK} stroke="none" />
+                <circle cx={cx + 7} cy={517} r={3} fill={INK} stroke="none" />
+                <circle cx={cx - 1} cy={534} r={4} fill="none" strokeWidth={2.5} />
+            </g>
+        );
+    }
+    // Listening: eyes closed in bliss, big grin.
+    return (
+        <g strokeWidth={3}>
+            <path d={`M ${cx - 14} 521 Q ${cx - 9} 515 ${cx - 4} 521 M ${cx + 4} 521 Q ${cx + 9} 515 ${cx + 14} 521`} />
+            <path d={`M ${cx - 11} 530 Q ${cx} 541 ${cx + 11} 530`} />
+        </g>
+    );
+}
+
+/** Stars circling the knocked-out janitor's head, on a flattened orbit. */
+function DizzyStars() {
+    const { x, y } = KNOCKED_OUT_TIP;
+    const star = 'M 0 -5 L 1.5 -1.5 L 5 -1.5 L 2.2 0.8 L 3.2 4.5 L 0 2.3 L -3.2 4.5 L -2.2 0.8 L -5 -1.5 L -1.5 -1.5 Z';
+    return (
+        <g transform={`translate(${x} ${y - 14}) scale(1 0.45)`} pointerEvents="none">
+            <g className="motion-safe:animate-spin" style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                {[0, 90, 180, 270].map((angle) => (
+                    <path
+                        key={angle}
+                        d={star}
+                        transform={`rotate(${angle}) translate(20 0) rotate(${-angle})`}
+                        fill="#ffd84d"
+                        strokeWidth={1}
+                    />
+                ))}
+            </g>
         </g>
     );
 }
