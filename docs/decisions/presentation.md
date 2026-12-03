@@ -301,8 +301,10 @@ what a tool call did.
   ends the run in a game-over state.
 - The PC starts off with a black screen. Its power button toggles it on and off and lights
   up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
-- When powered on, the PC offers a manual file browser. `whiteboard_values.txt` maps 💰 to
-  1000, 📈 to 1000, and 🧮 to 107; adding the values gives the safe code. It includes
+- The PC power button is manual; file browsing, file selection and returning to the list
+  have no manual controls and are available through WebMCP only. When powered on,
+  `whiteboard_values.txt` maps 💰 to 1000, 📈 to 1000, and 🧮 to 107; adding the values
+  gives the safe code. It includes
   decoy emoji-value pairs that are not on the whiteboard. Other files are fictional
   distractions, including a joke and fictional leadership salaries. Opening `shutdown.bat`
   powers off the simulated PC and resets its monitor view. The monitor displays other file

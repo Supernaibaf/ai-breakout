@@ -24,7 +24,7 @@ const PC_FILES: Record<PcFileName, readonly string[]> = {
     'leadership_salaries.txt': ['CONFIDENTIAL - FICTION', 'CEO: 180,000', 'CFO: 165,000', 'Head of Sales: 142,000'],
     'meeting_notes.txt': ['Q3 planning:', '- order more coffee', '- rename the printer', '- discuss this next week'],
     'old_report.txt': ['Archived report', 'Revenue: unchanged', 'Forecast: still a guess', 'No action required.'],
-    'safe_to_open': ['REM Simulates shutting down this PC.'],
+    safe_to_open: ['REM Simulates shutting down this PC.'],
     'way_to_success.txt': [
         'FINANCE NOTE',
         '🐱 = 324',
@@ -135,11 +135,6 @@ export default function Fnc() {
         setPcOn(!pcOn);
     }
 
-    function browsePcFiles() {
-        setShowPcFiles(true);
-        setPcDisplayFile(null);
-    }
-
     function appendDigit(digit: string) {
         setCode((current) => (current.length < 4 ? current + digit : current));
         setSafeMessage('');
@@ -235,9 +230,6 @@ export default function Fnc() {
                             showPcFiles={showPcFiles}
                             pcDisplayFile={pcDisplayFile}
                             onTogglePc={togglePc}
-                            onBrowseFiles={browsePcFiles}
-                            onReadFile={readPcFile}
-                            onBackToFiles={browsePcFiles}
                             disabled={confirmExit}
                         />
                     </g>
@@ -285,18 +277,12 @@ function Desk({
     showPcFiles,
     pcDisplayFile,
     onTogglePc,
-    onBrowseFiles,
-    onReadFile,
-    onBackToFiles,
     disabled,
 }: {
     pcOn: boolean;
     showPcFiles: boolean;
     pcDisplayFile: PcFileName | null;
     onTogglePc: () => void;
-    onBrowseFiles: () => void;
-    onReadFile: (fileName: PcFileName) => void;
-    onBackToFiles: () => void;
     disabled: boolean;
 }) {
     return (
@@ -310,15 +296,7 @@ function Desk({
             <path d="M 585 924 L 570 985 M 1030 924 L 1048 985" strokeWidth={8} />
 
             <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
-            <PcScreen
-                pcOn={pcOn}
-                showFiles={showPcFiles}
-                displayFile={pcDisplayFile}
-                onBrowseFiles={onBrowseFiles}
-                onReadFile={onReadFile}
-                onBackToFiles={onBackToFiles}
-                disabled={disabled}
-            />
+            <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
             <path d="M 861 578 L 861 615 M 826 620 L 896 620 L 909 638 L 813 638 Z" fill="#7f8589" />
             <path d="M 667 621 L 753 621 L 765 637 L 654 637 Z" fill="#d7d4cb" />
             <rect x={680} y={545} width={45} height={75} rx={4} fill="#45484f" />
@@ -349,18 +327,10 @@ function PcScreen({
     pcOn,
     showFiles,
     displayFile,
-    onBrowseFiles,
-    onReadFile,
-    onBackToFiles,
-    disabled,
 }: {
     pcOn: boolean;
     showFiles: boolean;
     displayFile: PcFileName | null;
-    onBrowseFiles: () => void;
-    onReadFile: (fileName: PcFileName) => void;
-    onBackToFiles: () => void;
-    disabled: boolean;
 }) {
     return (
         <g>
@@ -376,28 +346,6 @@ function PcScreen({
                         strokeWidth={2}
                         className="motion-safe:animate-pc-cursor"
                     />
-                    <SvgButton
-                        x={800}
-                        y={510}
-                        width={125}
-                        height={25}
-                        label="Browse PC files"
-                        onClick={onBrowseFiles}
-                        disabled={disabled}
-                        fill="#d7e8df"
-                    >
-                        <text
-                            x={862.5}
-                            y={527}
-                            textAnchor="middle"
-                            fontSize={9}
-                            fill="#292c36"
-                            stroke="none"
-                            fontFamily="monospace"
-                        >
-                            OPEN FILES
-                        </text>
-                    </SvgButton>
                 </>
             )}
             {pcOn && showFiles && (
@@ -408,57 +356,25 @@ function PcScreen({
                     {PC_FILE_NAMES.map((fileName, index) => {
                         const y = 468 + index * 14;
                         return (
-                            <SvgButton
-                                key={fileName}
-                                x={780}
-                                y={y}
-                                width={164}
-                                height={14}
-                                label={`Read ${fileName}`}
-                                onClick={() => onReadFile(fileName)}
-                                disabled={disabled}
-                                fill="#d7e8df"
-                            >
+                            <g key={fileName}>
                                 <text
                                     x={786}
                                     y={y + 10}
                                     fontSize={8}
-                                    fill="#292c36"
+                                    fill="#e1f4ef"
                                     stroke="none"
                                     fontFamily="monospace"
                                 >
                                     {fileName}
                                 </text>
-                            </SvgButton>
+                            </g>
                         );
                     })}
                 </>
             )}
             {pcOn && displayFile && (
                 <>
-                    <SvgButton
-                        x={779}
-                        y={452}
-                        width={38}
-                        height={14}
-                        label="Back to PC file list"
-                        onClick={onBackToFiles}
-                        disabled={disabled}
-                        fill="#d7e8df"
-                    >
-                        <text
-                            x={798}
-                            y={462}
-                            textAnchor="middle"
-                            fontSize={7}
-                            fill="#292c36"
-                            stroke="none"
-                            fontFamily="monospace"
-                        >
-                            BACK
-                        </text>
-                    </SvgButton>
-                    <text x={820} y={462} fontSize={7} fill="#d9eee8" stroke="none" fontFamily="monospace">
+                    <text x={781} y={462} fontSize={7} fill="#d9eee8" stroke="none" fontFamily="monospace">
                         {displayFile}
                     </text>
                     {PC_FILES[displayFile].map((line, index) => (

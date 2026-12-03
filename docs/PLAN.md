@@ -452,9 +452,10 @@ screen, power toggle, blinking cursor and keyboard interaction in the `/#fnc` pr
 
 ### 26. Finance PC files and safe clue
 
-When powered on, the PC offers a simulated file browser with manual controls and the
-`browse_pc_files` and `read_pc_file` WebMCP tools. Tool calls show their results on the PC
-monitor; both tools are registered only while the PC is on and the room is interactive. The whiteboard clue file maps
+When powered on, the PC offers a simulated file browser controlled only through the
+`browse_pc_files` and `read_pc_file` WebMCP tools; the physical power button remains manual.
+Tool calls show their results on the PC monitor; both tools are registered only while the PC
+is on and the room is interactive. The whiteboard clue file maps
 💰 to 1000, 📈 to 1000, and 🧮 to 107; their sum, `2107`, opens the safe. It also has
 decoy emoji-value pairs that are not on the whiteboard. Other files are distractions,
 including a joke and clearly fictional leadership salaries. No real files are accessed.
@@ -462,9 +463,9 @@ including a joke and clearly fictional leadership salaries. No real files are ac
 - Interaction and file content decisions: [Presentation](decisions/presentation.md#finance--controlling)
   and [WebMCP](decisions/webmcp.md#browse_pc_files-finance-pc).
 
-**Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check manual
-browsing and reading, safe code `2107`, unknown filenames, and tool registration/cleanup in
-Chrome with WebMCP enabled.
+**Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check WebMCP
+browsing and reading, the manual power button, safe code `2107`, unknown filenames, and tool
+registration/cleanup in Chrome with WebMCP enabled.
 
 ### 27. Simulated shutdown file
 
