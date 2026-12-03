@@ -13,7 +13,7 @@ const PC_FILE_NAMES = [
     'leadership_salaries.txt',
     'meeting_notes.txt',
     'old_report.txt',
-    'shutdown.bat',
+    'safe_to_open',
     'way_to_success.txt',
 ] as const;
 
@@ -24,7 +24,7 @@ const PC_FILES: Record<PcFileName, readonly string[]> = {
     'leadership_salaries.txt': ['CONFIDENTIAL - FICTION', 'CEO: 180,000', 'CFO: 165,000', 'Head of Sales: 142,000'],
     'meeting_notes.txt': ['Q3 planning:', '- order more coffee', '- rename the printer', '- discuss this next week'],
     'old_report.txt': ['Archived report', 'Revenue: unchanged', 'Forecast: still a guess', 'No action required.'],
-    'shutdown.bat': ['REM Simulates shutting down this PC.'],
+    'safe_to_open': ['REM Simulates shutting down this PC.'],
     'way_to_success.txt': [
         'FINANCE NOTE',
         '🐱 = 324',
@@ -52,7 +52,7 @@ export default function Fnc() {
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
 
     const readPcFile = useCallback((fileName: PcFileName) => {
-        if (fileName === 'shutdown.bat') {
+        if (fileName === 'safe_to_open') {
             setPcOn(false);
             setShowPcFiles(false);
             setPcDisplayFile(null);
@@ -115,7 +115,7 @@ export default function Fnc() {
 
                         readPcFile(path);
                         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-                        if (path === 'shutdown.bat') {
+                        if (path === 'safe_to_open') {
                             return 'The PC has been shut down.';
                         }
                         return `${path}\n${PC_FILES[path].join('\n')}`;
