@@ -16,8 +16,8 @@ there is no need to load every topic for every task.
 
 ## Cross-cutting constraints
 
-- Every tool call has a visible effect on the page, and the page offers a manual
-  control for each tool so behavior can be checked without an agent.
+- Every tool call has a visible effect on the page. Manual controls are offered where
+  specified; `turn_back_time` is WebMCP-only by explicit request.
 - The page works without WebMCP; it only reports that tools are unavailable.
 - WebMCP is a draft API; pin assumptions to the documented browser version.
 

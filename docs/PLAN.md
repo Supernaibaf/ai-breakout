@@ -43,6 +43,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 25  | [Finance PC power](#25-finance-pc-power)                             | done     |
 | 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue) | done     |
 | 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
+| 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -477,6 +478,21 @@ visitor's real computer.
 
 **Verification:** `pnpm lint` and `pnpm build` pass; changed files pass formatting checks.
 The file appears in manual and agent browsing, and opening it powers off the simulated PC.
+
+### 28. Finance world clocks
+
+Four labelled analog clocks on the Finance room's back wall show live local times in Zurich,
+Sofia, London, and Hong Kong. The WebMCP-only `turn_back_time` tool rewinds their hands by
+24 hours over four seconds; calls queue and do not change the puzzle or actual time.
+
+- Visual and accessibility decisions: [Presentation](decisions/presentation.md#finance--controlling).
+- Tool contract and manual-control exception: [WebMCP](decisions/webmcp.md#turn_back_time-finance-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed code and decision files pass
+formatting checks. The full `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md`, `scenario1.md`, and `src/entry/Entry.tsx`. Checked `/#fnc` clocks,
+daylight-saving transitions, rewind queue, reduced motion, native WebMCP registration and
+execution, cancellation and cleanup, and existing room interactions in Chrome.
 
 ## Architecture
 

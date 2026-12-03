@@ -313,3 +313,10 @@ what a tool call did.
   contents, and powering off resets its view. The simulated files never access the user's
   filesystem or run commands on the visitor's computer.
 - This room remains a standalone preview and is not connected to room progression.
+- Four labelled analog clocks on the back wall show the current local time in Zurich,
+  Sofia, London and Hong Kong, using their IANA time zones and daylight-saving rules.
+  Their faces are black with white hands and hour markers. Their hour and minute hands
+  update at least once per minute. The WebMCP-only
+  `turn_back_time` action rewinds all hands by 24 hours over four seconds, then resumes
+  the current time. Reduced motion replaces the spin with a static rewind indicator.
+  The clocks are not part of the puzzle and have no manual action.

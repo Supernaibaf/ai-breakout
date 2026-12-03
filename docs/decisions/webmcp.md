@@ -20,6 +20,11 @@ re-check the spec when something stops working.
 - Register with `registerTool(tool, { signal })` inside a React effect and abort the
   `AbortController` in its cleanup. Aborting is how a tool is unregistered; this keeps
   StrictMode double-mounts and HMR free of duplicate registrations.
+- The execute callback receives an execution context with an `AbortSignal` as its second
+  argument; use it to cancel long-running work. Unregistering a tool does not itself cancel
+  in-flight executions, so component cleanup must cancel its own work as well.
+- Chrome supports optional output schemas from version 159 and tool readiness signals
+  from version 160; neither is needed for simple synchronous registration and action results.
 - A tool's `execute` reads component state through the effect's closure, so the effect
   depends on that state and re-registers the tool when it changes. Keep such state small
   (e.g. `doorOpen`), not frequently changing UI state like speech bubbles.
@@ -153,6 +158,16 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
   filesystem. The monitor's file list, file selection and file view are controlled only by
   these WebMCP tools; the physical PC power button remains manual.
 - Tool calls change the visible monitor, so they resolve after the next animation frame.
+
+### `turn_back_time` (Finance room)
+
+- **Input:** none. Available while the room is interactive, independent of PC power.
+- All four clocks rewind together by 24 hours over four seconds, then resume the current
+  local time. Repeated calls queue; each resolves after its own rewind. Cancellation or
+  leaving the interactive room interrupts pending calls rather than reporting success.
+- With reduced motion, a static rewind indicator replaces the spinning hands. The tool is
+  WebMCP-only by explicit request, an exception to the general manual-control guidance.
+- This is a visual effect only and does not affect the puzzle or the actual time.
 
 ### `bounce_square`
 

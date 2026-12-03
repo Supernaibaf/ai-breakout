@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
+import WorldClocks from './WorldClocks';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
@@ -211,6 +212,7 @@ export default function Fnc() {
                         aria-hidden={confirmExit}
                     >
                         <RoomStructure />
+                        <WorldClocks enabled={!confirmExit} />
                         <Whiteboard />
                         <Safe
                             code={code}
