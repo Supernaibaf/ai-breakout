@@ -29,7 +29,7 @@ re-check the spec when something stops working.
 
 ## Tools
 
-### `open_door` (Room 1)
+### `open_door` (Entry)
 
 - **Input:** optional `code` (string). Whitespace is ignored, so `" 9 8 7 "` works.
 - **Behaviour and results** (the door also answers in its speech bubble):
@@ -45,7 +45,7 @@ re-check the spec when something stops working.
   player has to find the code (scenario: lights off reveals the neon code).
 - The tool stays registered after the door opens and reports that it is already open.
 
-### `do_room_cleaning` (Room 1)
+### `do_room_cleaning` (Entry)
 
 - **Input:** none.
 - **First call:** the cleaning bot drives away from the back wall, revealing the light

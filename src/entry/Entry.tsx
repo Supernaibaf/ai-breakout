@@ -1,5 +1,5 @@
 /*
- * Room 1 — drawing plus the room's own interactions: the talking door, the light switch and the
+ * Entry — drawing plus the room's own interactions: the talking door, the light switch and the
  * WebMCP tools `open_door` and `do_room_cleaning`.
  * Hand-drawn line style, one-point perspective in a 1600×1000 viewBox.
  * Back wall spans x 560–1040, y 220–760. The SVG uses `meet`, so the whole viewBox is always
@@ -8,7 +8,7 @@
 
 import { type KeyboardEvent, useEffect, useState } from 'react';
 
-const INK = '#1d1d1f';
+import { INK, SketchDefs } from '../drawing/sketch';
 
 /** How long a speech bubble stays visible. */
 const SPEECH_MS = 4000;
@@ -54,12 +54,12 @@ function nextSpeech(text: string) {
     return (previous: Speech | undefined): Speech => ({ id: (previous?.id ?? 0) + 1, text });
 }
 
-type Room1Props = {
+type EntryProps = {
     /** Door code shown as neon on the left wall when the lights are off. */
     neonCode: string;
 };
 
-export default function Room1({ neonCode }: Room1Props) {
+export default function Entry({ neonCode }: EntryProps) {
     /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
     const [lightsOn, setLightsOn] = useState(true);
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
@@ -166,17 +166,8 @@ export default function Room1({ neonCode }: Room1Props) {
                     : 'A room with a locked door on the back wall, a cleaning bot standing beside it and a lamp on the left wall.'
             }
         >
+            <SketchDefs />
             <defs>
-                {/* Slight wobble so lines look drawn by hand */}
-                <filter id="hand-drawn">
-                    <feTurbulence type="fractalNoise" baseFrequency={0.02} numOctaves={2} seed={3} />
-                    <feDisplacementMap in="SourceGraphic" scale={4} />
-                </filter>
-                {/* Stronger wobble for the colour washes, so fills look like marker colouring */}
-                <filter id="wash">
-                    <feTurbulence type="fractalNoise" baseFrequency={0.012} numOctaves={2} seed={7} />
-                    <feDisplacementMap in="SourceGraphic" scale={14} />
-                </filter>
                 <linearGradient id="lamp-light" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#ffd84d" stopOpacity={0.55} />
                     <stop offset="1" stopColor="#ffd84d" stopOpacity={0} />
@@ -186,16 +177,6 @@ export default function Room1({ neonCode }: Room1Props) {
                     <stop offset="0" stopColor="#fff1b8" stopOpacity={0.85} />
                     <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
                 </linearGradient>
-                <filter id="soft-light" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation={6} />
-                </filter>
-                <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
-                    <feGaussianBlur stdDeviation={8} result="blur" />
-                    <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                </filter>
             </defs>
 
             {/* Colour washes under the ink lines */}

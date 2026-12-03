@@ -23,7 +23,7 @@ what a tool call did.
 - 3 hops of decreasing height with a squash on landing.
 - An aborted tool signal cancels the running animation.
 
-## Room 1
+## Entry
 
 - Hand-drawn style (no comic styling, no halftone): dark ink lines over soft colour
   washes on off-white paper; lines and washes are wobbled by SVG displacement filters.
@@ -37,7 +37,7 @@ what a tool call did.
 - The switch is only reachable once the cleaning bot has driven away: until then the bot,
   drawn on top, blocks clicks and the switch is out of the tab order (`tabIndex=-1`,
   `aria-hidden`). The dark overlay ignores pointer events, so the switch also works in the dark.
-- `Room1` owns its own interaction state (the door's speech, its timer, whether the door
+- `Entry` owns its own interaction state (the door's speech, its timer, whether the door
   is open and whether the lights are on) and registers the WebMCP tools that change it; `App` only composes the page.
   The neon code is still a prop.
 - Clickable objects have an invisible hit area, `role="button"`, keyboard support
@@ -66,3 +66,20 @@ what a tool call did.
   disappears. Speaking again restarts the timer and replays the pop.
 - Bubbles render above the darkness layer and sit in an `aria-live` region, so screen
   readers announce them.
+
+## Shared drawing style
+
+- `src/drawing/sketch.tsx` holds the ink colour and the shared SVG filters (`hand-drawn`,
+  `wash`, `soft-light`, `neon-glow`); each room renders `<SketchDefs />` once and keeps its
+  room-specific gradients in its own `<defs>`. Only one room is on screen at a time, so the
+  filter ids do not clash.
+- `src/drawing/Hint.tsx` is the bottom-right context hint used by every room.
+
+## Reception
+
+- Drawn from a photo of the real reception, in the entry room's style. One-point perspective with
+  the vanishing point at (800, 470); ceiling meets the back wall at y 230, floor at y 640.
+  Wall, floor and ceiling washes extend far beyond the viewBox like in the entry.
+- Objects that a later puzzle will use are separate components: `ReceptionPc`, `BadgeTray`,
+  `BadgeEncoder`, `OfficeDoor`, `BadgeReader`, `AdventWreath`.
+- Night, no people. Static: no interactions yet.
