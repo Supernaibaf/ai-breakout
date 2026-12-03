@@ -1,40 +1,113 @@
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
 
 export default function Fnc() {
+    const [code, setCode] = useState('');
+    const [safeOpen, setSafeOpen] = useState(false);
+    const [safeMessage, setSafeMessage] = useState('');
+    const [confirmExit, setConfirmExit] = useState(false);
+    const [gameOver, setGameOver] = useState(false);
+
+    function appendDigit(digit: string) {
+        setCode((current) => (current.length < 4 ? current + digit : current));
+        setSafeMessage('');
+    }
+
+    function submitCode() {
+        if (code.length !== 4) {
+            setSafeMessage('Enter all four digits.');
+            return;
+        }
+        if (code === '1234') {
+            setSafeOpen(true);
+            setSafeMessage('Safe unlocked.');
+            return;
+        }
+        setCode('');
+        setSafeMessage('Incorrect code. Try again.');
+    }
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="img"
-            aria-label="The Finance and Controlling room, with a whiteboard showing three symbols, a desk with a computer, a safe, and an exit door."
+            role="group"
+            aria-label="Finance and Controlling room"
         >
             <SketchDefs />
 
-            <g filter="url(#wash)" opacity={0.9}>
-                <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
-                <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
-                <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
-                <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
-            </g>
+            {gameOver ? (
+                <g role="status" aria-live="polite">
+                    <rect x={-3000} y={-4000} width={7600} height={8000} fill="#232326" />
+                    <text
+                        x={800}
+                        y={455}
+                        textAnchor="middle"
+                        fontFamily="Patrick Hand, sans-serif"
+                        fontSize={88}
+                        fill="#fbfaf5"
+                    >
+                        YOU LOST
+                    </text>
+                    <text
+                        x={800}
+                        y={525}
+                        textAnchor="middle"
+                        fontFamily="Patrick Hand, sans-serif"
+                        fontSize={38}
+                        fill="#fbfaf5"
+                    >
+                        You chose to leave the Finance and Controlling room.
+                    </text>
+                </g>
+            ) : (
+                <>
+                    <g filter="url(#wash)" opacity={0.9}>
+                        <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
+                        <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
+                        <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
+                        <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
+                    </g>
 
-            <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            >
-                <RoomStructure />
-                <Whiteboard />
-                <Safe />
-                <ExitDoor />
-                <Desk />
-            </g>
+                    <g
+                        filter="url(#hand-drawn)"
+                        fill="none"
+                        stroke={INK}
+                        strokeWidth={4}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden={confirmExit}
+                    >
+                        <RoomStructure />
+                        <Whiteboard />
+                        <Safe
+                            code={code}
+                            opened={safeOpen}
+                            message={safeMessage}
+                            onDigit={appendDigit}
+                            onClear={() => {
+                                setCode('');
+                                setSafeMessage('');
+                            }}
+                            onBackspace={() => {
+                                setCode((current) => current.slice(0, -1));
+                                setSafeMessage('');
+                            }}
+                            onSubmit={submitCode}
+                            disabled={confirmExit}
+                        />
+                        <ExitDoor onClick={() => setConfirmExit(true)} disabled={confirmExit} />
+                        <Desk />
+                    </g>
+                    {confirmExit && (
+                        <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setGameOver(true)} />
+                    )}
+                </>
+            )}
         </svg>
     );
 }
@@ -97,7 +170,25 @@ function Desk() {
     );
 }
 
-function Safe() {
+function Safe({
+    code,
+    opened,
+    message,
+    onDigit,
+    onClear,
+    onBackspace,
+    onSubmit,
+    disabled,
+}: {
+    code: string;
+    opened: boolean;
+    message: string;
+    onDigit: (digit: string) => void;
+    onClear: () => void;
+    onBackspace: () => void;
+    onSubmit: () => void;
+    disabled: boolean;
+}) {
     return (
         <g>
             <rect x={1080} y={415} width={206} height={230} rx={12} fill="#777d82" />
@@ -109,34 +200,115 @@ function Safe() {
             <text x={1183} y={472} fontSize={18} textAnchor="middle" stroke="none" fill="#303438">
                 SAFE
             </text>
-            <rect x={1144} y={489} width={82} height={30} rx={4} fill="#292c36" />
-            <text x={1185} y={511} fontSize={19} textAnchor="middle" stroke="none" fill="#9fe7bd">
-                ----
-            </text>
-            <rect x={1150} y={532} width={70} height={81} rx={4} fill="#565d61" />
-            <g fill="#e6e2d9" stroke="none" fontSize={11} textAnchor="middle">
-                <circle cx={1166} cy={548} r={5} />
-                <circle cx={1185} cy={548} r={5} />
-                <circle cx={1204} cy={548} r={5} />
-                <circle cx={1166} cy={568} r={5} />
-                <circle cx={1185} cy={568} r={5} />
-                <circle cx={1204} cy={568} r={5} />
-                <circle cx={1166} cy={588} r={5} />
-                <circle cx={1185} cy={588} r={5} />
-                <circle cx={1204} cy={588} r={5} />
-            </g>
-            <circle cx={1238} cy={537} r={8} fill="#5b8c52" />
-            <path d="M 1054 645 L 1312 645" strokeWidth={4} />
+            {opened ? (
+                <>
+                    <rect x={1110} y={484} width={120} height={128} rx={4} fill="#27292b" />
+                    <path d="M 1230 486 L 1264 470 L 1264 610 L 1230 596 Z" fill="#777d82" />
+                    <path d="M 1247 531 L 1254 531 M 1247 548 L 1254 548" strokeWidth={3} />
+                    <rect x={1145} y={520} width={50} height={64} rx={4} fill="#cfaa71" stroke="none" />
+                    <path
+                        d="M 1154 536 L 1186 536 M 1154 550 L 1186 550 M 1154 564 L 1186 564"
+                        stroke="#f4dcaa"
+                        strokeWidth={3}
+                    />
+                </>
+            ) : (
+                <>
+                    <rect x={1144} y={489} width={82} height={30} rx={4} fill="#292c36" />
+                    <text x={1185} y={511} fontSize={19} textAnchor="middle" stroke="none" fill="#9fe7bd">
+                        {code.padEnd(4, '-')}
+                    </text>
+                    <rect x={1138} y={528} width={94} height={105} rx={4} fill="#565d61" />
+                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key, index) => {
+                        const column = index % 3;
+                        const row = Math.floor(index / 3);
+                        return (
+                            <SvgButton
+                                key={key}
+                                x={1144 + column * 28}
+                                y={533 + row * 24}
+                                width={24}
+                                height={20}
+                                label={key === 'C' ? 'Clear code' : key === '⌫' ? 'Delete last digit' : `Enter ${key}`}
+                                onClick={() => {
+                                    if (key === 'C') onClear();
+                                    else if (key === '⌫') onBackspace();
+                                    else onDigit(key);
+                                }}
+                                disabled={disabled}
+                                fill="#d7d4cb"
+                            >
+                                <text
+                                    x={1156 + column * 28}
+                                    y={548 + row * 24}
+                                    textAnchor="middle"
+                                    fontSize={12}
+                                    fill="#292c36"
+                                    stroke="none"
+                                >
+                                    {key}
+                                </text>
+                            </SvgButton>
+                        );
+                    })}
+                    <SvgButton
+                        x={1237}
+                        y={533}
+                        width={25}
+                        height={100}
+                        label="Unlock safe"
+                        onClick={onSubmit}
+                        disabled={disabled}
+                        fill="#4f7d4a"
+                    >
+                        <text
+                            x={1249}
+                            y={584}
+                            textAnchor="middle"
+                            fontSize={11}
+                            fill="#fffdf4"
+                            stroke="none"
+                            transform="rotate(-90 1249 584)"
+                        >
+                            OPEN
+                        </text>
+                    </SvgButton>
+                    {message && (
+                        <text
+                            x={1183}
+                            y={678}
+                            textAnchor="middle"
+                            fontSize={17}
+                            fill={message === 'Incorrect code. Try again.' ? '#9a2929' : INK}
+                            stroke="none"
+                            aria-live="polite"
+                        >
+                            {message}
+                        </text>
+                    )}
+                </>
+            )}
         </g>
     );
 }
 
-function ExitDoor() {
+function ExitDoor({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
     return (
         <g>
-            <rect x={1340} y={365} width={190} height={285} fill="#28292d" />
-            <path d="M 1440 365 L 1440 650" stroke="#505157" strokeWidth={3} />
-            <circle cx={1370} cy={516} r={8} fill="#d4b366" />
+            <SvgButton
+                x={1332}
+                y={360}
+                width={206}
+                height={294}
+                label="Exit door"
+                onClick={onClick}
+                disabled={disabled}
+                fill="transparent"
+            >
+                <rect x={1340} y={365} width={190} height={285} fill="#28292d" />
+                <path d="M 1440 365 L 1440 650" stroke="#505157" strokeWidth={3} />
+                <circle cx={1370} cy={516} r={8} fill="#d4b366" />
+            </SvgButton>
             <rect x={1364} y={286} width={142} height={50} rx={5} fill="#3f7a58" />
             <circle cx={1390} cy={309} r={10} fill="#fffdf4" stroke="none" />
             <path
@@ -146,6 +318,101 @@ function ExitDoor() {
             />
             <path d="M 1413 311 L 1486 311 M 1475 301 L 1486 311 L 1475 321" stroke="#fffdf4" strokeWidth={5} />
             <path d="M 1322 650 L 1548 650" strokeWidth={6} />
+        </g>
+    );
+}
+
+function ExitConfirmation({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+    return (
+        <g role="dialog" aria-modal="true" aria-label="Confirm leaving the room">
+            <rect x={0} y={0} width={1600} height={1000} fill="#1d1d1f" opacity={0.65} stroke="none" />
+            <rect x={430} y={350} width={740} height={300} rx={12} fill="#fbfaf5" stroke={INK} strokeWidth={5} />
+            <text
+                x={800}
+                y={430}
+                textAnchor="middle"
+                fontFamily="Patrick Hand, sans-serif"
+                fontSize={42}
+                fill={INK}
+                stroke="none"
+            >
+                Do you really want to leave?
+            </text>
+            <text
+                x={800}
+                y={480}
+                textAnchor="middle"
+                fontFamily="Patrick Hand, sans-serif"
+                fontSize={28}
+                fill={INK}
+                stroke="none"
+            >
+                Leaving ends the game.
+            </text>
+            <SvgButton x={560} y={525} width={190} height={72} label="Yes, leave" onClick={onLeave} fill="#a7443f">
+                <text x={655} y={570} textAnchor="middle" fontSize={32} fill="#fffdf4" stroke="none">
+                    Yes
+                </text>
+            </SvgButton>
+            <SvgButton x={850} y={525} width={190} height={72} label="No, stay" onClick={onStay} fill="#4f7d4a">
+                <text x={945} y={570} textAnchor="middle" fontSize={32} fill="#fffdf4" stroke="none">
+                    No
+                </text>
+            </SvgButton>
+        </g>
+    );
+}
+
+function SvgButton({
+    x,
+    y,
+    width,
+    height,
+    label,
+    onClick,
+    disabled = false,
+    fill,
+    children,
+}: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+    fill: string;
+    children: ReactNode;
+}) {
+    return (
+        <g
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-label={label}
+            aria-disabled={disabled}
+            onClick={disabled ? undefined : onClick}
+            onKeyDown={(event: KeyboardEvent<SVGGElement>) => {
+                if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    onClick();
+                }
+            }}
+            className="group cursor-pointer outline-none"
+        >
+            <rect
+                x={x - 3}
+                y={y - 3}
+                width={width + 6}
+                height={height + 6}
+                rx={5}
+                fill="none"
+                stroke="#ffb627"
+                strokeWidth={6}
+                opacity={0}
+                className="group-focus-visible:opacity-90"
+            />
+            <rect x={x} y={y} width={width} height={height} rx={4} fill={fill} stroke={INK} strokeWidth={2} />
+            {children}
         </g>
     );
 }
