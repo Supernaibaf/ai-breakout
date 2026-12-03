@@ -4,10 +4,11 @@ import MailboxArea from './mailbox-area/MailboxArea';
 import Reception from './reception/Reception';
 import Entry from './entry/Entry';
 import Home from './home/Home';
+import Fnc from './fnc/Fnc.tsx';
 
-type Room = 'home' | 'entry' | 'reception' | 'mailbox-area';
+type Room = 'home' | 'entry' | 'reception' | 'mailbox-area' | 'fnc';
 
-/** Room to start in: the home screen, unless /#entry, /#reception or /#mailbox-area opens a room directly. */
+/** Room to start in: the home screen, unless /#entry, /#reception, /#mailbox-area or /#fnc opens a room directly. */
 function roomFromHash(): Room {
     switch (location.hash) {
         case '#entry':
@@ -16,13 +17,15 @@ function roomFromHash(): Room {
             return 'reception';
         case '#mailbox-area':
             return 'mailbox-area';
+        case '#fnc':
+            return 'fnc';
         default:
             return 'home';
     }
 }
 
 export default function App() {
-    // Home screen → entry; walking through a room's opened door leads to the next room: entry → reception → mailbox area.
+    // Home screen → entry; walking through a room's opened door leads to the next room: entry → reception → mailbox area → fnc.
     const [room, setRoom] = useState<Room>(roomFromHash);
     const [walkedIn, setWalkedIn] = useState(false);
 
@@ -39,6 +42,13 @@ export default function App() {
         }
     }
 
+    if (room === 'fnc') {
+        return (
+            <main key="fnc" ref={fadeIn}>
+                <Fnc />
+            </main>
+        );
+    }
     if (room === 'mailbox-area') {
         return (
             <main key="mailbox-area" ref={fadeIn}>

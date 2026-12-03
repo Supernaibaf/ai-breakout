@@ -14,17 +14,17 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                                                            | Status   |
-| --- | -------------------------------------------------------------------- | -------- |
-| 1   | [Bouncing square](#1-bouncing-square)                                | proposed |
-| 2   | [Entry design](#2-entry-design)                                      | done     |
-| 3   | [Talking door](#3-talking-door)                                      | done     |
-| 4   | [Door code tool](#4-door-code-tool)                                  | done     |
-| 5   | [Cleaning bot](#5-cleaning-bot)                                      | done     |
-| 6   | [Light switch](#6-light-switch)                                      | done     |
-| 7   | [Light through the door](#7-light-through-the-door)                  | done     |
-| 8   | [Reception design](#8-reception-design)                              | done     |
-| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                  | superseded by 11 |
+| #   | Milestone                                                                      | Status           |
+| --- | ------------------------------------------------------------------------------ | ---------------- |
+| 1   | [Bouncing square](#1-bouncing-square)                                          | proposed         |
+| 2   | [Entry design](#2-entry-design)                                                | done             |
+| 3   | [Talking door](#3-talking-door)                                                | done             |
+| 4   | [Door code tool](#4-door-code-tool)                                            | done             |
+| 5   | [Cleaning bot](#5-cleaning-bot)                                                | done             |
+| 6   | [Light switch](#6-light-switch)                                                | done             |
+| 7   | [Light through the door](#7-light-through-the-door)                            | done             |
+| 8   | [Reception design](#8-reception-design)                                        | done             |
+| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                            | superseded by 11 |
 | 10  | [Reception decorations and lights](#10-reception-decorations-and-lights)       | done             |
 | 11  | [Reception interactions](#11-reception-interactions)                           | done             |
 | 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
@@ -517,13 +517,13 @@ rewind across a light toggle in headless Chrome with a stand-in WebMCP implement
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `src/App.tsx`       | Current room and the walk between them (home → entry → reception → mailbox area); hashes open a room directly |
 | `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
-| `src/square/`       | The square and its animations                                                                                 |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                               |
-| `src/entry/`        | Entry drawing and speech bubbles                                                                              |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                          |
-| `src/mailbox-area/` | Mailbox area drawing                                                                                          |
-| `src/fnc/`       | Finance & Controlling room and its local interactions           |
-| `src/webmcp/`    | WebMCP feature detection and the tool-registration hook         |
+| `src/square/`       | The square and its animations                                                                          |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
+| `src/entry/`        | Entry drawing and speech bubbles                                                                       |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
+| `src/mailbox-area/` | Mailbox area drawing                                                                                   |
+| `src/fnc/`          | Finance & Controlling room and its local interactions                                                  |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 
