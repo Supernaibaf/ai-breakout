@@ -25,8 +25,8 @@ shake the tree, then the badge shows. the guest badge on the counter cannot be e
 
 ## Mailbox Room
 
-There is the MailBox Wall thing and besides it are the elevators and next to the elevators is the coffee machine. 
-the janitor is standing in front of the elevators. the AI webmcp can hack and turn on the coffee machine to 
+There is the MailBox Wall thing and besides it are the elevators and next to the elevators is the coffee machine.
+the janitor is standing in front of the elevators. the AI webmcp can hack and turn on the coffee machine to
 disctract the janitor so he moves to the coffee machine. once he fixed it (20 seconds) he moves back. we can do that over and over.
 
 we can look at the letters in the letterbox and display some funny text from the letters.
@@ -46,8 +46,6 @@ if we click or try to interact with the elevator before having done the print jo
 
 - in the fnc finance and control they are hiding the EBIT bonus *
 
-
-
 ## Room2
 
 - in the fnc finance and control they are hiding the EBIT bonus *
@@ -65,8 +63,6 @@ you look at the painting of the figures and
 in the SAFE are the EBIT bonuses.
 
 to exit the room we need a badge.
-
-
 
 ## ideas
 

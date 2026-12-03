@@ -125,3 +125,66 @@ what a tool call did.
   dim warm dots while idle; during a scan they blink in turn and a white radial flash pulses
   (endless Web Animations, skipped under reduced motion).
 - Night, no people.
+
+## Mailbox area
+
+- Drawn from a whiteboard sketch plus photos of the real office, in the entry room's style, as a
+  deep one-point-perspective room: objects are placed in metres (eye height 1.6 m, room 8.4 m
+  wide, 3.1 m high, back wall 14 m away) and projected with `project()` (focal length 660 px, slightly zoomed in,
+  vanishing point (800, 440)).
+- `Box` draws an object's front plus the side and top faces visible from the eye; `OnFace`
+  places details drawn in centimetres on a front face; `onPlaneX` draws quads on planes parallel
+  to the side walls; `horizontalCircle` projects round things on the floor or ceiling. Lines get
+  thinner with distance.
+- Look, following the photos: open ceiling with dark wood slats, black steel beams, the
+  `SprinklerPipe` and black pendant lights; white walls; oak floor boards running into the room.
+- The sprinkler pipe is drawn round: `PipeSection` fills shaded strips around the half of the
+  cross-section that faces the eye and outlines its silhouette. It hangs on rods from the ceiling,
+  has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). The
+  sprinklers are dry: no water is drawn.
+- The purple Zühlke logo (`WallLogo`, borderless, about 1 × 1 m, "zühlke" / "empowering ideas") is
+  on the left wall, 3.55–4.5 m deep: as far forward as the left wall appears on screen, its bottom
+  level with the mail shelf's top. The left pendant lamps hang further back so none covers it. The square is projected exactly; the text uses the wall's perspective at the logo's
+  centre as an affine transform (SVG has no perspective transform), close enough at this size.
+- The left front part of the ceiling is a double-height void (x −2.2 to 0.3 m, up to 6.5 m deep)
+  that reveals the first floor. Left of the void a strip of ground-floor ceiling stays along the
+  left wall; on it the first floor has an aisle with a railing along the void's edge and, 1.1 m
+  back, the `GlassRooms` facing the void: black columns with vertical light tubes, black-framed
+  glass with curtains behind, a door in every other room, a white header above.
+- `UpperFloor` is painted first (walls, dark steel-deck ceiling with silver ducts, round
+  `DiscLamp`s, the glass rooms, the `ItDesk` drawer cabinets with a monitor, and the railings
+  along the void's edges), then the lower ceiling with the void cut out and the
+  black `SlabEdges` are painted over it wherever they block the view. Ceiling slats, beams, the
+  pipe and pendants of the lower room stay outside the openings.
+- The glass elevator tube passes through a tight hole in the ground floor's ceiling (0.25 m around
+  the tube); otherwise the ceiling runs to the right wall and hides the elevator's first floor.
+  `UpperShaft` draws the tube above the ceiling (dark hole inside, portal, cables, glass front in
+  its frame) clipped to the hole's outline: a point above the ceiling is visible exactly when it
+  appears inside the hole's projection. No first-floor landing is shown.
+- Pendant lamps also hang under the ceiling strip on the left, below the glass rooms.
+- Foreground left: `Terminal` (near the left wall, partly cut off by the frame), `Printer` and
+  the white `MailboxShelf` stand with their fronts on one line (`FRONT_LINE`, 2.8 m). The shelf is
+  190 cm wide (wider would cover the coffee corner at this zoom) and 190 cm high: 4 columns × 3
+  rows of slots (grey name tags, some with orange strips) above an open bottom compartment with 2
+  cells for bigger packages. Contents: `Letter`s, the `Parcel`, `MarkedBox` ("XXX"), a big
+  `PinkBunny` (about 52 cm) in the left package cell and a big box (`BottomParcels`) in the right.
+- Right: the glass `ElevatorTower` stands against the right wall (4.2–6.3 m deep). Its side
+  facing the room has a dark steel portal, a glass transom, two glass doors, a red floor
+  indicator and call buttons; its front is glass in a black steel frame. Inside, the `Cabin` is
+  painted first so the portal hides it and the glass shows it: floor plate, lit ceiling plate,
+  corner posts, a handrail and the cables. The `Janitor` stands in front of its doors, 0.9 m
+  away from them, wearing white wired `Earphones` whose cable runs into his bib pocket.
+- In front of the tower, a `WallPlantShelf` on the right wall: a black metal shelf drawn in 3D
+  (back posts, boards, front posts) with `Planter` boxes (soil on top) and leafy plants on stems.
+- Behind the tower, a `Stairwell`: an opening in the floor with stairs that start at floor level
+  at the far end and go down towards the viewer (stairs going away would be hidden by the near
+  floor edge). A black bar `Fence` runs along its open side; its far end stays open.
+- `OfficeCorner` in the far right corner: a second `WallPlantShelf` on the right wall and an open
+  `BackDoor` on the back wall, right of the coffee machine: its leaf swings 45° into the room,
+  the room behind it is dark.
+- `CoffeeCorner` far back against the back wall: the `CoffeeMachine` on a cabinet and white
+  `ShellChair`s around a small pedestal table on a round rug.
+- Paint order is back to front; left of the centre, objects nearer the middle are painted
+  last because they hide their neighbours' side faces.
+- The floor plan printout from the sketch is not drawn yet; it belongs to the print-job puzzle.
+- Static: no interactions yet.

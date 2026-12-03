@@ -30,6 +30,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
 | 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
 | 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
+| 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -249,16 +250,46 @@ Requested directly by the user from a product photo (2026-12-03).
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
 check in Chrome pending.
 
+### 15. Mailbox area design
+
+Third room, design only: the mailbox area ([scenario](../scenario1.md#mailbox-room)), drawn
+from a whiteboard sketch. No logic, not linked to the other rooms; preview with
+`/#mailbox-area` (reload after changing the hash). Requested directly by the user.
+
+- Deep perspective room (14 m) styled after photos of the real office: open ceiling (wood
+  slats, steel beams, a round sprinkler pipe with dry sprinkler heads, pendant lights), white
+  walls with the purple Zühlke logo on the left, oak floor.
+- Foreground, fronts in one line: terminal (monitor on a desk) against the left wall,
+  multifunction printer with an open scanner lid, and the white mailbox shelf (4 × 3 slots with
+  name tags, letters, a parcel and a box marked "XXX", above 2 package cells with a big pink
+  bunny and a big box).
+- The left front part of the ceiling is open, revealing the first floor: glass rooms along its
+  left side behind an aisle with a railing (standing on a strip of ceiling along the left wall),
+  the railing around the opening, the IT desk drawers and round disc lamps.
+- Pendant lamps under the ceiling on the left.
+- Right: a plant shelf on the right wall, then the glass elevator tower (cabin visible through
+  the glass) passing up through a hole in the ceiling, with the janitor
+  (mop and bucket) in front of its doors; behind it a stairwell going
+  down with a black bar fence. Far right corner: another plant shelf on the right wall and an
+  open door to a dark room on the back wall. Far back: coffee machine with white shell chairs
+  around a small table.
+- Hint: "You reached the mailbox area. The janitor is guarding the elevator."
+- Layout: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; `/#mailbox-area`
+checked in a browser.
+
 ## Architecture
 
-| Area             | Responsibility                                                  |
-| ---------------- | --------------------------------------------------------------- |
-| `src/App.tsx`    | Page composition; `#reception` previews the reception           |
-| `src/square/`    | The square and its animations                                   |
-| `src/drawing/`   | Shared hand-drawn style (ink, SVG filters) and the context hint |
-| `src/entry/`     | Entry drawing and speech bubbles                                |
-| `src/reception/` | Reception drawing, interactions and its WebMCP tools            |
-| `src/webmcp/`    | WebMCP feature detection and the tool-registration hook         |
+| Area                | Responsibility                                                         |
+| ------------------- | ---------------------------------------------------------------------- |
+| `src/App.tsx`       | Page composition; `#reception` and `#mailbox-area` preview those rooms |
+| `src/square/`       | The square and its animations                                          |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint        |
+| `src/entry/`        | Entry drawing and speech bubbles                                       |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                   |
+| `src/mailbox-area/` | Mailbox area drawing                                                   |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 

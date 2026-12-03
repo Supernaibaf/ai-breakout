@@ -478,7 +478,6 @@ function wrapText(text: string, maxChars: number): string[] {
 }
 
 function NeonCode({ code, visible }: { code: string; visible: boolean }) {
-
     if (!visible) {
         return <></>;
     }
