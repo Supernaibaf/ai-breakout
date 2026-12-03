@@ -54,6 +54,29 @@ re-check the spec when something stops working.
 - **Later calls:** "The cleaning bot is already cleaning the room."
 - The description and results do not mention the light switch: finding it is part of the puzzle.
 
+### `shake_christmas_tree` (Reception)
+
+- **Input:** none. Always shakes the big left tree.
+- **Badge still in the tree:** the tree (and its light glow) wobbles 0.9 s, the purple visitor
+  badge swings and then falls to the floor (0.7 s). Result: "You shook the big Christmas tree.
+  Something purple fell out of it onto the floor."
+- **Later calls:** the tree wobbles; "… The baubles wobbled, but nothing else fell out."
+- Re-registers when the badge location changes (`tree` / `floor` / `computer`), never on
+  drag position.
+
+### `elevate_badge_rights` (Reception)
+
+- **Input:** none. Works only while the badge lies on the reception computer (dropped there by
+  the human).
+- **Badge not on the computer:** "There is no badge on the reception computer. Ask the user to
+  put a badge on the computer first."
+- **First call with the badge on the computer:** the badge's label changes to "STAFF" (it stays purple) and the
+  monitor shows "STAFF / all areas"; resolves 0.6 s later with "The badge on the reception
+  computer now has staff rights for all areas."
+- **Already elevated:** "The badge on the reception computer already has staff rights for all
+  areas."
+- Re-registers when the badge location or elevation changes.
+
 ### `bounce_square`
 
 - **Title:** Bounce the square.
