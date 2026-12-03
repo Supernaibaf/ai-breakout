@@ -191,44 +191,49 @@ function Safe({
 }) {
     return (
         <g>
-            <rect x={1080} y={415} width={206} height={230} rx={12} fill="#777d82" />
-            <rect x={1097} y={432} width={172} height={196} rx={10} fill="#aeb4b6" />
-            <circle cx={1123} cy={458} r={5} fill="#555b60" />
-            <circle cx={1243} cy={458} r={5} fill="#555b60" />
-            <circle cx={1123} cy={602} r={5} fill="#555b60" />
-            <circle cx={1243} cy={602} r={5} fill="#555b60" />
-            <text x={1183} y={472} fontSize={18} textAnchor="middle" stroke="none" fill="#303438">
+            <rect x={1000} y={400} width={320} height={245} rx={12} fill="#777d82" />
+            <rect x={1017} y={417} width={286} height={211} rx={10} fill="#aeb4b6" />
+            <circle cx={1043} cy={443} r={5} fill="#555b60" />
+            <circle cx={1277} cy={443} r={5} fill="#555b60" />
+            <circle cx={1043} cy={602} r={5} fill="#555b60" />
+            <circle cx={1277} cy={602} r={5} fill="#555b60" />
+            <text x={1104} y={472} fontSize={18} textAnchor="middle" stroke="none" fill="#303438">
                 SAFE
             </text>
             {opened ? (
                 <>
-                    <rect x={1110} y={484} width={120} height={128} rx={4} fill="#27292b" />
-                    <path d="M 1230 486 L 1264 470 L 1264 610 L 1230 596 Z" fill="#777d82" />
-                    <path d="M 1247 531 L 1254 531 M 1247 548 L 1254 548" strokeWidth={3} />
-                    <rect x={1145} y={520} width={50} height={64} rx={4} fill="#cfaa71" stroke="none" />
+                    <rect x={1028} y={484} width={153} height={128} rx={4} fill="#27292b" />
+                    <path d="M 1181 486 L 1202 470 L 1202 610 L 1181 596 Z" fill="#777d82" />
+                    <rect x={1068} y={520} width={65} height={64} rx={4} fill="#cfaa71" stroke="none" />
                     <path
-                        d="M 1154 536 L 1186 536 M 1154 550 L 1186 550 M 1154 564 L 1186 564"
+                        d="M 1079 536 L 1122 536 M 1079 550 L 1122 550 M 1079 564 L 1122 564"
                         stroke="#f4dcaa"
                         strokeWidth={3}
                     />
+                    <rect x={1216} y={480} width={78} height={34} rx={4} fill="#292c36" />
+                    <text x={1255} y={503} fontSize={16} textAnchor="middle" stroke="none" fill="#9fe7bd">
+                        OPEN
+                    </text>
                 </>
             ) : (
                 <>
-                    <rect x={1144} y={489} width={82} height={30} rx={4} fill="#292c36" />
-                    <text x={1185} y={511} fontSize={19} textAnchor="middle" stroke="none" fill="#9fe7bd">
+                    <rect x={1028} y={484} width={153} height={128} rx={4} fill="#8d9698" />
+                    <path d="M 1040 498 L 1169 498 M 1040 598 L 1169 598" stroke="#6b7476" strokeWidth={2} />
+                    <rect x={1208} y={474} width={94} height={145} rx={6} fill="#565d61" />
+                    <rect x={1216} y={482} width={78} height={31} rx={4} fill="#292c36" />
+                    <text x={1255} y={503} fontSize={19} textAnchor="middle" stroke="none" fill="#9fe7bd">
                         {code.padEnd(4, '-')}
                     </text>
-                    <rect x={1138} y={528} width={94} height={105} rx={4} fill="#565d61" />
                     {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key, index) => {
                         const column = index % 3;
                         const row = Math.floor(index / 3);
                         return (
                             <SvgButton
                                 key={key}
-                                x={1144 + column * 28}
-                                y={533 + row * 24}
-                                width={24}
-                                height={20}
+                                x={1212 + column * 29}
+                                y={520 + row * 19}
+                                width={27}
+                                height={16}
                                 label={key === 'C' ? 'Clear code' : key === '⌫' ? 'Delete last digit' : `Enter ${key}`}
                                 onClick={() => {
                                     if (key === 'C') onClear();
@@ -239,8 +244,8 @@ function Safe({
                                 fill="#d7d4cb"
                             >
                                 <text
-                                    x={1156 + column * 28}
-                                    y={548 + row * 24}
+                                    x={1225 + column * 29}
+                                    y={532 + row * 19}
                                     textAnchor="middle"
                                     fontSize={12}
                                     fill="#292c36"
@@ -252,31 +257,23 @@ function Safe({
                         );
                     })}
                     <SvgButton
-                        x={1237}
-                        y={533}
-                        width={25}
-                        height={100}
+                        x={1212}
+                        y={599}
+                        width={86}
+                        height={16}
                         label="Unlock safe"
                         onClick={onSubmit}
                         disabled={disabled}
                         fill="#4f7d4a"
                     >
-                        <text
-                            x={1249}
-                            y={584}
-                            textAnchor="middle"
-                            fontSize={11}
-                            fill="#fffdf4"
-                            stroke="none"
-                            transform="rotate(-90 1249 584)"
-                        >
+                        <text x={1255} y={611} textAnchor="middle" fontSize={10} fill="#fffdf4" stroke="none">
                             OPEN
                         </text>
                     </SvgButton>
                     {message && (
                         <text
-                            x={1183}
-                            y={678}
+                            x={1160}
+                            y={665}
                             textAnchor="middle"
                             fontSize={17}
                             fill={message === 'Incorrect code. Try again.' ? '#9a2929' : INK}
