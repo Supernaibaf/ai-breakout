@@ -358,38 +358,72 @@ export default function Reception() {
     );
 }
 
-/** Skylight strips in the roof, converging towards the vanishing point. */
+/** Skylight strips in the roof as [top left, top right, bottom left, bottom right] x, converging towards the vanishing point. */
+const SKYLIGHT_STRIPS = [
+    [-400, -100, 426, 519],
+    [300, 600, 644, 738],
+    [1000, 1300, 862, 956],
+    [1700, 2000, 1081, 1174],
+];
+const ROOF_TOP = -300;
+
 function Skylights() {
-    const strips = [
-        [-400, -100, 426, 519],
-        [300, 600, 644, 738],
-        [1000, 1300, 862, 956],
-        [1700, 2000, 1081, 1174],
-    ];
     return (
         <g fill="#c4e1f2">
-            {strips.map(([topLeft, topRight, bottomLeft, bottomRight]) => (
+            {SKYLIGHT_STRIPS.map(([topLeft, topRight, bottomLeft, bottomRight]) => (
                 <polygon
                     key={topLeft}
-                    points={`${topLeft},-300 ${topRight},-300 ${bottomRight},${WALL_TOP} ${bottomLeft},${WALL_TOP}`}
+                    points={`${topLeft},${ROOF_TOP} ${topRight},${ROOF_TOP} ${bottomRight},${WALL_TOP} ${bottomLeft},${WALL_TOP}`}
                 />
             ))}
         </g>
     );
 }
 
-/** Steel roof trusses: horizontal girders with a zigzag web between them. */
+/** A painted steel member: a soft grey outline with a muted light-grey core, so the ceiling stays in the background. */
+function Beam({ d, width }: { d: string; width: number }) {
+    return (
+        <g>
+            <path d={d} stroke="#6e7178" strokeWidth={width + 3} />
+            <path d={d} stroke="#b4b8be" strokeWidth={width} />
+        </g>
+    );
+}
+
+/** Point on a line from the roof top (x at the top) down to the wall top (x at the wall), at fraction t. */
+function roofPoint(topX: number, wallX: number, t: number) {
+    return `${topX + (wallX - topX) * t},${ROOF_TOP + (WALL_TOP - ROOF_TOP) * t}`;
+}
+
+/** Muted lattice trusses: cross girders, trusses along the skylights, and hanging ceiling panels. */
 function Trusses() {
     const zigzag = Array.from({ length: 22 }, (_, i) => `${-200 + i * 90},${i % 2 === 0 ? 40 : 130}`).join(' L ');
     const zigzagBack = Array.from({ length: 22 }, (_, i) => `${-200 + i * 90},${i % 2 === 0 ? 150 : 205}`).join(' L ');
     return (
-        <g strokeWidth={3}>
-            <path d="M -3000 40 L 4600 40" strokeWidth={5} />
-            <path d="M -3000 130 L 4600 130" strokeWidth={5} />
-            <path d="M -3000 150 L 4600 150" />
-            <path d="M -3000 205 L 4600 205" />
-            <path d={`M ${zigzag}`} />
-            <path d={`M ${zigzagBack}`} />
+        <g opacity={0.7}>
+            {/* Lattice trusses along both sides of each skylight, receding into the room */}
+            {SKYLIGHT_STRIPS.map(([topLeft, topRight, bottomLeft, bottomRight]) => {
+                const lattice = Array.from({ length: 9 }, (_, i) =>
+                    i % 2 === 0 ? roofPoint(topLeft, bottomLeft, i / 8) : roofPoint(topRight, bottomRight, i / 8),
+                ).join(' L ');
+                return (
+                    <g key={topLeft}>
+                        <Beam d={`M ${topLeft} ${ROOF_TOP} L ${bottomLeft} ${WALL_TOP}`} width={7} />
+                        <Beam d={`M ${topRight} ${ROOF_TOP} L ${bottomRight} ${WALL_TOP}`} width={7} />
+                        <Beam d={`M ${lattice}`} width={4} />
+                    </g>
+                );
+            })}
+            {/* Cross girders with a zigzag web */}
+            <Beam d="M -3000 40 L 4600 40" width={8} />
+            <Beam d="M -3000 130 L 4600 130" width={8} />
+            <Beam d={`M ${zigzag}`} width={5} />
+            <Beam d="M -3000 150 L 4600 150" width={5} />
+            <Beam d="M -3000 205 L 4600 205" width={5} />
+            <Beam d={`M ${zigzagBack}`} width={4} />
+            {/* Flat white ceiling panels hanging below the trusses */}
+            <polygon points="-300,160 560,160 610,200 -300,200" fill="#c3c5c8" stroke="#6e7178" strokeWidth={3} />
+            <polygon points="1100,168 1520,168 1560,202 1060,202" fill="#c3c5c8" stroke="#6e7178" strokeWidth={3} />
         </g>
     );
 }

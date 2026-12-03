@@ -107,4 +107,7 @@ what a tool call did.
   through the glass. Opening slides the panes apart (`translateX(±80px)`, 700 ms) and fades
   in the lit corridor and floor beam above the dark overlay. The badge reader LED turns green.
 - The door talks in a local speech bubble (copy of the entry's) to the left of the door.
+- Ceiling: painted steel as in the photos (lattice trusses along the skylights, cross girders
+  with a zigzag web, two hanging ceiling panels), but muted (grey outline, light-grey core,
+  70% opacity) so it stays in the background instead of drawing the eye.
 - Night, no people.
