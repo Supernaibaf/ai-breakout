@@ -10,6 +10,7 @@ export default function Fnc() {
     const [safeMessage, setSafeMessage] = useState('');
     const [confirmExit, setConfirmExit] = useState(false);
     const [gameOver, setGameOver] = useState(false);
+    const [pcOn, setPcOn] = useState(false);
 
     function appendDigit(digit: string) {
         setCode((current) => (current.length < 4 ? current + digit : current));
@@ -101,7 +102,7 @@ export default function Fnc() {
                             disabled={confirmExit}
                         />
                         <ExitDoor onClick={() => setConfirmExit(true)} disabled={confirmExit} />
-                        <Desk />
+                        <Desk pcOn={pcOn} onTogglePc={() => setPcOn((on) => !on)} disabled={confirmExit} />
                     </g>
                     {confirmExit && (
                         <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setGameOver(true)} />
@@ -148,7 +149,7 @@ function Whiteboard() {
     );
 }
 
-function Desk() {
+function Desk({ pcOn, onTogglePc, disabled }: { pcOn: boolean; onTogglePc: () => void; disabled: boolean }) {
     return (
         <g>
             <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#e8e4da" />
@@ -160,12 +161,37 @@ function Desk() {
             <path d="M 585 924 L 570 985 M 1030 924 L 1048 985" strokeWidth={8} />
 
             <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
-            <rect x={775} y={450} width={175} height={111} rx={3} fill="#496d7c" />
-            <path d="M 820 488 L 845 507 L 820 527 M 857 529 L 900 529" stroke="#c8e3dc" strokeWidth={5} />
+            <rect x={775} y={450} width={175} height={111} rx={3} fill={pcOn ? '#496d7c' : '#000000'} />
+            {pcOn && (
+                <path
+                    d="M 800 474 L 818 474"
+                    stroke="#c8e3dc"
+                    strokeWidth={5}
+                    className="motion-safe:animate-pc-cursor"
+                />
+            )}
             <path d="M 861 578 L 861 615 M 826 620 L 896 620 L 909 638 L 813 638 Z" fill="#7f8589" />
             <path d="M 667 621 L 753 621 L 765 637 L 654 637 Z" fill="#d7d4cb" />
             <rect x={680} y={545} width={45} height={75} rx={4} fill="#45484f" />
             <path d="M 691 560 L 713 560 M 691 571 L 713 571" stroke="#777e86" strokeWidth={3} />
+            {pcOn && <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />}
+            <SvgButton
+                x={693}
+                y={588}
+                width={19}
+                height={19}
+                label="PC power"
+                pressed={pcOn}
+                onClick={onTogglePc}
+                disabled={disabled}
+                fill={pcOn ? '#7ef5d0' : '#292c36'}
+            >
+                <path
+                    d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
+                    stroke={pcOn ? '#23584c' : '#c8e3dc'}
+                    strokeWidth={2}
+                />
+            </SvgButton>
         </g>
     );
 }
@@ -368,6 +394,7 @@ function SvgButton({
     label,
     onClick,
     disabled = false,
+    pressed,
     fill,
     children,
 }: {
@@ -378,6 +405,7 @@ function SvgButton({
     label: string;
     onClick: () => void;
     disabled?: boolean;
+    pressed?: boolean;
     fill: string;
     children: ReactNode;
 }) {
@@ -387,6 +415,7 @@ function SvgButton({
             tabIndex={disabled ? -1 : 0}
             aria-label={label}
             aria-disabled={disabled}
+            aria-pressed={pressed}
             onClick={disabled ? undefined : onClick}
             onKeyDown={(event: KeyboardEvent<SVGGElement>) => {
                 if (!disabled && (event.key === 'Enter' || event.key === ' ')) {

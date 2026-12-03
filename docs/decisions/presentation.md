@@ -300,3 +300,5 @@ what a tool call did.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
   ends the run in a game-over state.
 - Do not connect this preview to room progression or register WebMCP tools in this milestone.
+- The PC starts off with a black screen. Its power button toggles it on and off and lights
+  up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).

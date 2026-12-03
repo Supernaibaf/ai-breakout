@@ -39,7 +39,8 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
 | 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
 | 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
-| 24  | [Finance & Controlling room](#24-finance--controlling-room)                    | proposed         |
+| 24  | [Finance & Controlling room](#24-finance--controlling-room)                    | done     |
+| 25  | [Finance PC power](#25-finance-pc-power)                    | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -436,6 +437,17 @@ solving the whiteboard clues is defined yet.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the `/#fnc`
 preview, keypad behavior, and both exit-confirmation choices.
+
+### 25. Finance PC power
+
+Add a power button to the PC in the Finance & Controlling room. The PC starts off with a
+black screen; pressing the button turns it on and shows a blinking cursor. Pressing it again
+turns it off. The button lights up while the PC is on and is keyboard accessible.
+
+- Interaction decision: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the initial
+screen, power toggle, blinking cursor and keyboard interaction in the `/#fnc` preview.
 
 ## Architecture
 
