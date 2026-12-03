@@ -296,7 +296,7 @@ what a tool call did.
   drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
   above the door.
 - Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
-  the safe, and other entries leave it locked with feedback.
+  the safe, revealing a money bag labelled `EBIT`; other entries leave it locked with feedback.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
   ends the run in a game-over state.
 - The PC starts off with a black screen. Its power button toggles it on and off and lights

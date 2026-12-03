@@ -430,12 +430,25 @@ function Safe({
                 <>
                     <rect x={1028} y={484} width={153} height={128} rx={4} fill="#27292b" />
                     <path d="M 1181 486 L 1202 470 L 1202 610 L 1181 596 Z" fill="#777d82" />
-                    <rect x={1068} y={520} width={65} height={64} rx={4} fill="#cfaa71" stroke="none" />
                     <path
-                        d="M 1079 536 L 1122 536 M 1079 550 L 1122 550 M 1079 564 L 1122 564"
-                        stroke="#f4dcaa"
+                        d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
+                        fill="#cfaa71"
+                        stroke="#815f39"
                         strokeWidth={3}
                     />
+                    <path d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505" fill="none" stroke="#815f39" strokeWidth={3} />
+                    <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
+                    <text
+                        x={1104}
+                        y={570}
+                        fontSize={17}
+                        fontWeight="bold"
+                        textAnchor="middle"
+                        stroke="none"
+                        fill="#634721"
+                    >
+                        EBIT
+                    </text>
                     <rect x={1216} y={480} width={78} height={34} rx={4} fill="#292c36" />
                     <text x={1255} y={503} fontSize={16} textAnchor="middle" stroke="none" fill="#9fe7bd">
                         OPEN
