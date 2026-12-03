@@ -147,7 +147,8 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
   returns the available filenames.
 - `read_pc_file` takes a required `path` containing an exact filename from that list. It
   displays and returns the file contents; an unknown path displays the file list and returns
-  an explicit not-found result.
+  an explicit not-found result. Opening `shutdown.bat` powers off the simulated PC instead
+  of displaying the file, and returns a shutdown confirmation.
 - Files are static in-game content only. Neither tool reads from the browser's or user's
   filesystem. The monitor has matching manual controls for opening the list and each file.
 - Tool calls change the visible monitor, so they resolve after the next animation frame.

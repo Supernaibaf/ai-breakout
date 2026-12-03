@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
 
 const WALL_TOP = 230;
@@ -9,11 +9,12 @@ const SAFE_CODE_3 = 4357;
 const SAFE_CODE = `${SAFE_CODE_1 + SAFE_CODE_2 + SAFE_CODE_3}`;
 
 const PC_FILE_NAMES = [
-    'way_to_success.txt',
     'joke.txt',
     'leadership_salaries.txt',
     'meeting_notes.txt',
     'old_report.txt',
+    'shutdown.bat',
+    'way_to_success.txt',
 ] as const;
 
 type PcFileName = (typeof PC_FILE_NAMES)[number];
@@ -23,6 +24,7 @@ const PC_FILES: Record<PcFileName, readonly string[]> = {
     'leadership_salaries.txt': ['CONFIDENTIAL - FICTION', 'CEO: 180,000', 'CFO: 165,000', 'Head of Sales: 142,000'],
     'meeting_notes.txt': ['Q3 planning:', '- order more coffee', '- rename the printer', '- discuss this next week'],
     'old_report.txt': ['Archived report', 'Revenue: unchanged', 'Forecast: still a guess', 'No action required.'],
+    'shutdown.bat': ['REM Simulates shutting down this PC.'],
     'way_to_success.txt': [
         'FINANCE NOTE',
         '🐱 = 324',
@@ -48,6 +50,17 @@ export default function Fnc() {
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
+
+    const readPcFile = useCallback((fileName: PcFileName) => {
+        if (fileName === 'shutdown.bat') {
+            setPcOn(false);
+            setShowPcFiles(false);
+            setPcDisplayFile(null);
+            return;
+        }
+        setShowPcFiles(false);
+        setPcDisplayFile(fileName);
+    }, []);
 
     useEffect(() => {
         const modelContext = document.modelContext;
@@ -100,9 +113,11 @@ export default function Fnc() {
                             return `File not found: ${path || '(empty path)'}. Browse the available files and use an exact filename.`;
                         }
 
-                        setShowPcFiles(false);
-                        setPcDisplayFile(path);
+                        readPcFile(path);
                         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                        if (path === 'shutdown.bat') {
+                            return 'The PC has been shut down.';
+                        }
                         return `${path}\n${PC_FILES[path].join('\n')}`;
                     },
                 },
@@ -110,7 +125,7 @@ export default function Fnc() {
             )
             .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
         return () => controller.abort();
-    }, [confirmExit, gameOver, pcOn]);
+    }, [confirmExit, gameOver, pcOn, readPcFile]);
 
     function togglePc() {
         if (pcOn) {
@@ -123,11 +138,6 @@ export default function Fnc() {
     function browsePcFiles() {
         setShowPcFiles(true);
         setPcDisplayFile(null);
-    }
-
-    function readPcFile(fileName: PcFileName) {
-        setShowPcFiles(false);
-        setPcDisplayFile(fileName);
     }
 
     function appendDigit(digit: string) {
@@ -396,14 +406,14 @@ function PcScreen({
                         PC FILES
                     </text>
                     {PC_FILE_NAMES.map((fileName, index) => {
-                        const y = 468 + index * 18;
+                        const y = 468 + index * 14;
                         return (
                             <SvgButton
                                 key={fileName}
                                 x={780}
                                 y={y}
                                 width={164}
-                                height={16}
+                                height={14}
                                 label={`Read ${fileName}`}
                                 onClick={() => onReadFile(fileName)}
                                 disabled={disabled}
@@ -411,7 +421,7 @@ function PcScreen({
                             >
                                 <text
                                     x={786}
-                                    y={y + 11}
+                                    y={y + 10}
                                     fontSize={8}
                                     fill="#292c36"
                                     stroke="none"

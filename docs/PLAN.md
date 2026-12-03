@@ -14,17 +14,17 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                                                   | Status   |
-| --- | ------------------------------------------------------------------------------ | ---------------- |
-| 1   | [Bouncing square](#1-bouncing-square)                       | proposed |
-| 2   | [Entry design](#2-entry-design)                             | done     |
-| 3   | [Talking door](#3-talking-door)                             | done     |
-| 4   | [Door code tool](#4-door-code-tool)                         | done     |
-| 5   | [Cleaning bot](#5-cleaning-bot)                             | done     |
-| 6   | [Light switch](#6-light-switch)                             | done     |
-| 7   | [Light through the door](#7-light-through-the-door)         | done     |
-| 8   | [Reception design](#8-reception-design)                     | done     |
-| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                            | superseded by 11 |
+| #   | Milestone                                                            | Status   |
+| --- | -------------------------------------------------------------------- | -------- |
+| 1   | [Bouncing square](#1-bouncing-square)                                | proposed |
+| 2   | [Entry design](#2-entry-design)                                      | done     |
+| 3   | [Talking door](#3-talking-door)                                      | done     |
+| 4   | [Door code tool](#4-door-code-tool)                                  | done     |
+| 5   | [Cleaning bot](#5-cleaning-bot)                                      | done     |
+| 6   | [Light switch](#6-light-switch)                                      | done     |
+| 7   | [Light through the door](#7-light-through-the-door)                  | done     |
+| 8   | [Reception design](#8-reception-design)                              | done     |
+| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                  | superseded by 11 |
 | 10  | [Reception decorations and lights](#10-reception-decorations-and-lights)       | done             |
 | 11  | [Reception interactions](#11-reception-interactions)                           | done             |
 | 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
@@ -39,8 +39,10 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
 | 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
 | 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
-| 24  | [Finance & Controlling room](#24-finance--controlling-room)                    | done     |
-| 25  | [Finance PC power](#25-finance-pc-power)                    | done     |
+| 24  | [Finance & Controlling room](#24-finance--controlling-room)          | done     |
+| 25  | [Finance PC power](#25-finance-pc-power)                             | done     |
+| 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue) | done     |
+| 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -448,7 +450,7 @@ turns it off. The button lights up while the PC is on and is keyboard accessible
 **Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the initial
 screen, power toggle, blinking cursor and keyboard interaction in the `/#fnc` preview.
 
-### 12. Finance PC files and safe clue (done)
+### 26. Finance PC files and safe clue
 
 When powered on, the PC offers a simulated file browser with manual controls and the
 `browse_pc_files` and `read_pc_file` WebMCP tools. Tool calls show their results on the PC
@@ -463,6 +465,15 @@ including a joke and clearly fictional leadership salaries. No real files are ac
 **Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check manual
 browsing and reading, safe code `2107`, unknown filenames, and tool registration/cleanup in
 Chrome with WebMCP enabled.
+
+### 27. Simulated shutdown file
+
+Add `shutdown.bat` to the Finance PC's simulated file list. Opening it powers off the
+simulated PC and resets its monitor view; it must not execute a command or affect the
+visitor's real computer.
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed files pass formatting checks.
+The file appears in manual and agent browsing, and opening it powers off the simulated PC.
 
 ## Architecture
 

@@ -304,7 +304,8 @@ what a tool call did.
 - When powered on, the PC offers a manual file browser. `whiteboard_values.txt` maps 💰 to
   1000, 📈 to 1000, and 🧮 to 107; adding the values gives the safe code. It includes
   decoy emoji-value pairs that are not on the whiteboard. Other files are fictional
-  distractions, including a joke and fictional leadership salaries. The monitor displays
-  file contents, and powering off resets its view. The simulated files never access the
-  user's filesystem.
+  distractions, including a joke and fictional leadership salaries. Opening `shutdown.bat`
+  powers off the simulated PC and resets its monitor view. The monitor displays other file
+  contents, and powering off resets its view. The simulated files never access the user's
+  filesystem or run commands on the visitor's computer.
 - This room remains a standalone preview and is not connected to room progression.
