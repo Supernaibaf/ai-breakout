@@ -328,7 +328,6 @@ function RoomStructure() {
             <path d="M 0 84 L 1600 84 M 0 128 L 1600 128" strokeWidth={5} />
             <path d="M 90 84 L 160 128 L 230 84 L 300 128 L 370 84 L 440 128 L 510 84" strokeWidth={3} />
             <path d="M 1090 84 L 1160 128 L 1230 84 L 1300 128 L 1370 84 L 1440 128 L 1510 84" strokeWidth={3} />
-            <path d="M 200 650 L 530 690 M 1400 650 L 1070 690 M 800 650 L 800 1000" strokeWidth={2} />
             <rect x={300} y={285} width={250} height={22} rx={8} fill="#fff1c4" />
             <rect x={870} y={285} width={250} height={22} rx={8} fill="#fff1c4" />
         </g>
@@ -366,7 +365,6 @@ function Desk({
     return (
         <g>
             <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#f7f6f0" />
-            <path d="M 520 638 L 1084 638 L 1091 648 L 512 648 Z" fill="#ffffff" />
             <path d="M 560 702 L 598 702 L 603 916 L 566 916 Z" fill="#aeb2b4" />
             <path d="M 1007 702 L 1045 702 L 1050 916 L 1013 916 Z" fill="#aeb2b4" />
             <path
