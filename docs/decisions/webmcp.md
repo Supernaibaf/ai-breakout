@@ -70,7 +70,7 @@ re-check the spec when something stops working.
   the human).
 - **Badge not on the computer:** "There is no badge on the reception computer. Ask the user to
   put a badge on the computer first."
-- **First call with the badge on the computer:** the badge's label changes to "STAFF" (it stays purple) and the
+- **First call with the badge on the computer:** the badge turns shiny gold and its label changes to "STAFF" and the
   monitor shows "STAFF / all areas"; resolves 0.6 s later with "The badge on the reception
   computer now has staff rights for all areas."
 - **Already elevated:** "The badge on the reception computer already has staff rights for all
