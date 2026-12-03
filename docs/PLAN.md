@@ -39,6 +39,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
 | 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
 | 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
+| 24  | [Finance & Controlling room](#24-finance--controlling-room)                    | proposed         |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -420,6 +421,22 @@ by the user.
 `document.modelContext`: not clickable before the hack, then the ride down, the open doors and the
 bubble checked in a browser.
 
+### 24. Finance & Controlling room
+
+Standalone preview at `/#fnc`, styled like the reception; not yet connected to room
+progression. The room has a whiteboard with three visual symbols on the left, a central desk
+with a PC and monitor plus drawers, and a safe and exit door on the right. No rule for
+solving the whiteboard clues is defined yet.
+
+- The safe has a visible keypad and opens with the temporary code `1234`.
+- Clicking the exit door asks whether the player really wants to leave. Choosing Yes causes
+  a loss; choosing No keeps the player in the room.
+- The door has an exit symbol above it. No WebMCP tool or badge requirement is included.
+- Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the `/#fnc`
+preview, keypad behavior, and both exit-confirmation choices.
+
 ## Architecture
 
 | Area                | Responsibility                                                                                                |
@@ -431,7 +448,8 @@ bubble checked in a browser.
 | `src/entry/`        | Entry drawing and speech bubbles                                                                              |
 | `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                          |
 | `src/mailbox-area/` | Mailbox area drawing                                                                                          |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                       |
+| `src/fnc/`       | Finance & Controlling room and its local interactions           |
+| `src/webmcp/`    | WebMCP feature detection and the tool-registration hook          |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 
