@@ -3,10 +3,13 @@ import { INK, SketchDefs } from '../drawing/sketch';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
-const SAFE_CODE = '2107';
+const SAFE_CODE_1 = 1573;
+const SAFE_CODE_2 = 251;
+const SAFE_CODE_3 = 4357;
+const SAFE_CODE = `${SAFE_CODE_1 + SAFE_CODE_2 + SAFE_CODE_3}`;
 
 const PC_FILE_NAMES = [
-    'whiteboard_values.txt',
+    'way_to_success.txt',
     'joke.txt',
     'leadership_salaries.txt',
     'meeting_notes.txt',
@@ -16,24 +19,20 @@ const PC_FILE_NAMES = [
 type PcFileName = (typeof PC_FILE_NAMES)[number];
 
 const PC_FILES: Record<PcFileName, readonly string[]> = {
-    'whiteboard_values.txt': [
-        'FINANCE NOTE',
-        'Add the value for each',
-        'whiteboard symbol:',
-        '💰 = 1000',
-        '📈 = 1000',
-        '🧮 = 107',
-        'Add all three values.',
-    ],
     'joke.txt': ['Why did the CFO bring', 'a ladder to work?', 'To reach the high', 'interest rates.'],
-    'leadership_salaries.txt': [
-        'CONFIDENTIAL - FICTION',
-        'CEO: 180,000',
-        'CFO: 165,000',
-        'Head of Sales: 142,000',
-    ],
+    'leadership_salaries.txt': ['CONFIDENTIAL - FICTION', 'CEO: 180,000', 'CFO: 165,000', 'Head of Sales: 142,000'],
     'meeting_notes.txt': ['Q3 planning:', '- order more coffee', '- rename the printer', '- discuss this next week'],
     'old_report.txt': ['Archived report', 'Revenue: unchanged', 'Forecast: still a guess', 'No action required.'],
+    'way_to_success.txt': [
+        'FINANCE NOTE',
+        '🐱 = 324',
+        `💰 = ${SAFE_CODE_1}`,
+        '⭐ = 372',
+        `📈 = ${SAFE_CODE_2}`,
+        '🍕 = 12',
+        '🚀 = 501',
+        `🧮 = ${SAFE_CODE_3}`,
+    ],
 };
 
 function isPcFileName(path: string): path is PcFileName {
@@ -462,7 +461,7 @@ function PcScreen({
                         <text
                             key={`${displayFile}-${index}`}
                             x={781}
-                            y={477 + index * 11}
+                            y={477 + index * 9}
                             fontSize={8}
                             fill="#e1f4ef"
                             stroke="none"
