@@ -33,6 +33,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
 | 16  | [Mailbox owners](#16-mailbox-owners)                                           | done             |
 | 17  | [Printer print job](#17-printer-print-job)                                     | done             |
+| 18  | [Janitor's podcast](#18-janitors-podcast)                                      | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -313,6 +314,20 @@ the WebMCP tool `start_print_job`. Requested and approved directly by the user.
 `document.modelContext`: all name cases, the printer bubble, the flight (frames sampled), the page
 on the floor and its bubble, and one active registration checked in a browser. Real agent check in
 Chrome pending.
+
+### 18. Janitor's podcast
+
+The janitor is lost in his favourite true-crime podcast, "Break-In Bites", about burglars who look a
+lot like the player. Requested and approved directly by the user.
+
+- He nods along (eyes closed, grinning) with sound waves pulsing from his earbuds.
+- Clicking him shows the next podcast snippet in a bubble above him, cycling through four:
+  the episode intro, burglars asking an AI to open doors, hiding behind a robot vacuum, and the
+  janitor not noticing a thing.
+- Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the four snippets cycle on
+click and the nod runs, checked in a browser.
 
 ## Architecture
 

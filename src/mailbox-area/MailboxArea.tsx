@@ -32,6 +32,14 @@ const SHELF_TEXTS = {
     bunny: { text: 'Bunny for **Sophie**', placement: 'below' },
 } satisfies Record<string, ShelfText>;
 
+/** The janitor's favourite podcast: a true-crime show about burglars who look a lot like the player. */
+const PODCAST_SNIPPETS = [
+    'Shh! **Break-In Bites**, episode 42: burglars sneak into an office…',
+    'They asked an AI to open the doors for them. Genius!',
+    'Now they hide behind a robot vacuum. Ha!',
+    "And the janitor? Didn't notice a thing. Classic!",
+];
+
 /** Employees known to the printer (lowercase first names); only Sophie has a job in her queue. */
 const EMPLOYEES = ['annika', 'lukas', 'beat', 'sophie'];
 const PRINT_JOB_OWNER = 'sophie';
@@ -145,6 +153,8 @@ export default function MailboxArea() {
     }, [speech]);
 
     const [printStatus, setPrintStatus] = useState<PrintStatus>('idle');
+    /** Which podcast snippet the janitor shares next. */
+    const [episode, setEpisode] = useState(0);
 
     const selectMail: SelectMail = (text, tip, placement) => setSpeech(nextSpeech(text, tip, placement));
 
@@ -195,7 +205,7 @@ export default function MailboxArea() {
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
+            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it, nodding along to a podcast on his earphones and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
         >
             <SketchDefs />
 
@@ -222,7 +232,12 @@ export default function MailboxArea() {
                 <Stairwell />
                 <ElevatorTower />
                 <WallPlantShelf z={[3.2, 4.1]} />
-                <Janitor />
+                <Janitor
+                    onActivate={() => {
+                        selectMail(PODCAST_SNIPPETS[episode % PODCAST_SNIPPETS.length], JANITOR_TIP, 'above');
+                        setEpisode((current) => current + 1);
+                    }}
+                />
                 {/* Left of the centre, nearer-to-centre objects hide their neighbours' side faces */}
                 <Terminal />
                 <Printer onActivate={() => selectMail(PRINTER_HINTS[printStatus], PRINTER_TIP, 'above')} />
@@ -1952,58 +1967,92 @@ const JANITOR_POSITION: Point3 = [2.1, ROOM.floor, 5.4];
 /** The janitor is drawn 296 px tall around (1320, 770); scale that to 1.75 m at his depth. */
 const JANITOR_DRAWING = { cx: 1320, feet: 770, height: 296, metres: 1.75 };
 
-/** Janitor with cap, overalls and a mop, standing in front of the elevator doors. */
-function Janitor() {
+/** Maps a point of the janitor drawing (pixels around his feet) to the viewBox. */
+function janitorToScreen(px: number, py: number) {
     const [x, y] = project(JANITOR_POSITION);
     const { cx, feet, height, metres } = JANITOR_DRAWING;
     const scale = ((F / JANITOR_POSITION[2]) * metres) / height;
+    return { x: x + scale * (px - cx), y: y + scale * (py - feet) };
+}
+
+/** Where the janitor's bubbles point: the top of his cap. */
+const JANITOR_TIP = janitorToScreen(JANITOR_DRAWING.cx, 476);
+
+/**
+ * Janitor with cap, overalls and a mop, standing in front of the elevator doors. Lost in his podcast:
+ * eyes closed, grinning, nodding along, sound waves pulsing from his earbuds. Clickable.
+ */
+function Janitor({ onActivate }: { onActivate: () => void }) {
+    const [x, y] = project(JANITOR_POSITION);
+    const { cx, feet, height, metres } = JANITOR_DRAWING;
+    const scale = ((F / JANITOR_POSITION[2]) * metres) / height;
+    const outline = `${cx - 52},470 ${cx + 72},470 ${cx + 72},${feet} ${cx - 52},${feet}`;
     return (
         <g transform={`translate(${x} ${y}) scale(${scale}) translate(${-cx} ${-feet})`}>
-            {/* Mop and bucket */}
-            <path d={`M 1376 560 L 1392 ${feet - 6}`} strokeWidth={5} />
-            <path d={`M 1372 ${feet - 4} Q 1392 ${feet - 24} 1414 ${feet - 4} Z`} fill="#d8d5cd" />
-            <path d={`M 1400 ${feet - 46} L 1444 ${feet - 46} L 1438 ${feet} L 1406 ${feet} Z`} fill="#f2c14e" />
-            {/* Legs and boots */}
-            <rect x={cx - 24} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
-            <rect x={cx + 4} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
-            <path
-                d={`M ${cx - 30} ${feet} L ${cx - 2} ${feet} L ${cx - 4} ${feet - 12} L ${cx - 26} ${feet - 12} Z`}
-                fill={INK}
-            />
-            <path
-                d={`M ${cx + 2} ${feet} L ${cx + 30} ${feet} L ${cx + 26} ${feet - 12} L ${cx + 4} ${feet - 12} Z`}
-                fill={INK}
-            />
-            {/* Overalls */}
-            <rect x={cx - 32} y={548} width={64} height={120} rx={10} fill="#3f6fa8" />
-            <rect x={cx - 16} y={572} width={32} height={26} fill="#5a86bd" strokeWidth={3} />
-            {/* Arms: left hangs down, right holds the mop */}
-            <path d={`M ${cx - 30} 560 Q ${cx - 48} 600 ${cx - 40} 640`} strokeWidth={10} stroke="#3f6fa8" />
-            <path d={`M ${cx + 30} 560 Q ${cx + 52} 566 ${cx + 58} 584`} strokeWidth={10} stroke="#3f6fa8" />
-            <circle cx={cx - 40} cy={644} r={7} fill="#f2c9a0" strokeWidth={3} />
-            <circle cx={cx + 60} cy={588} r={7} fill="#f2c9a0" strokeWidth={3} />
-            {/* Head with cap */}
-            <circle cx={cx} cy={516} r={28} fill="#f2c9a0" />
-            <path d={`M ${cx - 28} 506 Q ${cx} 474 ${cx + 28} 506 Z`} fill="#3f6fa8" />
-            <path d={`M ${cx + 20} 504 L ${cx + 46} 508`} strokeWidth={6} stroke="#3f6fa8" />
-            <circle cx={cx - 9} cy={520} r={3} fill={INK} stroke="none" />
-            <circle cx={cx + 9} cy={520} r={3} fill={INK} stroke="none" />
-            <path d={`M ${cx - 8} 532 Q ${cx} 536 ${cx + 8} 532`} strokeWidth={3} />
-            <Earphones cx={cx} />
+            <Clickable label="Janitor" onActivate={onActivate} outline={outline} outlineWidth={6}>
+                {/* Mop and bucket */}
+                <path d={`M 1376 560 L 1392 ${feet - 6}`} strokeWidth={5} />
+                <path d={`M 1372 ${feet - 4} Q 1392 ${feet - 24} 1414 ${feet - 4} Z`} fill="#d8d5cd" />
+                <path d={`M 1400 ${feet - 46} L 1444 ${feet - 46} L 1438 ${feet} L 1406 ${feet} Z`} fill="#f2c14e" />
+                {/* Legs and boots */}
+                <rect x={cx - 24} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
+                <rect x={cx + 4} y={660} width={20} height={feet - 670} fill="#2f5d8f" />
+                <path
+                    d={`M ${cx - 30} ${feet} L ${cx - 2} ${feet} L ${cx - 4} ${feet - 12} L ${cx - 26} ${feet - 12} Z`}
+                    fill={INK}
+                />
+                <path
+                    d={`M ${cx + 2} ${feet} L ${cx + 30} ${feet} L ${cx + 26} ${feet - 12} L ${cx + 4} ${feet - 12} Z`}
+                    fill={INK}
+                />
+                {/* Overalls */}
+                <rect x={cx - 32} y={548} width={64} height={120} rx={10} fill="#3f6fa8" />
+                <rect x={cx - 16} y={572} width={32} height={26} fill="#5a86bd" strokeWidth={3} />
+                {/* Arms: left hangs down, right holds the mop */}
+                <path d={`M ${cx - 30} 560 Q ${cx - 48} 600 ${cx - 40} 640`} strokeWidth={10} stroke="#3f6fa8" />
+                <path d={`M ${cx + 30} 560 Q ${cx + 52} 566 ${cx + 58} 584`} strokeWidth={10} stroke="#3f6fa8" />
+                <circle cx={cx - 40} cy={644} r={7} fill="#f2c9a0" strokeWidth={3} />
+                <circle cx={cx + 60} cy={588} r={7} fill="#f2c9a0" strokeWidth={3} />
+                <EarphoneCable cx={cx} />
+                {/* Head nods along to the podcast, pivoting at the neck */}
+                <g
+                    className="motion-safe:animate-nod"
+                    style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+                >
+                    <circle cx={cx} cy={516} r={28} fill="#f2c9a0" />
+                    <path d={`M ${cx - 28} 506 Q ${cx} 474 ${cx + 28} 506 Z`} fill="#3f6fa8" />
+                    <path d={`M ${cx + 20} 504 L ${cx + 46} 508`} strokeWidth={6} stroke="#3f6fa8" />
+                    {/* Eyes closed in bliss, big grin */}
+                    <path
+                        d={`M ${cx - 14} 521 Q ${cx - 9} 515 ${cx - 4} 521 M ${cx + 4} 521 Q ${cx + 9} 515 ${cx + 14} 521`}
+                        strokeWidth={3}
+                    />
+                    <path d={`M ${cx - 11} 530 Q ${cx} 541 ${cx + 11} 530`} strokeWidth={3} />
+                    <circle cx={cx - 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
+                    <circle cx={cx + 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
+                </g>
+                {/* Sound waves from the earbuds */}
+                <g className="motion-safe:animate-pulse" strokeWidth={2.5} stroke="#8a5aa8">
+                    <path
+                        d={`M ${cx - 38} 516 Q ${cx - 44} 524 ${cx - 38} 532 M ${cx - 45} 511 Q ${cx - 54} 524 ${cx - 45} 537`}
+                    />
+                    <path
+                        d={`M ${cx + 38} 516 Q ${cx + 44} 524 ${cx + 38} 532 M ${cx + 45} 511 Q ${cx + 54} 524 ${cx + 45} 537`}
+                    />
+                </g>
+            </Clickable>
         </g>
     );
 }
 
-/** Wired earphones: white earbuds, cables joining under the chin and running into the bib pocket. */
-function Earphones({ cx }: { cx: number }) {
+/** Earphone cable: from both ears down, joining under the chin and running into the bib pocket. */
+function EarphoneCable({ cx }: { cx: number }) {
     const cable = `M ${cx - 27} 526 Q ${cx - 24} 556 ${cx} 562 M ${cx + 27} 526 Q ${cx + 24} 556 ${cx} 562 M ${cx} 562 L ${cx} 584`;
     return (
         <g>
             {/* Ink outline under a white cable, so it shows on skin and overalls */}
             <path d={cable} strokeWidth={4.5} />
             <path d={cable} strokeWidth={2} stroke="#fbfaf5" />
-            <circle cx={cx - 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
-            <circle cx={cx + 27} cy={524} r={5} fill="#fbfaf5" strokeWidth={2} />
         </g>
     );
 }

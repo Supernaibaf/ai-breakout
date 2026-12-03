@@ -9,4 +9,17 @@
             transform: scale(0.4);
         }
     }
+
+    /* Nodding along to music or a podcast */
+    --animate-nod: nod 1.4s ease-in-out infinite;
+
+    @keyframes nod {
+        0%,
+        100% {
+            transform: rotate(-4deg);
+        }
+        50% {
+            transform: rotate(5deg) translateY(2px);
+        }
+    }
 }

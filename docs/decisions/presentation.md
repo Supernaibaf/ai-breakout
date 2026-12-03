@@ -179,7 +179,12 @@ what a tool call did.
   indicator and call buttons; its front is glass in a black steel frame. Inside, the `Cabin` is
   painted first so the portal hides it and the glass shows it: floor plate, lit ceiling plate,
   corner posts, a handrail and the cables. The `Janitor` stands in front of its doors, 0.9 m
-  away from them, wearing white wired `Earphones` whose cable runs into his bib pocket.
+  away from them, wearing white wired earphones whose cable (`EarphoneCable`) runs into his bib
+  pocket. He is lost in his podcast: eyes closed, grinning, his head (with the earbuds) nodding via
+  the `animate-nod` keyframes in `src/index.css` (skipped with reduced motion), purple sound waves
+  pulsing at his ears. He is clickable: each click shows the next snippet of "**Break-In Bites**",
+  a true-crime podcast about burglars who look a lot like the player (`PODCAST_SNIPPETS`), in a
+  bubble above his cap.
 - In front of the tower, a `WallPlantShelf` on the right wall: a black metal shelf drawn in 3D
   (back posts, boards, front posts) with `Planter` boxes (soil on top) and leafy plants on stems.
 - Behind the tower, a `Stairwell`: an opening in the floor with stairs that start at floor level
