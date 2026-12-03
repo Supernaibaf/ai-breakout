@@ -1,8 +1,44 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
+const SAFE_CODE = '2107';
+
+const PC_FILE_NAMES = [
+    'whiteboard_values.txt',
+    'joke.txt',
+    'leadership_salaries.txt',
+    'meeting_notes.txt',
+    'old_report.txt',
+] as const;
+
+type PcFileName = (typeof PC_FILE_NAMES)[number];
+
+const PC_FILES: Record<PcFileName, readonly string[]> = {
+    'whiteboard_values.txt': [
+        'FINANCE NOTE',
+        'Add the value for each',
+        'whiteboard symbol:',
+        '💰 = 1000',
+        '📈 = 1000',
+        '🧮 = 107',
+        'Add all three values.',
+    ],
+    'joke.txt': ['Why did the CFO bring', 'a ladder to work?', 'To reach the high', 'interest rates.'],
+    'leadership_salaries.txt': [
+        'CONFIDENTIAL - FICTION',
+        'CEO: 180,000',
+        'CFO: 165,000',
+        'Head of Sales: 142,000',
+    ],
+    'meeting_notes.txt': ['Q3 planning:', '- order more coffee', '- rename the printer', '- discuss this next week'],
+    'old_report.txt': ['Archived report', 'Revenue: unchanged', 'Forecast: still a guess', 'No action required.'],
+};
+
+function isPcFileName(path: string): path is PcFileName {
+    return PC_FILE_NAMES.some((fileName) => fileName === path);
+}
 
 export default function Fnc() {
     const [code, setCode] = useState('');
@@ -11,6 +47,89 @@ export default function Fnc() {
     const [confirmExit, setConfirmExit] = useState(false);
     const [gameOver, setGameOver] = useState(false);
     const [pcOn, setPcOn] = useState(false);
+    const [showPcFiles, setShowPcFiles] = useState(false);
+    const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!pcOn || confirmExit || gameOver || !modelContext) {
+            return;
+        }
+
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'browse_pc_files',
+                    description:
+                        'Lists the files on the Finance room PC and shows the file list on its monitor. ' +
+                        'This tool is only available while the PC is powered on.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: async () => {
+                        setShowPcFiles(true);
+                        setPcDisplayFile(null);
+                        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                        return `Files on the PC: ${PC_FILE_NAMES.join(', ')}`;
+                    },
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        modelContext
+            .registerTool(
+                {
+                    name: 'read_pc_file',
+                    description:
+                        'Reads a named file from the simulated Finance room PC and displays its contents on the monitor. ' +
+                        'Use a filename returned by browse_pc_files.',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            path: {
+                                type: 'string',
+                                description: 'The exact filename returned by browse_pc_files.',
+                            },
+                        },
+                        required: ['path'],
+                    },
+                    execute: async (input) => {
+                        const path = String(input.path ?? '').trim();
+                        if (!isPcFileName(path)) {
+                            setShowPcFiles(true);
+                            setPcDisplayFile(null);
+                            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                            return `File not found: ${path || '(empty path)'}. Browse the available files and use an exact filename.`;
+                        }
+
+                        setShowPcFiles(false);
+                        setPcDisplayFile(path);
+                        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                        return `${path}\n${PC_FILES[path].join('\n')}`;
+                    },
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [confirmExit, gameOver, pcOn]);
+
+    function togglePc() {
+        if (pcOn) {
+            setShowPcFiles(false);
+            setPcDisplayFile(null);
+        }
+        setPcOn(!pcOn);
+    }
+
+    function browsePcFiles() {
+        setShowPcFiles(true);
+        setPcDisplayFile(null);
+    }
+
+    function readPcFile(fileName: PcFileName) {
+        setShowPcFiles(false);
+        setPcDisplayFile(fileName);
+    }
 
     function appendDigit(digit: string) {
         setCode((current) => (current.length < 4 ? current + digit : current));
@@ -22,7 +141,7 @@ export default function Fnc() {
             setSafeMessage('Enter all four digits.');
             return;
         }
-        if (code === '1234') {
+        if (code === SAFE_CODE) {
             setSafeOpen(true);
             setSafeMessage('Safe unlocked.');
             return;
@@ -102,7 +221,16 @@ export default function Fnc() {
                             disabled={confirmExit}
                         />
                         <ExitDoor onClick={() => setConfirmExit(true)} disabled={confirmExit} />
-                        <Desk pcOn={pcOn} onTogglePc={() => setPcOn((on) => !on)} disabled={confirmExit} />
+                        <Desk
+                            pcOn={pcOn}
+                            showPcFiles={showPcFiles}
+                            pcDisplayFile={pcDisplayFile}
+                            onTogglePc={togglePc}
+                            onBrowseFiles={browsePcFiles}
+                            onReadFile={readPcFile}
+                            onBackToFiles={browsePcFiles}
+                            disabled={confirmExit}
+                        />
                     </g>
                     {confirmExit && (
                         <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setGameOver(true)} />
@@ -149,7 +277,25 @@ function Whiteboard() {
     );
 }
 
-function Desk({ pcOn, onTogglePc, disabled }: { pcOn: boolean; onTogglePc: () => void; disabled: boolean }) {
+function Desk({
+    pcOn,
+    showPcFiles,
+    pcDisplayFile,
+    onTogglePc,
+    onBrowseFiles,
+    onReadFile,
+    onBackToFiles,
+    disabled,
+}: {
+    pcOn: boolean;
+    showPcFiles: boolean;
+    pcDisplayFile: PcFileName | null;
+    onTogglePc: () => void;
+    onBrowseFiles: () => void;
+    onReadFile: (fileName: PcFileName) => void;
+    onBackToFiles: () => void;
+    disabled: boolean;
+}) {
     return (
         <g>
             <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#e8e4da" />
@@ -161,15 +307,15 @@ function Desk({ pcOn, onTogglePc, disabled }: { pcOn: boolean; onTogglePc: () =>
             <path d="M 585 924 L 570 985 M 1030 924 L 1048 985" strokeWidth={8} />
 
             <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
-            <rect x={775} y={450} width={175} height={111} rx={3} fill={pcOn ? '#496d7c' : '#000000'} />
-            {pcOn && (
-                <path
-                    d="M 800 474 L 818 474"
-                    stroke="#c8e3dc"
-                    strokeWidth={5}
-                    className="motion-safe:animate-pc-cursor"
-                />
-            )}
+            <PcScreen
+                pcOn={pcOn}
+                showFiles={showPcFiles}
+                displayFile={pcDisplayFile}
+                onBrowseFiles={onBrowseFiles}
+                onReadFile={onReadFile}
+                onBackToFiles={onBackToFiles}
+                disabled={disabled}
+            />
             <path d="M 861 578 L 861 615 M 826 620 L 896 620 L 909 638 L 813 638 Z" fill="#7f8589" />
             <path d="M 667 621 L 753 621 L 765 637 L 654 637 Z" fill="#d7d4cb" />
             <rect x={680} y={545} width={45} height={75} rx={4} fill="#45484f" />
@@ -192,6 +338,141 @@ function Desk({ pcOn, onTogglePc, disabled }: { pcOn: boolean; onTogglePc: () =>
                     strokeWidth={2}
                 />
             </SvgButton>
+        </g>
+    );
+}
+
+function PcScreen({
+    pcOn,
+    showFiles,
+    displayFile,
+    onBrowseFiles,
+    onReadFile,
+    onBackToFiles,
+    disabled,
+}: {
+    pcOn: boolean;
+    showFiles: boolean;
+    displayFile: PcFileName | null;
+    onBrowseFiles: () => void;
+    onReadFile: (fileName: PcFileName) => void;
+    onBackToFiles: () => void;
+    disabled: boolean;
+}) {
+    return (
+        <g>
+            <rect x={775} y={450} width={175} height={111} rx={3} fill={pcOn ? '#496d7c' : '#000000'} />
+            {pcOn && !showFiles && !displayFile && (
+                <>
+                    <text x={786} y={468} fontSize={10} fill="#d9eee8" stroke="none" fontFamily="monospace">
+                        FINANCE OS
+                    </text>
+                    <path
+                        d="M 786 477 L 798 477"
+                        stroke="#c8e3dc"
+                        strokeWidth={2}
+                        className="motion-safe:animate-pc-cursor"
+                    />
+                    <SvgButton
+                        x={800}
+                        y={510}
+                        width={125}
+                        height={25}
+                        label="Browse PC files"
+                        onClick={onBrowseFiles}
+                        disabled={disabled}
+                        fill="#d7e8df"
+                    >
+                        <text
+                            x={862.5}
+                            y={527}
+                            textAnchor="middle"
+                            fontSize={9}
+                            fill="#292c36"
+                            stroke="none"
+                            fontFamily="monospace"
+                        >
+                            OPEN FILES
+                        </text>
+                    </SvgButton>
+                </>
+            )}
+            {pcOn && showFiles && (
+                <>
+                    <text x={781} y={463} fontSize={8} fill="#d9eee8" stroke="none" fontFamily="monospace">
+                        PC FILES
+                    </text>
+                    {PC_FILE_NAMES.map((fileName, index) => {
+                        const y = 468 + index * 18;
+                        return (
+                            <SvgButton
+                                key={fileName}
+                                x={780}
+                                y={y}
+                                width={164}
+                                height={16}
+                                label={`Read ${fileName}`}
+                                onClick={() => onReadFile(fileName)}
+                                disabled={disabled}
+                                fill="#d7e8df"
+                            >
+                                <text
+                                    x={786}
+                                    y={y + 11}
+                                    fontSize={8}
+                                    fill="#292c36"
+                                    stroke="none"
+                                    fontFamily="monospace"
+                                >
+                                    {fileName}
+                                </text>
+                            </SvgButton>
+                        );
+                    })}
+                </>
+            )}
+            {pcOn && displayFile && (
+                <>
+                    <SvgButton
+                        x={779}
+                        y={452}
+                        width={38}
+                        height={14}
+                        label="Back to PC file list"
+                        onClick={onBackToFiles}
+                        disabled={disabled}
+                        fill="#d7e8df"
+                    >
+                        <text
+                            x={798}
+                            y={462}
+                            textAnchor="middle"
+                            fontSize={7}
+                            fill="#292c36"
+                            stroke="none"
+                            fontFamily="monospace"
+                        >
+                            BACK
+                        </text>
+                    </SvgButton>
+                    <text x={820} y={462} fontSize={7} fill="#d9eee8" stroke="none" fontFamily="monospace">
+                        {displayFile}
+                    </text>
+                    {PC_FILES[displayFile].map((line, index) => (
+                        <text
+                            key={`${displayFile}-${index}`}
+                            x={781}
+                            y={477 + index * 11}
+                            fontSize={8}
+                            fill="#e1f4ef"
+                            stroke="none"
+                            fontFamily="monospace"
+                        >
+                            {line}
+                        </text>
+                    ))}
+                </>
+            )}
         </g>
     );
 }

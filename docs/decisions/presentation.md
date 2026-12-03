@@ -294,11 +294,16 @@ what a tool call did.
 - Standalone `/#fnc` preview, drawn in the reception's full-screen 1600×1000 SVG style.
 - Arrange a whiteboard with three visual symbols on the left, a desk with PC/monitor and
   drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
-  above the door. The symbols are visual clues only; no solving rule is defined yet.
-- Keep interactions local to the room. The visible keypad accepts four digits; `1234` is a
-  temporary code that opens the safe, and other entries leave it locked with feedback.
+  above the door. The whiteboard shows 💰, 📈, and 🧮.
+- Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
+  the safe, and other entries leave it locked with feedback.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
   ends the run in a game-over state.
-- Do not connect this preview to room progression or register WebMCP tools in this milestone.
 - The PC starts off with a black screen. Its power button toggles it on and off and lights
   up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
+- When powered on, the PC offers a manual file browser. `whiteboard_values.txt` maps 💰 to
+  1000, 📈 to 1000, and 🧮 to 107; adding the values gives the safe code. Other files are
+  fictional distractions, including a joke and fictional leadership salaries. The monitor
+  displays file contents, and powering off resets its view. The simulated files never access
+  the user's filesystem.
+- This room remains a standalone preview and is not connected to room progression.

@@ -138,6 +138,20 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
 - Registered in `MailboxArea`; re-registers when the print status, the coffee machine or the
   janitor's pose changes.
 
+### `browse_pc_files` and `read_pc_file` (Finance PC)
+
+- Both tools are registered by `Fnc` only while the PC is powered on and the room is
+  interactive. They are removed through the effect's abort signal when it powers off, a
+  modal opens, the game ends, or the room unmounts.
+- `browse_pc_files` takes no input, displays the simulated file list on the monitor, and
+  returns the available filenames.
+- `read_pc_file` takes a required `path` containing an exact filename from that list. It
+  displays and returns the file contents; an unknown path displays the file list and returns
+  an explicit not-found result.
+- Files are static in-game content only. Neither tool reads from the browser's or user's
+  filesystem. The monitor has matching manual controls for opening the list and each file.
+- Tool calls change the visible monitor, so they resolve after the next animation frame.
+
 ### `bounce_square`
 
 - **Title:** Bounce the square.

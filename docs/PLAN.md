@@ -426,13 +426,12 @@ bubble checked in a browser.
 
 Standalone preview at `/#fnc`, styled like the reception; not yet connected to room
 progression. The room has a whiteboard with three visual symbols on the left, a central desk
-with a PC and monitor plus drawers, and a safe and exit door on the right. No rule for
-solving the whiteboard clues is defined yet.
+with a PC and monitor plus drawers, and a safe and exit door on the right.
 
-- The safe has a visible keypad and opens with the temporary code `1234`.
+- The safe has a visible keypad and opens with the four-digit clue from the PC.
 - Clicking the exit door asks whether the player really wants to leave. Choosing Yes causes
   a loss; choosing No keeps the player in the room.
-- The door has an exit symbol above it. No WebMCP tool or badge requirement is included.
+- The door has an exit symbol above it. It has no WebMCP tool or badge requirement.
 - Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the `/#fnc`
@@ -448,6 +447,22 @@ turns it off. The button lights up while the PC is on and is keyboard accessible
 
 **Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the initial
 screen, power toggle, blinking cursor and keyboard interaction in the `/#fnc` preview.
+
+### 12. Finance PC files and safe clue (done)
+
+When powered on, the PC offers a simulated file browser with manual controls and the
+`browse_pc_files` and `read_pc_file` WebMCP tools. Tool calls show their results on the PC
+monitor; both tools are registered only while the PC is on and the room is interactive. The whiteboard clue file maps
+💰 to 1000, 📈 to 1000, and 🧮 to 107; their sum, `2107`, opens the safe. Other files are
+distractions, including a joke and clearly fictional leadership salaries. No real files
+are accessed.
+
+- Interaction and file content decisions: [Presentation](decisions/presentation.md#finance--controlling)
+  and [WebMCP](decisions/webmcp.md#browse_pc_files-finance-pc).
+
+**Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check manual
+browsing and reading, safe code `2107`, unknown filenames, and tool registration/cleanup in
+Chrome with WebMCP enabled.
 
 ## Architecture
 
