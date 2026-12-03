@@ -50,6 +50,7 @@ export default function App() {
     return (
         <main key="entry">
             <Entry neonCode="987" onEnter={() => walkInto('reception')} />
+            <Hint>You are a burglar breaking into Zühlke.</Hint>
         </main>
     );
 }
