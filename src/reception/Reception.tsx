@@ -28,7 +28,7 @@ const DOOR_OPEN_MS = 700;
 const SHAKE_MS = 900;
 const BADGE_FALL_MS = 700;
 /** Small pause so the agent's result arrives after the badge visibly changed. */
-const ELEVATE_MS = 600;
+const ELEVATE_MS = 1400;
 /** Maximum Sugus on the floor; older ones disappear. */
 const MAX_SUGUS = 40;
 
@@ -41,7 +41,7 @@ const BADGE_ON_FLOOR: Point = { x: 450, y: 800 };
 const BADGE_ON_PC: Point = { x: 1082, y: 642 };
 
 /** Drop zones for the badge. */
-const PC_ZONE: Zone = { x: 960, y: 530, width: 150, height: 170 };
+const PC_ZONE: Zone = { x: 920, y: 505, width: 190, height: 195 };
 const DOOR_ZONE: Zone = { x: 1170, y: 390, width: 240, height: 260 };
 
 /** Where the badge is. `floor` means loose anywhere in the room (also while dragged). */
@@ -78,6 +78,7 @@ export default function Reception() {
     const [doorOpen, setDoorOpen] = useState(false);
     const [badgeLocation, setBadgeLocation] = useState<BadgeLocation>('tree');
     const [badgeElevated, setBadgeElevated] = useState(false);
+    const [badgeElevating, setBadgeElevating] = useState(false);
     const [badgePosition, setBadgePosition] = useState<Point>(BADGE_IN_TREE);
     const [badgeFalling, setBadgeFalling] = useState(false);
 
@@ -220,8 +221,14 @@ export default function Reception() {
             if (badgeElevated) {
                 return 'The badge on the reception computer already has staff rights for all areas.';
             }
-            setBadgeElevated(true);
+            if (badgeElevating) {
+                return 'The reception computer is already elevating the badge. Wait a moment.';
+            }
+            // The screen shows a progress bar first; the badge turns gold once it is full
+            setBadgeElevating(true);
             await wait(ELEVATE_MS);
+            setBadgeElevating(false);
+            setBadgeElevated(true);
             return 'The badge on the reception computer now has staff rights for all areas.';
         }
 
@@ -240,7 +247,7 @@ export default function Reception() {
             )
             .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
         return () => controller.abort();
-    }, [badgeLocation, badgeElevated]);
+    }, [badgeLocation, badgeElevated, badgeElevating]);
 
     return (
         <svg
@@ -321,7 +328,11 @@ export default function Reception() {
                 <Clickable label="Box of Sugus" zone={{ x: 676, y: 650, width: 74, height: 76 }} onActivate={dropSugus}>
                     <SugusBox />
                 </Clickable>
-                <ReceptionPc badgeOnPc={badgeLocation === 'computer'} elevated={badgeElevated} />
+                <ReceptionPc
+                    badgeOnPc={badgeLocation === 'computer'}
+                    elevated={badgeElevated}
+                    elevating={badgeElevating}
+                />
                 <BadgeEncoder />
                 <FigTree />
                 <Sofa />
@@ -707,33 +718,104 @@ function Desk() {
 }
 
 /** Monitor and keyboard on the right of the counter. Badges dropped here can be elevated by the agent. */
-function ReceptionPc({ badgeOnPc, elevated }: { badgeOnPc: boolean; elevated: boolean }) {
+function ReceptionPc({
+    badgeOnPc,
+    elevated,
+    elevating,
+}: {
+    badgeOnPc: boolean;
+    elevated: boolean;
+    elevating: boolean;
+}) {
+    const granted = elevated && badgeOnPc;
     const lines = !badgeOnPc
         ? ['BADGE ADMIN', 'no badge']
-        : elevated
+        : granted
           ? ['STAFF', 'all areas']
           : ['VISITOR', 'lobby only'];
     return (
         <g>
-            <rect x={1000} y={548} width={96} height={62} rx={4} fill="#2b2d42" />
-            <rect x={1008} y={556} width={80} height={46} rx={2} fill="#3d5a73" strokeWidth={2} />
+            <rect x={926} y={510} width={134} height={100} rx={5} fill="#2b2d42" />
+            {granted ? (
+                <GrantedScreen />
+            ) : (
+                <rect x={934} y={518} width={118} height={78} rx={3} fill="#3d5a73" strokeWidth={2} />
+            )}
+            {elevating ? (
+                <ElevatingScreen />
+            ) : (
+                <text
+                    x={993}
+                    y={551}
+                    textAnchor="middle"
+                    fontFamily="ui-monospace, monospace"
+                    fontSize={16}
+                    fontWeight="bold"
+                    fill={granted ? '#ffffff' : '#a8fff4'}
+                    stroke="none"
+                >
+                    <tspan x={993}>{lines[0]}</tspan>
+                    <tspan x={993} dy={22}>
+                        {lines[1]}
+                    </tspan>
+                </text>
+            )}
+            <path d="M 993 610 L 993 632 M 975 634 L 1011 634" strokeWidth={5} />
+            <path d="M 952 652 L 1032 652 L 1044 666 L 964 666 Z" fill="#d9d9cf" strokeWidth={3} />
+        </g>
+    );
+}
+
+/** Screen while the badge is elevated: "ELEVATING…" and a progress bar that fills in ELEVATE_MS. */
+function ElevatingScreen() {
+    return (
+        <g stroke="none">
             <text
-                x={1048}
-                y={575}
+                x={993}
+                y={548}
                 textAnchor="middle"
                 fontFamily="ui-monospace, monospace"
-                fontSize={10}
-                fill={elevated && badgeOnPc ? '#4dff7a' : '#a8fff4'}
-                stroke="none"
+                fontSize={14}
+                fontWeight="bold"
+                fill="#a8fff4"
             >
-                <tspan x={1048}>{lines[0]}</tspan>
-                <tspan x={1048} dy={13}>
-                    {lines[1]}
-                </tspan>
+                ELEVATING…
             </text>
-            <path d="M 1048 610 L 1048 632 M 1030 634 L 1066 634" strokeWidth={5} />
-            <path d="M 972 652 L 1052 652 L 1064 666 L 984 666 Z" fill="#d9d9cf" strokeWidth={3} />
+            <rect x={946} y={562} width={94} height={12} rx={2} fill="none" stroke="#a8fff4" strokeWidth={2} />
+            <rect
+                x={948}
+                y={564}
+                width={90}
+                height={8}
+                fill="#4dff7a"
+                style={{ transformBox: 'fill-box', transformOrigin: 'left center' }}
+                ref={(bar) => {
+                    bar?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+                        duration: ELEVATE_MS,
+                        easing: 'ease-in-out',
+                        fill: 'forwards',
+                    });
+                }}
+            />
         </g>
+    );
+}
+
+/** Green screen once the badge has staff rights; flashes in when it appears. */
+function GrantedScreen() {
+    return (
+        <rect
+            x={934}
+            y={518}
+            width={118}
+            height={78}
+            rx={3}
+            fill="#1f9d4a"
+            strokeWidth={2}
+            ref={(screen) => {
+                screen?.animate([{ fill: '#b9ffcf' }, { fill: '#1f9d4a' }], { duration: 400, easing: 'ease-out' });
+            }}
+        />
     );
 }
 

@@ -70,12 +70,15 @@ re-check the spec when something stops working.
   the human).
 - **Badge not on the computer:** "There is no badge on the reception computer. Ask the user to
   put a badge on the computer first."
-- **First call with the badge on the computer:** the badge turns shiny gold and its label changes to "STAFF" and the
-  monitor shows "STAFF / all areas"; resolves 0.6 s later with "The badge on the reception
-  computer now has staff rights for all areas."
+- **First call with the badge on the computer:** the monitor shows "ELEVATING…" with a
+  progress bar for 1.4 s; then the screen flashes and turns green with "STAFF / all areas",
+  the badge turns shiny gold and its label changes to "STAFF". Resolves after that with
+  "The badge on the reception computer now has staff rights for all areas."
+- **Called again while elevating:** "The reception computer is already elevating the badge.
+  Wait a moment."
 - **Already elevated:** "The badge on the reception computer already has staff rights for all
   areas."
-- Re-registers when the badge location or elevation changes.
+- Re-registers when the badge location, elevation or elevating state changes.
 
 ### `bounce_square`
 
