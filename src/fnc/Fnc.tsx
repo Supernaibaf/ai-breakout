@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
+import type { Outcome } from '../end/EndRoom';
 import WorldClocks from './WorldClocks';
 
 const WALL_TOP = 230;
@@ -42,14 +43,12 @@ function isPcFileName(path: string): path is PcFileName {
     return PC_FILE_NAMES.some((fileName) => fileName === path);
 }
 
-export default function Fnc() {
+export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     const [code, setCode] = useState('');
     const [safeOpen, setSafeOpen] = useState(false);
     const [safeMessage, setSafeMessage] = useState('');
     const [confirmExit, setConfirmExit] = useState(false);
     const [ebitCollected, setEbitCollected] = useState(false);
-    const [outcome, setOutcome] = useState<'won' | 'lost' | null>(null);
-    const gameOver = outcome !== null;
     const [roomLightsOn, setRoomLightsOn] = useState(true);
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
@@ -68,7 +67,7 @@ export default function Fnc() {
 
     useEffect(() => {
         const modelContext = document.modelContext;
-        if (!pcOn || confirmExit || gameOver || !modelContext) {
+        if (!pcOn || confirmExit || !modelContext) {
             return;
         }
 
@@ -129,7 +128,7 @@ export default function Fnc() {
             )
             .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
         return () => controller.abort();
-    }, [confirmExit, gameOver, pcOn, readPcFile]);
+    }, [confirmExit, pcOn, readPcFile]);
 
     function togglePc() {
         if (pcOn) {
@@ -168,154 +167,102 @@ export default function Fnc() {
         >
             <SketchDefs />
 
-            {gameOver ? (
-                <g role="status" aria-live="polite">
-                    <rect x={-3000} y={-4000} width={7600} height={8000} fill="#232326" />
-                    <text
-                        x={800}
-                        y={455}
-                        textAnchor="middle"
-                        fontFamily="Patrick Hand, sans-serif"
-                        fontSize={88}
-                        fill="#fbfaf5"
-                    >
-                        {outcome === 'won' ? 'YOU WON' : 'YOU LOST'}
-                    </text>
-                    <text
-                        x={800}
-                        y={525}
-                        textAnchor="middle"
-                        fontFamily="Patrick Hand, sans-serif"
-                        fontSize={38}
-                        fill="#fbfaf5"
-                    >
-                        {outcome === 'won'
-                            ? 'You successfully stole the EBIT.'
-                            : 'You chose to leave the Finance and Controlling room.'}
-                    </text>
-                </g>
-            ) : (
-                <>
-                    <g filter="url(#wash)" opacity={0.9}>
-                        <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
-                        <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
-                        <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
-                        <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
-                    </g>
+            <g filter="url(#wash)" opacity={0.9}>
+                <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
+                <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
+                <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
+                <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
+            </g>
 
-                    <g
-                        filter="url(#hand-drawn)"
-                        fill="none"
-                        stroke={INK}
-                        strokeWidth={4}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden={confirmExit}
-                    >
-                        <RoomStructure />
-                        <Whiteboard />
-                        <Safe
-                            code={code}
-                            opened={safeOpen}
-                            ebitCollected={ebitCollected}
-                            onCollect={() => setEbitCollected(true)}
-                            message={safeMessage}
-                            onDigit={appendDigit}
-                            onClear={() => {
-                                setCode('');
-                                setSafeMessage('');
-                            }}
-                            onBackspace={() => {
-                                setCode((current) => current.slice(0, -1));
-                                setSafeMessage('');
-                            }}
-                            onSubmit={submitCode}
-                            disabled={confirmExit}
-                        />
-                        <ExitDoor
-                            onClick={() => (ebitCollected ? setOutcome('won') : setConfirmExit(true))}
-                            disabled={confirmExit}
-                        />
-                        <Desk
-                            pcOn={pcOn}
-                            showPcFiles={showPcFiles}
-                            pcDisplayFile={pcDisplayFile}
-                            onTogglePc={togglePc}
-                            disabled={confirmExit}
-                        />
-                        <SvgButton
-                            x={590}
-                            y={465}
-                            width={28}
-                            height={40}
-                            label={`Light switch (${roomLightsOn ? 'on' : 'off'})`}
-                            pressed={roomLightsOn}
-                            onClick={() => setRoomLightsOn((on) => !on)}
-                            disabled={confirmExit}
-                            fill="#fbfaf5"
-                        >
-                            <path d={roomLightsOn ? 'M 604 475 L 604 485' : 'M 604 485 L 604 495'} strokeWidth={5} />
-                        </SvgButton>
-                    </g>
-                    <rect
-                        x={-3000}
-                        y={-4000}
-                        width={7600}
-                        height={8000}
-                        fill="#0b1030"
-                        opacity={roomLightsOn ? 0 : 0.82}
-                        pointerEvents="none"
-                        className="transition-opacity duration-300"
-                    />
-                    <g
-                        filter="url(#hand-drawn)"
-                        fill="none"
-                        stroke={INK}
-                        strokeWidth={4}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden={confirmExit}
-                    >
-                        <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
-                    </g>
-                    {!roomLightsOn && pcOn && (
-                        <g aria-hidden="true" pointerEvents="none">
-                            <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
-                            <circle
-                                cx={702.5}
-                                cy={597.5}
-                                r={13}
-                                fill="#7ef5d0"
-                                stroke="none"
-                                filter="url(#soft-light)"
-                            />
-                            <rect
-                                x={693}
-                                y={588}
-                                width={19}
-                                height={19}
-                                rx={4}
-                                fill="#7ef5d0"
-                                stroke={INK}
-                                strokeWidth={2}
-                            />
-                            <path
-                                d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
-                                stroke="#23584c"
-                                strokeWidth={2}
-                            />
-                        </g>
-                    )}
-                    {!roomLightsOn && (
-                        <g pointerEvents="none" aria-hidden="true">
-                            <ExitSign glowing />
-                        </g>
-                    )}
-                    {confirmExit && (
-                        <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setOutcome('lost')} />
-                    )}
-                </>
+            <g
+                filter="url(#hand-drawn)"
+                fill="none"
+                stroke={INK}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden={confirmExit}
+            >
+                <RoomStructure />
+                <Whiteboard />
+                <Safe
+                    code={code}
+                    opened={safeOpen}
+                    ebitCollected={ebitCollected}
+                    onCollect={() => setEbitCollected(true)}
+                    message={safeMessage}
+                    onDigit={appendDigit}
+                    onClear={() => {
+                        setCode('');
+                        setSafeMessage('');
+                    }}
+                    onBackspace={() => {
+                        setCode((current) => current.slice(0, -1));
+                        setSafeMessage('');
+                    }}
+                    onSubmit={submitCode}
+                    disabled={confirmExit}
+                />
+                <ExitDoor
+                    onClick={() => (ebitCollected ? onEnd('won') : setConfirmExit(true))}
+                    disabled={confirmExit}
+                />
+                <Desk
+                    pcOn={pcOn}
+                    showPcFiles={showPcFiles}
+                    pcDisplayFile={pcDisplayFile}
+                    onTogglePc={togglePc}
+                    disabled={confirmExit}
+                />
+                <SvgButton
+                    x={590}
+                    y={465}
+                    width={28}
+                    height={40}
+                    label={`Light switch (${roomLightsOn ? 'on' : 'off'})`}
+                    pressed={roomLightsOn}
+                    onClick={() => setRoomLightsOn((on) => !on)}
+                    disabled={confirmExit}
+                    fill="#fbfaf5"
+                >
+                    <path d={roomLightsOn ? 'M 604 475 L 604 485' : 'M 604 485 L 604 495'} strokeWidth={5} />
+                </SvgButton>
+            </g>
+            <rect
+                x={-3000}
+                y={-4000}
+                width={7600}
+                height={8000}
+                fill="#0b1030"
+                opacity={roomLightsOn ? 0 : 0.82}
+                pointerEvents="none"
+                className="transition-opacity duration-300"
+            />
+            <g
+                filter="url(#hand-drawn)"
+                fill="none"
+                stroke={INK}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden={confirmExit}
+            >
+                <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
+            </g>
+            {!roomLightsOn && pcOn && (
+                <g aria-hidden="true" pointerEvents="none">
+                    <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
+                    <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />
+                    <rect x={693} y={588} width={19} height={19} rx={4} fill="#7ef5d0" stroke={INK} strokeWidth={2} />
+                    <path d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594" stroke="#23584c" strokeWidth={2} />
+                </g>
             )}
+            {!roomLightsOn && (
+                <g pointerEvents="none" aria-hidden="true">
+                    <ExitSign glowing />
+                </g>
+            )}
+            {confirmExit && <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => onEnd('lost')} />}
         </svg>
     );
 }

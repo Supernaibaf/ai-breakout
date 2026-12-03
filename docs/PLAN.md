@@ -45,6 +45,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
 | 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
 | 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
+| 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -511,11 +512,25 @@ formatting checks. The full `pnpm format:check` reports pre-existing formatting 
 keyboard operation, illuminated hands and exit sign, PC and exit interactions, and clock
 rewind across a light toggle in headless Chrome with a stand-in WebMCP implementation.
 
+### 30. App-managed end room
+
+Move the existing win/loss screen out of the Finance room into a separate room managed by
+`App`. Preserve the existing outcomes, appearance, and exit-confirmation behavior: leaving
+with the EBIT wins, while confirming an exit without it loses.
+
+- The end room is transient, without a direct outcome URL; reloading returns to the
+  Finance room. See [Presentation](decisions/presentation.md#end-room).
+
+**Verification:** Checked both outcomes, exit cancellation, reloads, the unchanged hash,
+and Finance tool cleanup with a WebMCP stand-in in headless Chrome. `pnpm lint` and
+`pnpm build` pass; `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md` and `scenario1.md`.
+
 ## Architecture
 
 | Area                | Responsibility                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`       | Current room and the walk between them (home → entry → reception → mailbox area); hashes open a room directly |
+| `src/App.tsx`       | Current room, transitions, and transient end outcome; hashes open a room directly |
 | `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
 | `src/square/`       | The square and its animations                                                                          |
 | `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
@@ -523,6 +538,7 @@ rewind across a light toggle in headless Chrome with a stand-in WebMCP implement
 | `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
 | `src/mailbox-area/` | Mailbox area drawing                                                                                   |
 | `src/fnc/`          | Finance & Controlling room and its local interactions                                                  |
+| `src/end/`          | Win/loss end room                                                                                      |
 | `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.

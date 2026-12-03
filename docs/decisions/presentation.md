@@ -299,12 +299,13 @@ what a tool call did.
 - Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a white sit-stand desk
   with PC/monitor and no drawers in the middle, and a keypad safe with an exit door on the
   right. Put an exit symbol above the door.
-- Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
-  the safe, revealing a money bag labelled `EBIT`; other entries leave it locked with feedback.
+- Keep puzzle interactions local to the room. The visible keypad accepts four digits and
+  opens the safe with the code derived from the PC clue, revealing a money bag labelled
+  `EBIT`; other entries leave it locked with feedback.
 - Clicking the EBIT bag in the open safe collects it and removes it from the safe.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
-  ends the run in a game-over (lost) state. Once the EBIT is collected, the door skips the
-  confirmation and shows a "YOU WON" screen instead.
+  sends the player to the lost end room. Once the EBIT is collected, the door skips the
+  confirmation and sends the player to the won end room instead.
 - The PC starts off with a black screen. Its power button toggles it on and off and lights
   up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
 - The PC power button is manual; file browsing, file selection and returning to the list
@@ -324,3 +325,8 @@ what a tool call did.
   `turn_back_time` action rewinds all hands by 24 hours over four seconds, then resumes
   the current time. Reduced motion replaces the spin with a static rewind indicator.
   The clocks are not part of the puzzle and have no manual action.
+
+## End room
+
+- The win/loss screen is a separate room managed by `App`, rather than the Finance room.
+  The outcome is transient: it has no direct URL and a reload returns to the Finance room.

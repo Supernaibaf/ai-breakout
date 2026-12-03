@@ -5,8 +5,9 @@ import Reception from './reception/Reception';
 import Entry from './entry/Entry';
 import Home from './home/Home';
 import Fnc from './fnc/Fnc.tsx';
+import EndRoom, { type Outcome } from './end/EndRoom';
 
-type Room = 'home' | 'entry' | 'reception' | 'mailbox-area' | 'fnc';
+type Room = 'home' | 'entry' | 'reception' | 'mailbox-area' | 'fnc' | Outcome;
 
 /** Room to start in: the home screen, unless /#entry, /#reception, /#mailbox-area or /#fnc opens a room directly. */
 function roomFromHash(): Room {
@@ -42,10 +43,17 @@ export default function App() {
         }
     }
 
+    if (room === 'won' || room === 'lost') {
+        return (
+            <main key="end">
+                <EndRoom outcome={room} />
+            </main>
+        );
+    }
     if (room === 'fnc') {
         return (
             <main key="fnc" ref={fadeIn}>
-                <Fnc />
+                <Fnc onEnd={setRoom} />
             </main>
         );
     }
