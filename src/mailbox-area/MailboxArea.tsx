@@ -65,6 +65,40 @@ function wait(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** The elevator: waiting upstairs, coming down after the burglar calls it, then open on the ground floor. */
+type Elevator = 'up' | 'coming' | 'open';
+/** How far above its ground-floor stop the cabin waits (out of sight above the ceiling), in metres. */
+const ELEVATOR_LIFT = 3.3;
+/** The cabin's ride down and the doors sliding open. */
+const ARRIVE_MS = 2200;
+const DOORS_MS = 900;
+
+/**
+ * Eases from 0 to 1 over `ms` once `active` turns true; 0 while inactive. Animated frame by frame so
+ * the perspective drawing stays exact (a CSS transform could not move things along the depth axis).
+ */
+function useProgress(active: boolean, ms: number) {
+    const [progress, setProgress] = useState(0);
+    useEffect(() => {
+        if (!active) {
+            return;
+        }
+        const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms;
+        const start = performance.now();
+        let frame = 0;
+        function step(now: number) {
+            const t = duration === 0 ? 1 : Math.min((now - start) / duration, 1);
+            setProgress(t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+            if (t < 1) {
+                frame = requestAnimationFrame(step);
+            }
+        }
+        frame = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(frame);
+    }, [active, ms]);
+    return active ? progress : 0;
+}
+
 /** Employees known to the printer (lowercase first names); only Sophie has a job in her queue. */
 const EMPLOYEES = ['annika', 'lukas', 'beat', 'sophie'];
 const PRINT_JOB_OWNER = 'sophie';
@@ -187,6 +221,24 @@ export default function MailboxArea() {
     const [leak, setLeak] = useState<Leak>('off');
     /** Hacks before the page is printed take turns: flickering lights, then a leaking sprinkler. */
     const [prankCount, setPrankCount] = useState(0);
+
+    const [elevator, setElevator] = useState<Elevator>('up');
+    const cabinLift = ELEVATOR_LIFT * (1 - useProgress(elevator !== 'up', ARRIVE_MS));
+    const doorsOpen = useProgress(elevator === 'open', DOORS_MS);
+
+    /** Only once the janitor is out of the way: the cabin comes down, opens its doors and announces its floor. */
+    const callElevator = async () => {
+        if (elevator === 'coming') {
+            return;
+        }
+        if (elevator === 'up') {
+            setElevator('coming');
+            await wait(ARRIVE_MS);
+            setElevator('open');
+            await wait(DOORS_MS);
+        }
+        setSpeech(nextSpeech('Going to the **2nd floor**', ELEVATOR_TIP, 'left'));
+    };
 
     const selectMail: SelectMail = (text, tip, placement) => setSpeech(nextSpeech(text, tip, placement));
 
@@ -342,7 +394,11 @@ export default function MailboxArea() {
                 <CoffeeCorner coffeeRunning={coffeeRunning} />
                 <OfficeCorner />
                 <Stairwell />
-                <ElevatorTower />
+                <ElevatorTower
+                    cabinLift={cabinLift}
+                    doorsOpen={doorsOpen}
+                    onActivate={janitorPose === 'knockedOut' ? () => void callElevator() : undefined}
+                />
                 <WallPlantShelf z={[3.2, 4.1]} />
                 {leak !== 'off' && <WaterPond drying={leak === 'drying'} />}
                 <Janitor
@@ -1687,19 +1743,61 @@ function BottomParcels({ says, onSelect }: { says: ShelfText; onSelect: SelectMa
 /** Glass elevator tower standing against the right wall, its doors facing the room (plane x = TOWER.x[0]). */
 const TOWER = { x: [3.0, ROOM.halfWidth] as [number, number], z: [4.2, 6.3] as [number, number] };
 
-function ElevatorTower() {
+/** The door opening on the tower's side facing the room (z range), where the two door leaves slide apart. */
+const DOORWAY = { z: [TOWER.z[0] + 0.65, TOWER.z[0] + 1.83] as [number, number], top: -0.56 };
+/** Closed door leaves; opening slides each one by up to `DOOR_SLIDE` into the portal. */
+const DOOR_LEAVES: [number, number][] = [
+    [DOORWAY.z[0], TOWER.z[0] + 1.22],
+    [TOWER.z[0] + 1.26, DOORWAY.z[1]],
+];
+const DOOR_SLIDE = 0.62;
+/** Where the elevator's bubble points: just above its red floor indicator. */
+const ELEVATOR_TIP = (() => {
+    const [x, y] = project([TOWER.x[0], -0.9, TOWER.z[0] + 1.24]);
+    return { x, y };
+})();
+
+/** Part of a door leaf still in the doorway once it slid by `offset` (the rest is hidden in the portal). */
+function inDoorway([z0, z1]: [number, number], offset: number): [number, number] | undefined {
+    const [d0, d1] = DOORWAY.z;
+    const range: [number, number] = [Math.max(z0 + offset, d0), Math.min(z1 + offset, d1)];
+    return range[1] - range[0] > 0.01 ? range : undefined;
+}
+
+function ElevatorTower({
+    cabinLift,
+    doorsOpen,
+    onActivate,
+}: {
+    /** How far above the ground floor the cabin is, in metres. */
+    cabinLift: number;
+    /** 0 closed, 1 fully open. */
+    doorsOpen: number;
+    /** Set once the elevator can be called (the janitor is out of the way). */
+    onActivate?: () => void;
+}) {
     const [face, wall] = TOWER.x;
     const [front, back] = TOWER.z;
     const { ceiling, floor } = ROOM;
-    const doors: [number, number][] = [
-        [front + 0.65, front + 1.22],
-        [front + 1.26, front + 1.83],
-    ];
-    return (
+    const frontGlass = points(
+        [face, ceiling, front],
+        [wall, ceiling, front],
+        [wall, floor, front],
+        [face, floor, front],
+    );
+    const tower = (
         <g>
             <UpperShaft />
-            {/* Cabin first: the portal hides it, the front glass shows it */}
-            <Cabin />
+            {/* Cabin first: the portal hides it, the front glass shows it; clipped to the tube below the ceiling */}
+            <defs>
+                <clipPath id="elevator-tube">
+                    <polygon points={frontGlass} />
+                    <polygon points={onPlaneX(face, [front, back], [ceiling, floor])} />
+                </clipPath>
+            </defs>
+            <g clipPath="url(#elevator-tube)">
+                <Cabin lift={cabinLift} />
+            </g>
             {/* Side facing the room: dark steel portal, glass transom, glass doors */}
             <polygon points={onPlaneX(face, [front, back], [ceiling, floor])} fill="#3b3c41" strokeWidth={3} />
             <polygon
@@ -1713,22 +1811,38 @@ function ElevatorTower() {
                 fill="#8d9097"
                 strokeWidth={3}
             />
-            {doors.map(([z0, z1]) => (
-                <g key={z0}>
-                    <polygon points={onPlaneX(face, [z0, z1], [-0.56, floor])} fill="#6f737a" strokeWidth={2} />
-                    <polygon
-                        points={onPlaneX(face, [z0 + 0.07, z1 - 0.07], [-0.46, 1.5])}
-                        fill="#c9e2ec"
-                        strokeWidth={1.5}
-                    />
-                    <path
-                        d={line([face, 0.2, z0 + 0.14], [face, -0.2, z0 + 0.24])}
-                        stroke="#ffffff"
-                        strokeWidth={2}
-                        opacity={0.8}
-                    />
-                </g>
-            ))}
+            {doorsOpen > 0 && <CabinInside />}
+            {DOOR_LEAVES.map((leaf, index) => {
+                const offset = (index === 0 ? -1 : 1) * DOOR_SLIDE * doorsOpen;
+                const visible = inDoorway(leaf, offset);
+                const glass = inDoorway([leaf[0] + 0.07, leaf[1] - 0.07], offset);
+                return (
+                    visible && (
+                        <g key={index}>
+                            <polygon
+                                points={onPlaneX(face, visible, [DOORWAY.top, floor])}
+                                fill="#6f737a"
+                                strokeWidth={2}
+                            />
+                            {glass && (
+                                <polygon
+                                    points={onPlaneX(face, glass, [-0.46, 1.5])}
+                                    fill="#c9e2ec"
+                                    strokeWidth={1.5}
+                                />
+                            )}
+                            {doorsOpen === 0 && (
+                                <path
+                                    d={line([face, 0.2, leaf[0] + 0.14], [face, -0.2, leaf[0] + 0.24])}
+                                    stroke="#ffffff"
+                                    strokeWidth={2}
+                                    opacity={0.8}
+                                />
+                            )}
+                        </g>
+                    )
+                );
+            })}
             {/* Red floor indicator and call buttons */}
             <polygon
                 points={onPlaneX(face, [front + 1.05, front + 1.43], [-0.77, -0.67])}
@@ -1752,16 +1866,7 @@ function ElevatorTower() {
                 return <ellipse key={y} cx={cx} cy={cy} rx={3} ry={5} fill="#f3f1ec" strokeWidth={1.5} />;
             })}
             {/* Front of the tube: glass in a black steel frame, with the cabin seen through it */}
-            <polygon
-                points={points(
-                    [face, ceiling, front],
-                    [wall, ceiling, front],
-                    [wall, floor, front],
-                    [face, floor, front],
-                )}
-                fill="#bfd6df"
-                opacity={0.55}
-            />
+            <polygon points={frontGlass} fill="#bfd6df" opacity={0.55} />
             <g strokeWidth={8} stroke="#26272b">
                 <path d={line([face, ceiling, front], [face, floor, front])} />
                 <path d={line([wall, ceiling, front], [wall, floor, front])} />
@@ -1773,6 +1878,26 @@ function ElevatorTower() {
                 <path d={line([face + 0.35, 0.8, front], [face + 0.7, 0.25, front])} />
             </g>
         </g>
+    );
+    if (!onActivate) {
+        return tower;
+    }
+    return (
+        <Clickable
+            label="Glass elevator: call it"
+            onActivate={onActivate}
+            outline={points(
+                [face, ceiling, back],
+                [face, ceiling, front],
+                [wall, ceiling, front],
+                [wall, floor, front],
+                [face, floor, front],
+                [face, floor, back],
+            )}
+            outlineWidth={4}
+        >
+            {tower}
+        </Clickable>
     );
 }
 
@@ -1847,30 +1972,36 @@ function UpperShaft() {
     );
 }
 
-/** The elevator cabin inside the glass tube, seen through the glass: lit ceiling, floor, posts, handrail and cables. */
-function Cabin() {
-    const [face, wall] = TOWER.x;
-    const [front, back] = TOWER.z;
-    const [xa, xb] = [face + 0.12, wall - 0.12];
-    const [za, zb] = [front + 0.25, back - 0.25];
-    const [top, bottom] = [-0.8, ROOM.floor - 0.05];
+/** The elevator cabin's inner box at the ground floor: lit ceiling and floor plates between its corner posts. */
+const CABIN = {
+    x: [TOWER.x[0] + 0.12, TOWER.x[1] - 0.12] as [number, number],
+    z: [TOWER.z[0] + 0.25, TOWER.z[1] - 0.25] as [number, number],
+    y: [-0.8, ROOM.floor - 0.05] as [number, number],
+};
+
+/**
+ * The elevator cabin inside the glass tube, seen through the glass: lit ceiling, floor, posts, handrail and cables.
+ * `lift` raises it above the ground floor (in metres).
+ */
+function Cabin({ lift }: { lift: number }) {
+    const [xa, xb] = CABIN.x;
+    const [za, zb] = CABIN.z;
+    const [top, bottom] = [CABIN.y[0] - lift, CABIN.y[1] - lift];
+    const handrail = 0.6 - lift;
     const light = horizontalCircle((xa + xb) / 2, top, (za + zb) / 2, 0.18);
     return (
         <g stroke="#4a4f55">
             {/* Cables up to the machinery */}
             <g strokeWidth={2} opacity={0.8}>
-                <path
-                    d={line(
-                        [(xa + xb) / 2 - 0.1, ROOM.ceiling, (za + zb) / 2],
-                        [(xa + xb) / 2 - 0.1, top, (za + zb) / 2],
-                    )}
-                />
-                <path
-                    d={line(
-                        [(xa + xb) / 2 + 0.1, ROOM.ceiling, (za + zb) / 2],
-                        [(xa + xb) / 2 + 0.1, top, (za + zb) / 2],
-                    )}
-                />
+                {[-0.1, 0.1].map((dx) => (
+                    <path
+                        key={dx}
+                        d={line(
+                            [(xa + xb) / 2 + dx, UPPER.ceiling, (za + zb) / 2],
+                            [(xa + xb) / 2 + dx, top, (za + zb) / 2],
+                        )}
+                    />
+                ))}
             </g>
             <polygon
                 points={points([xa, bottom, za], [xb, bottom, za], [xb, bottom, zb], [xa, bottom, zb])}
@@ -1894,8 +2025,47 @@ function Cabin() {
             </g>
             {/* Handrail along the back and the right side */}
             <g strokeWidth={3} stroke="#c2c6cc">
-                <path d={line([xa, 0.6, zb], [xb, 0.6, zb])} />
-                <path d={line([xb, 0.6, za], [xb, 0.6, zb])} />
+                <path d={line([xa, handrail, zb], [xb, handrail, zb])} />
+                <path d={line([xb, handrail, za], [xb, handrail, zb])} />
+            </g>
+        </g>
+    );
+}
+
+/**
+ * The lit cabin seen through the open doorway, clipped to it: its back and right walls, floor and handrail.
+ * The walls are drawn as panels so the open doors do not look through the glass cabin into the stairwell.
+ */
+function CabinInside() {
+    const face = TOWER.x[0];
+    const [, xb] = CABIN.x;
+    const [za, zb] = CABIN.z;
+    const [top, bottom] = CABIN.y;
+    const { floor } = ROOM;
+    return (
+        <g strokeWidth={1.5}>
+            <defs>
+                <clipPath id="elevator-doorway">
+                    <polygon points={onPlaneX(face, DOORWAY.z, [DOORWAY.top, floor])} />
+                </clipPath>
+            </defs>
+            <g clipPath="url(#elevator-doorway)">
+                <polygon
+                    points={points([xb, top, za], [xb, top, zb], [xb, bottom, zb], [xb, bottom, za])}
+                    fill="#f6edd2"
+                />
+                <polygon
+                    points={points([face, top, zb], [xb, top, zb], [xb, bottom, zb], [face, bottom, zb])}
+                    fill="#efe2bd"
+                />
+                <polygon
+                    points={points([face, bottom, za], [xb, bottom, za], [xb, bottom, zb], [face, bottom, zb])}
+                    fill="#8f969e"
+                />
+                <g strokeWidth={3} stroke="#c2c6cc">
+                    <path d={line([face, 0.6, zb], [xb, 0.6, zb])} />
+                    <path d={line([xb, 0.6, za], [xb, 0.6, zb])} />
+                </g>
             </g>
         </g>
     );

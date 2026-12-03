@@ -182,7 +182,13 @@ what a tool call did.
   facing the room has a dark steel portal, a glass transom, two glass doors, a red floor
   indicator and call buttons; its front is glass in a black steel frame. Inside, the `Cabin` is
   painted first so the portal hides it and the glass shows it: floor plate, lit ceiling plate,
-  corner posts, a handrail and the cables. The `Janitor` stands in front of its doors, 0.9 m
+  corner posts, a handrail and the cables. It is clipped to the tube below the ceiling and waits
+  3.3 m up, out of sight. Once the janitor is knocked out the tower is `Clickable`: the cabin comes
+  down (2.2 s), then the door leaves slide apart into the portal (0.9 s), revealing `CabinInside`
+  (lit back and side walls, floor and handrail, clipped to the doorway so the open doors do not look
+  through the glass cabin), and the elevator says "Going to the **2nd floor**". Both motions are
+  eased frame by frame (`useProgress`, `requestAnimationFrame`) so the perspective stays exact;
+  reduced motion jumps to the end. The `Janitor` stands in front of its doors, 0.9 m
   away from them, wearing white wired earphones whose cable (`EarphoneCable`) runs into his bib
   pocket. He is lost in his podcast: eyes closed, grinning, his head (with the earbuds) nodding via
   the `animate-nod` keyframes in `src/index.css` (skipped with reduced motion), purple sound waves

@@ -271,8 +271,8 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
   left side behind an aisle with a railing (standing on a strip of ceiling along the left wall),
   the railing around the opening, the IT desk drawers and round disc lamps.
 - Pendant lamps under the ceiling on the left.
-- Right: a plant shelf on the right wall, then the glass elevator tower (cabin visible through
-  the glass) passing up through a hole in the ceiling, with the janitor
+- Right: a plant shelf on the right wall, then the glass elevator tower (its cabin waiting
+  upstairs, out of sight) passing up through a hole in the ceiling, with the janitor
   (mop and bucket) in front of its doors; behind it a stairwell going
   down with a black bar fence. Far right corner: another plant shelf on the right wall and an
   open door to a dark room on the back wall. Far back: coffee machine with white shell chairs
@@ -352,6 +352,22 @@ The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
 `document.modelContext`: both paths, repeated calls, the janitor's poses, puddle, stars and the
 terminal screen checked in a browser. Real agent check in Chrome pending.
+
+### 20. Elevator to the 2nd floor
+
+Once the janitor is knocked out, the burglar can take the elevator. Requested and approved directly
+by the user.
+
+- The cabin waits upstairs, so the tube is empty at first. Before the hack the elevator is not
+  clickable.
+- After the hack (janitor knocked out) the elevator is clickable (mouse, Enter/Space). Clicking it
+  brings the cabin down through the ceiling (2.2 s), the doors slide open showing the lit cabin
+  (0.9 s), and the elevator says "Going to the **2nd floor**". Clicking it again repeats the bubble.
+- Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: not clickable before the hack, then the ride down, the open doors and the
+bubble checked in a browser.
 
 ## Architecture
 
