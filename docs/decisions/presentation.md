@@ -74,6 +74,12 @@ what a tool call did.
   room-specific gradients in its own `<defs>`. Only one room is on screen at a time, so the
   filter ids do not clash.
 - `src/drawing/Hint.tsx` is the bottom-right context hint (used by the entry).
+- `src/drawing/SpeechBubble.tsx` is a speech bubble beside any `tip` point, its tail pointing at
+  it. Words wrapped in `**…**` are drawn bold (font weight 700 plus a thin ink outline, because
+  Patrick Hand has a single weight). It takes a `placement` (above, right, below, left) and a `shift` along that side; if the
+  bubble does not fit inside the viewBox there, it uses the next side that does. Its types and
+  constants live in `src/drawing/speech.ts`, so the component file only exports components (fast
+  refresh). Used by the mailbox area; the entry still has its own bubble with a fixed position.
 
 ## Reception
 
@@ -166,7 +172,7 @@ what a tool call did.
   the white `MailboxShelf` stand with their fronts on one line (`FRONT_LINE`, 2.8 m). The shelf is
   190 cm wide (wider would cover the coffee corner at this zoom) and 190 cm high: 4 columns × 3
   rows of slots (grey name tags, some with orange strips) above an open bottom compartment with 2
-  cells for bigger packages. Contents: `Letter`s, the `Parcel`, `MarkedBox` ("XXX"), a big
+  cells for bigger packages. Contents: the `Parcel`, `MarkedNote` (a small note marked "XXX", top row, 1st column), a big
   `PinkBunny` (about 52 cm) in the left package cell and a big box (`BottomParcels`) in the right.
 - Right: the glass `ElevatorTower` stands against the right wall (4.2–6.3 m deep). Its side
   facing the room has a dark steel portal, a glass transom, two glass doors, a red floor
@@ -187,4 +193,11 @@ what a tool call did.
 - Paint order is back to front; left of the centre, objects nearer the middle are painted
   last because they hide their neighbours' side faces.
 - The floor plan printout from the sketch is not drawn yet; it belongs to the print-job puzzle.
-- Static: no interactions yet.
+- Items in the shelf (`ShelfItem`: Annika's parcel, Lukas's "XXX" note, Beat's
+  big parcel, and Sophie's pink bunny) are clickable like the entry's door: invisible hit area a
+  little larger than the item, `role="button"`, Enter/Space, pointer cursor, amber outline on
+  keyboard focus. A click shows a speech bubble on that item's fixed side (`SHELF_TEXTS`): Lukas
+  above; Annika and Beat to the right; the bunny below ("Bunny for Sophie", one line so
+  it fits below the bunny, which sits low in the picture). Owners are shown by first name only,
+  without accents, in bold. The tail points at the item's edge on that side. The room is an SVG
+  `role="group"` so the buttons are exposed to assistive technology.

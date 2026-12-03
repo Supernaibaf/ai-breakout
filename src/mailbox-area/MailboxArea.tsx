@@ -1,5 +1,6 @@
 /*
- * Mailbox area — static design only, no game logic and not linked to the other rooms yet.
+ * Mailbox area — not linked to the other rooms yet. Interaction: clicking a mail item in the shelf
+ * shows in a speech bubble whom it belongs to; the pink bunny answers too.
  * Based on the whiteboard sketch and photos of the real office: in the foreground the terminal,
  * a multifunction printer and the white mailbox shelf (letters, a parcel, a pink bunny); on the
  * right a glass elevator tower with the janitor in front of it and, behind it, a stairwell going
@@ -11,9 +12,26 @@
  * in a one-point-perspective room and projected onto the screen (see `project`).
  */
 
-import type { ReactNode } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { INK, SketchDefs } from '../drawing/sketch';
+import { SpeechBubble } from '../drawing/SpeechBubble';
+import { type Placement, type Speech, SPEECH_MS } from '../drawing/speech';
+
+/** What each clickable shelf item says and on which side of it the bubble opens. */
+type ShelfText = { text: string; placement: Placement };
+
+/** Whom each item in the shelf belongs to: colleagues from all over the Swiss company, first names only (bold). */
+const SHELF_TEXTS = {
+    parcel: { text: 'Parcel for **Annika**', placement: 'right' },
+    note: { text: 'Note for **Lukas**', placement: 'above' },
+    bigBox: { text: 'Big parcel for **Beat**', placement: 'right' },
+    // One line: the bunny sits low in the picture, a taller bubble would not fit below it.
+    bunny: { text: 'Bunny for **Sophie**', placement: 'below' },
+} satisfies Record<string, ShelfText>;
+
+/** Shows a speech bubble with `text` on the `placement` side of `tip` (viewBox coordinates). */
+type SelectMail = (text: string, tip: { x: number; y: number }, placement: Placement, shift: number) => void;
 
 /** Focal length in px: a point X metres to the side at depth Z appears F·X/Z px from the vanishing point. */
 const F = 660;
@@ -60,12 +78,26 @@ function line(a: Point3, b: Point3) {
 }
 
 export default function MailboxArea() {
+    const [speech, setSpeech] = useState<Speech>();
+
+    useEffect(() => {
+        if (!speech) {
+            return;
+        }
+        const timeout = setTimeout(() => setSpeech(undefined), SPEECH_MS);
+        return () => clearTimeout(timeout);
+    }, [speech]);
+
+    // A new id replays the bubble's pop-in, even when the same item is clicked again.
+    const selectMail: SelectMail = (text, tip, placement, shift) =>
+        setSpeech((previous) => ({ id: (previous?.id ?? 0) + 1, text, tip, placement, shift }));
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="img"
+            role="group"
             aria-label="An office mailbox area under an open wooden ceiling, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
         >
             <SketchDefs />
@@ -98,13 +130,23 @@ export default function MailboxArea() {
                 <Terminal />
                 <Printer />
                 <MailboxShelf>
-                    <Letter column={3} row={1} />
-                    <Letter column={0} row={2} />
-                    <Parcel />
-                    <MarkedBox />
-                    <PinkBunny />
-                    <BottomParcels />
+                    <Parcel says={SHELF_TEXTS.parcel} onSelect={selectMail} />
+                    <MarkedNote says={SHELF_TEXTS.note} onSelect={selectMail} />
+                    <PinkBunny says={SHELF_TEXTS.bunny} onSelect={selectMail} />
+                    <BottomParcels says={SHELF_TEXTS.bigBox} onSelect={selectMail} />
                 </MailboxShelf>
+            </g>
+            {/* Live region: screen readers announce the bubble */}
+            <g aria-live="polite">
+                {speech && (
+                    <SpeechBubble
+                        key={speech.id}
+                        text={speech.text}
+                        tip={speech.tip}
+                        placement={speech.placement}
+                        shift={speech.shift}
+                    />
+                )}
             </g>
         </svg>
     );
@@ -613,7 +655,7 @@ function visibleArc(): number[] {
 /** A round section of the pipe (or a clamp ring around it) between two depths. */
 function PipeSection({
     z: [z0, z1],
-    r = PIPE.r,
+    r: radius,
     light,
     dark,
 }: {
@@ -622,6 +664,8 @@ function PipeSection({
     light: string;
     dark: string;
 }) {
+    // A default inside the destructuring would make React Compiler skip this component.
+    const r = radius ?? PIPE.r;
     const arc = visibleArc();
     return (
         <g>
@@ -795,7 +839,9 @@ type BoxProps = {
 };
 
 /** A box in the room: its front, plus the side and top faces that are visible from the eye. */
-function Box({ x: [x0, x1], y: [top, bottom], z: [front, back], fill, sideFill, topFill = fill }: BoxProps) {
+function Box({ x: [x0, x1], y: [top, bottom], z: [front, back], fill, sideFill, topFill: topFillProp }: BoxProps) {
+    // Defaults inside the destructuring would make React Compiler skip this component.
+    const topFill = topFillProp ?? fill;
     // Lines get thinner with distance, like the drawing gets finer far away.
     const strokeWidth = Math.min(4, Math.max(1.5, 12 / front));
     const sideX = x1 < 0 ? x1 : x0 > 0 ? x0 : undefined;
@@ -941,15 +987,8 @@ function bottomCell(index: 0 | 1) {
     return { x: index * half + SHELF.frame, y: top, width: half - 2 * SHELF.frame, height: -SHELF.frame - top };
 }
 
-function MailboxShelf({
-    x: shelfX = SHELF.x,
-    z: shelfZ = SHELF.z,
-    children,
-}: {
-    x?: [number, number];
-    z?: number;
-    children?: ReactNode;
-}) {
+function MailboxShelf({ children }: { children?: ReactNode }) {
+    const { x: shelfX, z: shelfZ } = SHELF;
     const slots = Array.from({ length: SHELF.columns * SHELF.rows }, (_, i) => ({
         column: i % SHELF.columns,
         row: Math.floor(i / SHELF.columns),
@@ -999,57 +1038,128 @@ function MailboxShelf({
     );
 }
 
-/** A small stack of envelopes lying in a slot. */
-function Letter({ column, row }: { column: number; row: number }) {
-    const cell = slot(column, row);
-    const x = cell.x + 2;
-    const y = cell.y + cell.height - 6;
+/** Screen position (viewBox) of a point given in the shelf's front-face centimetre coordinates. */
+function shelfToScreen(u: number, v: number) {
+    const [x, y] = project([SHELF.x[0], ROOM.floor, SHELF.z]);
+    const scale = F / SHELF.z / 100;
+    return { x: x + scale * u, y: y + scale * v };
+}
+
+type ShelfItemProps = {
+    /** Accessible name; the owner is only revealed in the bubble. */
+    label: string;
+    says: ShelfText;
+    onSelect: SelectMail;
+    /** Item bounds in the shelf's centimetre coordinates: hit area, focus outline and bubble anchor. */
+    box: { x: number; y: number; width: number; height: number };
+    children: ReactNode;
+};
+
+/**
+ * A clickable item in the mail shelf: click or Enter/Space shows its text in a bubble on the item's
+ * side, the tail pointing at that edge; amber outline on keyboard focus.
+ */
+function ShelfItem({ label, says, onSelect, box, children }: ShelfItemProps) {
+    const select = () => {
+        const { placement } = says;
+        const { x, y, width, height } = box;
+        const edge: Record<Placement, [number, number]> = {
+            above: [x + width / 2, y],
+            below: [x + width / 2, y + height],
+            left: [x, y + height / 2],
+            right: [x + width, y + height / 2],
+        };
+        onSelect(says.text, shelfToScreen(...edge[placement]), placement, 0);
+    };
+    function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            select();
+        }
+    }
+    const bounds = { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 };
     return (
-        <g strokeWidth={0.8}>
-            <rect x={x} y={y} width={22} height={6} fill="#fbfaf5" />
-            <path d={`M ${x} ${y} L ${x + 11} ${y + 3.5} L ${x + 22} ${y}`} />
+        <g
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            onClick={select}
+            onKeyDown={handleKeyDown}
+            className="group cursor-pointer outline-none"
+        >
+            {/* Invisible hit area, a little larger than the item */}
+            <rect {...bounds} fill="none" stroke="none" pointerEvents="all" />
+            {children}
+            <rect
+                {...bounds}
+                rx={1}
+                fill="none"
+                stroke="#ffb627"
+                strokeWidth={1.5}
+                opacity={0}
+                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+            />
         </g>
     );
 }
 
 /** The "écologique" cardboard box from the photo, in a slot. */
-function Parcel() {
-    const cell = slot(2, 1);
+function Parcel({ says, onSelect }: { says: ShelfText; onSelect: SelectMail }) {
+    const cell = slot(3, 1);
     const x = cell.x + 1.5;
     const bottom = cell.y + cell.height;
     return (
-        <g strokeWidth={0.8}>
-            <rect x={x} y={bottom - 10} width={24} height={10} fill="#c9a26b" />
-            <path d={`M ${x + 2} ${bottom - 3.5} L ${x + 15} ${bottom - 3.5}`} stroke="#fbfaf5" strokeWidth={1.5} />
-        </g>
+        <ShelfItem label="Parcel" says={says} onSelect={onSelect} box={{ x, y: bottom - 10, width: 24, height: 10 }}>
+            <g strokeWidth={0.8}>
+                <rect x={x} y={bottom - 10} width={24} height={10} fill="#c9a26b" />
+                <path d={`M ${x + 2} ${bottom - 3.5} L ${x + 15} ${bottom - 3.5}`} stroke="#fbfaf5" strokeWidth={1.5} />
+            </g>
+        </ShelfItem>
     );
 }
 
-/** Small white box marked "XXX", as on the sketch. */
-function MarkedBox() {
-    const cell = slot(1, 0);
-    const x = cell.x + (cell.width - 11) / 2;
-    const y = cell.y + cell.height - 11;
+/** Small handwritten note marked "XXX", leaning slightly tilted in its slot, with a folded corner. */
+function MarkedNote({ says, onSelect }: { says: ShelfText; onSelect: SelectMail }) {
+    const cell = slot(0, 0);
+    const [width, height] = [13, 16];
+    const x = cell.x + (cell.width - width) / 2;
+    const y = cell.y + cell.height - height;
+    const fold = 3.5;
+    // Tilted around its bottom-centre, as if leaning against the back of the slot.
+    const tilt = `rotate(-7 ${x + width / 2} ${y + height})`;
     return (
-        <g>
-            <rect x={x} y={y} width={11} height={11} fill="#fbfaf5" strokeWidth={0.8} />
-            <text
-                x={x + 5.5}
-                y={y + 7.5}
-                textAnchor="middle"
-                fontFamily="'Patrick Hand', sans-serif"
-                fontSize={4.5}
-                fill={INK}
-                stroke="none"
-            >
-                XXX
-            </text>
-        </g>
+        <ShelfItem label="Note marked XXX" says={says} onSelect={onSelect} box={{ x, y, width, height }}>
+            <g transform={tilt}>
+                <path
+                    d={`M ${x} ${y} H ${x + width - fold} L ${x + width} ${y + fold} V ${y + height} H ${x} Z`}
+                    fill="#fffdf2"
+                    strokeWidth={0.8}
+                />
+                <path d={`M ${x + width - fold} ${y} V ${y + fold} H ${x + width}`} fill="#e9e4d6" strokeWidth={0.6} />
+                <text
+                    x={x + width / 2}
+                    y={y + 8}
+                    textAnchor="middle"
+                    fontFamily="'Patrick Hand', sans-serif"
+                    fontSize={4.5}
+                    fill={INK}
+                    stroke="none"
+                >
+                    XXX
+                </text>
+                {/* A few scribbled lines below the XXX */}
+                <path
+                    d={`M ${x + 2} ${y + 11} H ${x + width - 2} M ${x + 2} ${y + 13.5} H ${x + width - 4}`}
+                    stroke="#9a9a9a"
+                    strokeWidth={0.5}
+                />
+            </g>
+        </ShelfItem>
     );
 }
 
 /** Pink plush bunny sitting in the open bottom compartment. */
-function PinkBunny() {
+function PinkBunny({ says, onSelect }: { says: ShelfText; onSelect: SelectMail }) {
     const cell = bottomCell(0);
     const cx = cell.x + cell.width / 2;
     const bottom = cell.y + cell.height;
@@ -1057,36 +1167,48 @@ function PinkBunny() {
     // Drawn about 28 cm tall, scaled up to about 52 cm around its feet.
     const scale = 1.9;
     return (
-        <g strokeWidth={1} transform={`translate(${cx} ${bottom}) scale(${scale}) translate(${-cx} ${-bottom})`}>
-            {/* Ears */}
-            <ellipse cx={cx - 3.5} cy={bottom - 22} rx={2} ry={5.5} fill={pink} />
-            <ellipse cx={cx + 3.5} cy={bottom - 22} rx={2} ry={5.5} fill={pink} />
-            {/* Body and head */}
-            <ellipse cx={cx} cy={bottom - 6.5} rx={6.5} ry={6} fill={pink} />
-            <circle cx={cx} cy={bottom - 14.5} r={5} fill={pink} />
-            {/* Feet */}
-            <ellipse cx={cx - 4.5} cy={bottom - 1.5} rx={3.2} ry={1.8} fill={pink} />
-            <ellipse cx={cx + 4.5} cy={bottom - 1.5} rx={3.2} ry={1.8} fill={pink} />
-            {/* Face */}
-            <circle cx={cx - 1.8} cy={bottom - 15.5} r={0.8} fill={INK} stroke="none" />
-            <circle cx={cx + 1.8} cy={bottom - 15.5} r={0.8} fill={INK} stroke="none" />
-            <path d={`M ${cx - 1} ${bottom - 13} Q ${cx} ${bottom - 12} ${cx + 1} ${bottom - 13}`} strokeWidth={0.6} />
-        </g>
+        <ShelfItem
+            label="Pink plush bunny"
+            says={says}
+            onSelect={onSelect}
+            box={{ x: cx - 7.5 * scale, y: bottom - 28 * scale, width: 15 * scale, height: 28 * scale }}
+        >
+            <g strokeWidth={1} transform={`translate(${cx} ${bottom}) scale(${scale}) translate(${-cx} ${-bottom})`}>
+                {/* Ears */}
+                <ellipse cx={cx - 3.5} cy={bottom - 22} rx={2} ry={5.5} fill={pink} />
+                <ellipse cx={cx + 3.5} cy={bottom - 22} rx={2} ry={5.5} fill={pink} />
+                {/* Body and head */}
+                <ellipse cx={cx} cy={bottom - 6.5} rx={6.5} ry={6} fill={pink} />
+                <circle cx={cx} cy={bottom - 14.5} r={5} fill={pink} />
+                {/* Feet */}
+                <ellipse cx={cx - 4.5} cy={bottom - 1.5} rx={3.2} ry={1.8} fill={pink} />
+                <ellipse cx={cx + 4.5} cy={bottom - 1.5} rx={3.2} ry={1.8} fill={pink} />
+                {/* Face */}
+                <circle cx={cx - 1.8} cy={bottom - 15.5} r={0.8} fill={INK} stroke="none" />
+                <circle cx={cx + 1.8} cy={bottom - 15.5} r={0.8} fill={INK} stroke="none" />
+                <path
+                    d={`M ${cx - 1} ${bottom - 13} Q ${cx} ${bottom - 12} ${cx + 1} ${bottom - 13}`}
+                    strokeWidth={0.6}
+                />
+            </g>
+        </ShelfItem>
     );
 }
 
 /** A big cardboard box in the right package cell of the bottom compartment. */
-function BottomParcels() {
+function BottomParcels({ says, onSelect }: { says: ShelfText; onSelect: SelectMail }) {
     const right = bottomCell(1);
     const bottom = right.y + right.height;
     const [width, height] = [66, 52];
     const x = right.x + (right.width - width) / 2;
     return (
-        <g strokeWidth={1.2}>
-            <rect x={x} y={bottom - height} width={width} height={height} fill="#c9a26b" />
-            <path d={`M ${x} ${bottom - height + 12} L ${x + width} ${bottom - height + 12}`} stroke="#8a6a3e" />
-            <rect x={x + 26} y={bottom - height + 3} width={20} height={13} fill="#fbfaf5" strokeWidth={0.8} />
-        </g>
+        <ShelfItem label="Big parcel" says={says} onSelect={onSelect} box={{ x, y: bottom - height, width, height }}>
+            <g strokeWidth={1.2}>
+                <rect x={x} y={bottom - height} width={width} height={height} fill="#c9a26b" />
+                <path d={`M ${x} ${bottom - height + 12} L ${x + width} ${bottom - height + 12}`} stroke="#8a6a3e" />
+                <rect x={x + 26} y={bottom - height + 3} width={20} height={13} fill="#fbfaf5" strokeWidth={0.8} />
+            </g>
+        </ShelfItem>
     );
 }
 
@@ -1362,12 +1484,14 @@ function Stairwell() {
 function Fence({
     from: [xa, za],
     to: [xb, zb],
-    base = ROOM.floor,
+    base: baseProp,
 }: {
     from: [number, number];
     to: [number, number];
     base?: number;
 }) {
+    // A default inside the destructuring would make React Compiler skip this component.
+    const base = baseProp ?? ROOM.floor;
     const top = base - 1.05;
     const length = Math.hypot(xb - xa, zb - za);
     const bars = Array.from({ length: Math.floor(length / 0.12) + 1 }, (_, i) => (i * 0.12) / length);

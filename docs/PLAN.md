@@ -31,6 +31,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
 | 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
+| 16  | [Mailbox owners](#16-mailbox-owners)                                           | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -261,7 +262,7 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
   walls with the purple Zühlke logo on the left, oak floor.
 - Foreground, fronts in one line: terminal (monitor on a desk) against the left wall,
   multifunction printer with an open scanner lid, and the white mailbox shelf (4 × 3 slots with
-  name tags, letters, a parcel and a box marked "XXX", above 2 package cells with a big pink
+  name tags, a parcel and a note marked "XXX", above 2 package cells with a big pink
   bunny and a big box).
 - The left front part of the ceiling is open, revealing the first floor: glass rooms along its
   left side behind an aisle with a railing (standing on a strip of ceiling along the left wall),
@@ -278,6 +279,19 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; `/#mailbox-area`
 checked in a browser.
+
+### 16. Mailbox owners
+
+First mailbox-area interaction: each mail item in the shelf belongs to a colleague. Clicking it
+(or Enter/Space when focused) shows a speech bubble with whom it belongs to, on the item's own
+side. Requested and approved directly by the user. No WebMCP tools yet.
+
+- Owners, first names only: a parcel for Annika, the small "XXX" note for Lukas, the big parcel for Beat, and the pink bunny for Sophie. The bunny's name-revealing puzzle
+  from the scenario comes later.
+- Bubble: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; every item's bubble,
+keyboard (Enter), bubble position and 4 s timeout checked in a browser.
 
 ## Architecture
 
