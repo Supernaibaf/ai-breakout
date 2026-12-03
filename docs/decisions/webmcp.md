@@ -82,11 +82,22 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
 - **Missing or non-boolean `active`:** "Pass \"active\": true to start disco mode or false to stop it."
 - **Start:** the disco ball comes down and the lights start flashing; resolves after the 1.2 s
   descent with "Disco mode is on: a disco ball came down and coloured lights are flashing
-  through the reception."
+  through the reception. The party stops by itself after 2 seconds." Disco mode then turns
+  off on its own 2 s after the ball is down (ball goes up, lights fade); `active: false` stops
+  it earlier.
 - **Stop:** the ball goes back up and the lights fade; resolves after 1.2 s with "Disco mode
   is off: the disco ball went back up and the lights stopped flashing."
 - **Already in that state:** "Disco mode is already on." / "Disco mode is already off."
 - Re-registers when disco mode changes.
+
+### `start_face_scan` (Reception)
+
+- **Input:** none.
+- **Start:** the Aura face scanner's lights blink in turn and it flashes for 5 s, then stops;
+  resolves afterwards with "The Aura face scanner blinked and flashed for 5 seconds, then
+  stopped. The scan is finished."
+- **Called while scanning:** "The face scanner is already scanning."
+- Re-registers when the scanning state changes.
 
 ### `bounce_square`
 

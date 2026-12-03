@@ -29,6 +29,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 11  | [Reception interactions](#11-reception-interactions)                           | done             |
 | 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
 | 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
+| 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -224,12 +225,26 @@ Requested directly by the user from a photo of the real entrance (2026-12-03).
 
 Requested directly by the user (2026-12-03).
 
-- WebMCP `year-end-party` with `active: true | false` starts or stops disco mode.
+- WebMCP `year-end-party` with `active: true | false` starts or stops disco mode. It stops
+  by itself 2 seconds after the disco ball is down.
 - On: a mirror ball comes down from the ceiling under the chandelier and spins; coloured beams
   sweep the room, mirror-ball spots twinkle and the room is washed in cycling colours. Off: the
   ball goes back up and the lights fade out. Works with room lights on or off.
 - Not part of the badge puzzle; just for fun.
 - Tool contract: [WebMCP](decisions/webmcp.md#year-end-party-reception).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
+check in Chrome pending.
+
+### 14. Reception face scanner
+
+Requested directly by the user from a product photo (2026-12-03).
+
+- An Aura face scanner (black face with a copper rim, a ring of light and camera modules,
+  white stand) on a small wooden side table in the bottom-left corner, in front of the sofa.
+- WebMCP `start_face_scan` makes its lights blink in turn and flash for 5 seconds, then stop.
+- Not part of the badge puzzle yet.
+- Tool contract: [WebMCP](decisions/webmcp.md#start_face_scan-reception).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
 check in Chrome pending.

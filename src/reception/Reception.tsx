@@ -2,7 +2,7 @@
  * Reception — not linked to the entry yet. Interactions: wall switches (room and tree lights),
  * Sugus box, sample products, the big Christmas tree (click it a few times to shake the badge
  * loose), the office door and the visitor badge (drag and drop), plus the WebMCP tools
- * `elevate_badge_rights` and `year-end-party`.
+ * `elevate_badge_rights`, `year-end-party` and `start_face_scan`.
  * Based on photos of the reception: round desk with a corrugated-metal front and a box of Sugus,
  * a glowing ring chandelier, steel roof trusses with skylights, plants, two decorated Christmas
  * trees, a table with sample products and a dark wall with the office door and the logo.
@@ -36,6 +36,10 @@ const ELEVATE_MS = 1400;
 const MAX_SUGUS = 40;
 /** How long the disco ball takes to come down or go back up. */
 const DISCO_DROP_MS = 1200;
+/** How long the party lasts once the disco ball is down; then disco mode stops by itself. */
+const DISCO_PARTY_MS = 2000;
+/** How long a face scan blinks and flashes. */
+const FACE_SCAN_MS = 5000;
 /** Where the disco ball hangs once it is down: under the middle of the chandelier. */
 const DISCO_BALL = { x: 840, y: 405, r: 46 };
 
@@ -92,6 +96,7 @@ export default function Reception() {
     const [badgeElevated, setBadgeElevated] = useState(false);
     const [badgeElevating, setBadgeElevating] = useState(false);
     const [discoOn, setDiscoOn] = useState(false);
+    const [faceScanning, setFaceScanning] = useState(false);
     const [badgePosition, setBadgePosition] = useState<Point>(BADGE_IN_TREE);
     const [badgeFalling, setBadgeFalling] = useState(false);
     const shakeCount = useRef(0);
@@ -243,6 +248,15 @@ export default function Reception() {
         return () => controller.abort();
     }, [badgeLocation, badgeElevated, badgeElevating]);
 
+    // The party stops by itself a few seconds after the disco ball is down
+    useEffect(() => {
+        if (!discoOn) {
+            return;
+        }
+        const timer = setTimeout(() => setDiscoOn(false), DISCO_DROP_MS + DISCO_PARTY_MS);
+        return () => clearTimeout(timer);
+    }, [discoOn]);
+
     useEffect(() => {
         const modelContext = document.modelContext;
         if (!modelContext) {
@@ -259,7 +273,8 @@ export default function Reception() {
             setDiscoOn(input.active);
             await wait(DISCO_DROP_MS);
             return input.active
-                ? 'Disco mode is on: a disco ball came down and coloured lights are flashing through the reception.'
+                ? 'Disco mode is on: a disco ball came down and coloured lights are flashing through the reception. ' +
+                      'The party stops by itself after 2 seconds.'
                 : 'Disco mode is off: the disco ball went back up and the lights stopped flashing.';
         }
 
@@ -270,7 +285,7 @@ export default function Reception() {
                     name: 'year-end-party',
                     description:
                         'Starts or stops disco mode in the reception: a disco ball comes down from the ceiling and ' +
-                        'coloured lights flash through the room.',
+                        'coloured lights flash through the room. It stops by itself after 2 seconds.',
                     inputSchema: {
                         type: 'object',
                         properties: {
@@ -285,6 +300,39 @@ export default function Reception() {
             .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
         return () => controller.abort();
     }, [discoOn]);
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+
+        async function startFaceScan(): Promise<string> {
+            if (faceScanning) {
+                return 'The face scanner is already scanning.';
+            }
+            setFaceScanning(true);
+            await wait(FACE_SCAN_MS);
+            setFaceScanning(false);
+            return 'The Aura face scanner blinked and flashed for 5 seconds, then stopped. The scan is finished.';
+        }
+
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'start_face_scan',
+                    description:
+                        'Starts a face scan on the Aura face scanner on the side table in the reception: it blinks ' +
+                        'and flashes its lights for a few seconds, then stops.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: startFaceScan,
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [faceScanning]);
 
     return (
         <svg
@@ -305,6 +353,11 @@ export default function Reception() {
                     <stop offset="0.65" stopColor="#e0b83a" />
                     <stop offset="1" stopColor="#9c7416" />
                 </linearGradient>
+                <radialGradient id="reception-scanner-flash">
+                    <stop offset="0" stopColor="#ffffff" stopOpacity={0.9} />
+                    <stop offset="0.4" stopColor="#fff6d6" stopOpacity={0.35} />
+                    <stop offset="1" stopColor="#fff6d6" stopOpacity={0} />
+                </radialGradient>
                 <linearGradient id="reception-door-light" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor="#fff1b8" stopOpacity={0.8} />
                     <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
@@ -383,6 +436,7 @@ export default function Reception() {
                 />
                 <FigTree />
                 <Sofa />
+                <FaceScanner />
                 <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
             </g>
 
@@ -419,6 +473,7 @@ export default function Reception() {
             <TreeGlow tree={TREE_LEFT} on={treeLightsOn} ref={treeGlowRef} />
             <TreeGlow tree={TREE_RIGHT} on={treeLightsOn} />
             {/* Disco: drawn above the dark overlay so it shines in the dark */}
+            <FaceScannerLights scanning={faceScanning} />
             <DiscoLights on={discoOn} />
             <DiscoBall down={discoOn} />
             {/* Live region: screen readers announce what the door says */}
@@ -1311,6 +1366,131 @@ function VisitorBadge({
                         <path d="M -17 10 L -16 13 L -13 14 L -16 15 L -17 18 L -18 15 L -21 14 L -18 13 Z" />
                     </g>
                 )}
+            </g>
+        </g>
+    );
+}
+
+/** Aura face scanner panel: centre, size, and the tilt it is drawn with. */
+const SCANNER = { cx: 150, cy: 712, width: 164, height: 106, tilt: -6 };
+
+/** Light and camera modules in a ring around the scanner's face: x, y and whether it is a light. */
+const SCANNER_MODULES = Array.from({ length: 14 }, (_, i) => {
+    const angle = (i / 14) * 2 * Math.PI - Math.PI / 2;
+    return {
+        x: SCANNER.cx + 64 * Math.cos(angle),
+        y: SCANNER.cy + 38 * Math.sin(angle),
+        light: i % 3 !== 1,
+    };
+});
+
+/** Aura face scanner on a small wooden side table in the bottom-left corner. */
+function FaceScanner() {
+    const { cx, cy, width, height, tilt } = SCANNER;
+    return (
+        <g>
+            {/* Side table */}
+            <path d="M 50 846 L 54 1000 M 262 846 L 258 1000" strokeWidth={6} />
+            <rect x={30} y={830} width={250} height={16} rx={3} fill="#b98a5e" />
+            {/* White stand: curved neck with a cable loop, flat base */}
+            <rect x={100} y={818} width={110} height={12} rx={5} fill="#f3f1ec" strokeWidth={3} />
+            <path d="M 150 760 Q 162 790 150 820 L 166 820 Q 178 790 166 758 Z" fill="#f3f1ec" strokeWidth={3} />
+            <circle cx={146} cy={782} r={9} fill="none" stroke="#f3f1ec" strokeWidth={4} />
+            <g transform={`rotate(${tilt} ${cx} ${cy})`}>
+                {/* Copper rim and black face */}
+                <rect
+                    x={cx - width / 2}
+                    y={cy - height / 2}
+                    width={width}
+                    height={height}
+                    rx={24}
+                    fill="#2a2222"
+                    stroke="#b77b5e"
+                    strokeWidth={5}
+                />
+                <rect
+                    x={cx - width / 2 - 3}
+                    y={cy - height / 2 - 3}
+                    width={width + 6}
+                    height={height + 6}
+                    rx={26}
+                    fill="none"
+                    strokeWidth={2}
+                />
+                {SCANNER_MODULES.map(({ x, y, light }) => (
+                    <g key={`${x}-${y}`} stroke="none">
+                        <rect x={x - 7} y={y - 5} width={14} height={10} rx={3} fill="#4a4242" />
+                        <circle
+                            cx={x + (light ? 2 : 0)}
+                            cy={y}
+                            r={light ? 3 : 2}
+                            fill={light ? '#8a7f6a' : '#2f6fa0'}
+                        />
+                    </g>
+                ))}
+                {/* Central sensor bar and nose camera */}
+                <rect
+                    x={cx - 18}
+                    y={cy - 26}
+                    width={36}
+                    height={6}
+                    rx={3}
+                    fill="#3d5a73"
+                    stroke="#c9c9c9"
+                    strokeWidth={1}
+                />
+                <rect x={cx - 8} y={cy - 4} width={16} height={9} rx={2} fill="#4a4242" stroke="none" />
+                <text
+                    x={cx}
+                    y={cy + 30}
+                    textAnchor="middle"
+                    fontFamily="'Trebuchet MS', sans-serif"
+                    fontSize={9}
+                    letterSpacing={2}
+                    fill="#f3f1ec"
+                    stroke="none"
+                >
+                    AURA
+                </text>
+            </g>
+        </g>
+    );
+}
+
+/**
+ * Scanner lights, drawn above the dark overlay: dim warm dots while idle; during a scan every light blinks
+ * in turn and the scanner sends out bright flashes.
+ */
+function FaceScannerLights({ scanning }: { scanning: boolean }) {
+    const { cx, cy, tilt } = SCANNER;
+    return (
+        <g pointerEvents="none" aria-hidden="true" transform={`rotate(${tilt} ${cx} ${cy})`}>
+            {scanning && (
+                <circle
+                    cx={cx}
+                    cy={cy}
+                    r={190}
+                    fill="url(#reception-scanner-flash)"
+                    opacity={0}
+                    ref={loop([{ opacity: 0 }, { opacity: 0.9, offset: 0.1 }, { opacity: 0 }], 500)}
+                />
+            )}
+            <g filter="url(#neon-glow)" stroke="none">
+                {SCANNER_MODULES.filter(({ light }) => light).map(({ x, y }, i) => (
+                    <circle
+                        key={`${x}-${y}-${scanning}`}
+                        cx={x + 2}
+                        cy={y}
+                        r={scanning ? 4.5 : 3}
+                        fill={scanning ? '#fffbe6' : '#fff1c4'}
+                        opacity={scanning ? 1 : 0.55}
+                        ref={
+                            scanning
+                                ? loop([{ opacity: 0.15 }, { opacity: 1 }, { opacity: 0.15 }], 360, i * 45)
+                                : undefined
+                        }
+                    />
+                ))}
             </g>
         </g>
     );
