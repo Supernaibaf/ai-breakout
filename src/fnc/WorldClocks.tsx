@@ -57,7 +57,7 @@ function waitForRewind(signal: AbortSignal): Promise<void> {
     });
 }
 
-export default function WorldClocks({ enabled }: { enabled: boolean }) {
+export default function WorldClocks({ enabled, lightsOn }: { enabled: boolean; lightsOn: boolean }) {
     const [now, setNow] = useState(() => Date.now());
     const [rewinding, setRewinding] = useState(false);
     const clocksRef = useRef<SVGGElement>(null);
@@ -175,18 +175,28 @@ export default function WorldClocks({ enabled }: { enabled: boolean }) {
                                 key={angle}
                                 d="M 0 -29 L 0 -25"
                                 transform={`rotate(${angle})`}
-                                stroke="#fbfaf5"
+                                stroke={lightsOn ? '#fbfaf5' : '#55545a'}
                                 strokeWidth={2}
                             />
                         ))}
                         <g transform={`rotate(${hourAngle})`}>
                             <g data-clock-hand="hour">
-                                <path d="M 0 3 L 0 -17" stroke="#fbfaf5" strokeWidth={4} />
+                                <path
+                                    d="M 0 3 L 0 -17"
+                                    stroke="#fbfaf5"
+                                    strokeWidth={4}
+                                    style={lightsOn ? undefined : { filter: 'drop-shadow(0 0 3px #d5fff1)' }}
+                                />
                             </g>
                         </g>
                         <g transform={`rotate(${minuteAngle})`}>
                             <g data-clock-hand="minute">
-                                <path d="M 0 4 L 0 -25" stroke="#fbfaf5" strokeWidth={2.5} />
+                                <path
+                                    d="M 0 4 L 0 -25"
+                                    stroke="#fbfaf5"
+                                    strokeWidth={2.5}
+                                    style={lightsOn ? undefined : { filter: 'drop-shadow(0 0 3px #d5fff1)' }}
+                                />
                             </g>
                         </g>
                         <circle r={3} fill="#fbfaf5" stroke="none" />
@@ -195,7 +205,7 @@ export default function WorldClocks({ enabled }: { enabled: boolean }) {
                             textAnchor="middle"
                             fontFamily="Patrick Hand, sans-serif"
                             fontSize={20}
-                            fill={INK}
+                            fill={lightsOn ? INK : '#121320'}
                             stroke="none"
                         >
                             {name}
@@ -210,7 +220,7 @@ export default function WorldClocks({ enabled }: { enabled: boolean }) {
                     textAnchor="middle"
                     fontFamily="Patrick Hand, sans-serif"
                     fontSize={20}
-                    fill={INK}
+                    fill={lightsOn ? INK : '#aaa9b1'}
                     stroke="none"
                 >
                     Rewinding time...

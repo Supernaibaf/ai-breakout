@@ -292,6 +292,10 @@ what a tool call did.
 ## Finance & Controlling
 
 - Standalone `/#fnc` preview, drawn in the reception's full-screen 1600×1000 SVG style.
+- Room lighting: the room starts lit, preserving its existing appearance. A manual
+  switch beneath the clocks between the whiteboard and PC toggles room lighting as in the
+  reception; in the dark, the clock hands and exit sign remain illuminated. When the PC is
+  powered on, its screen and power-button light also remain illuminated above the dark overlay.
 - Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a desk with PC/monitor and
   drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
   above the door.

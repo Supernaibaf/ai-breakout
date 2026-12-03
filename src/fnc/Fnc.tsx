@@ -50,6 +50,7 @@ export default function Fnc() {
     const [ebitCollected, setEbitCollected] = useState(false);
     const [outcome, setOutcome] = useState<'won' | 'lost' | null>(null);
     const gameOver = outcome !== null;
+    const [roomLightsOn, setRoomLightsOn] = useState(true);
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
@@ -212,7 +213,6 @@ export default function Fnc() {
                         aria-hidden={confirmExit}
                     >
                         <RoomStructure />
-                        <WorldClocks enabled={!confirmExit} />
                         <Whiteboard />
                         <Safe
                             code={code}
@@ -243,7 +243,74 @@ export default function Fnc() {
                             onTogglePc={togglePc}
                             disabled={confirmExit}
                         />
+                        <SvgButton
+                            x={590}
+                            y={465}
+                            width={28}
+                            height={40}
+                            label={`Light switch (${roomLightsOn ? 'on' : 'off'})`}
+                            pressed={roomLightsOn}
+                            onClick={() => setRoomLightsOn((on) => !on)}
+                            disabled={confirmExit}
+                            fill="#fbfaf5"
+                        >
+                            <path d={roomLightsOn ? 'M 604 475 L 604 485' : 'M 604 485 L 604 495'} strokeWidth={5} />
+                        </SvgButton>
                     </g>
+                    <rect
+                        x={-3000}
+                        y={-4000}
+                        width={7600}
+                        height={8000}
+                        fill="#0b1030"
+                        opacity={roomLightsOn ? 0 : 0.82}
+                        pointerEvents="none"
+                        className="transition-opacity duration-300"
+                    />
+                    <g
+                        filter="url(#hand-drawn)"
+                        fill="none"
+                        stroke={INK}
+                        strokeWidth={4}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden={confirmExit}
+                    >
+                        <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
+                    </g>
+                    {!roomLightsOn && pcOn && (
+                        <g aria-hidden="true" pointerEvents="none">
+                            <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
+                            <circle
+                                cx={702.5}
+                                cy={597.5}
+                                r={13}
+                                fill="#7ef5d0"
+                                stroke="none"
+                                filter="url(#soft-light)"
+                            />
+                            <rect
+                                x={693}
+                                y={588}
+                                width={19}
+                                height={19}
+                                rx={4}
+                                fill="#7ef5d0"
+                                stroke={INK}
+                                strokeWidth={2}
+                            />
+                            <path
+                                d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
+                                stroke="#23584c"
+                                strokeWidth={2}
+                            />
+                        </g>
+                    )}
+                    {!roomLightsOn && (
+                        <g pointerEvents="none" aria-hidden="true">
+                            <ExitSign glowing />
+                        </g>
+                    )}
                     {confirmExit && (
                         <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setOutcome('lost')} />
                     )}
@@ -578,7 +645,16 @@ function ExitDoor({ onClick, disabled }: { onClick: () => void; disabled: boolea
                 <path d="M 1440 365 L 1440 650" stroke="#505157" strokeWidth={3} />
                 <circle cx={1370} cy={516} r={8} fill="#d4b366" />
             </SvgButton>
-            <rect x={1364} y={286} width={142} height={50} rx={5} fill="#3f7a58" />
+            <ExitSign />
+            <path d="M 1322 650 L 1548 650" strokeWidth={6} />
+        </g>
+    );
+}
+
+function ExitSign({ glowing = false }: { glowing?: boolean }) {
+    return (
+        <g style={glowing ? { filter: 'drop-shadow(0 0 10px #66e89b)' } : undefined}>
+            <rect x={1364} y={286} width={142} height={50} rx={5} fill="#3f7a58" stroke={INK} strokeWidth={4} />
             <circle cx={1390} cy={309} r={10} fill="#fffdf4" stroke="none" />
             <path
                 d="M 1390 320 L 1390 328 M 1390 322 L 1380 330 M 1390 322 L 1401 329"
@@ -586,7 +662,6 @@ function ExitDoor({ onClick, disabled }: { onClick: () => void; disabled: boolea
                 strokeWidth={4}
             />
             <path d="M 1413 311 L 1486 311 M 1475 301 L 1486 311 L 1475 321" stroke="#fffdf4" strokeWidth={5} />
-            <path d="M 1322 650 L 1548 650" strokeWidth={6} />
         </g>
     );
 }

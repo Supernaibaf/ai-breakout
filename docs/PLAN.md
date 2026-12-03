@@ -44,6 +44,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue) | done     |
 | 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
 | 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
+| 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -493,6 +494,22 @@ formatting checks. The full `pnpm format:check` reports pre-existing formatting 
 `docs/PLAN.md`, `scenario1.md`, and `src/entry/Entry.tsx`. Checked `/#fnc` clocks,
 daylight-saving transitions, rewind queue, reduced motion, native WebMCP registration and
 execution, cancellation and cleanup, and existing room interactions in Chrome.
+
+### 29. Finance room lights
+
+Add a manual light switch to the Finance room, with the same click and keyboard interaction
+as the reception switch. The room starts lit. Turning the lights off darkens the room while
+the clock hands and exit sign remain illuminated; when the PC is on, its screen and power
+button light remain illuminated too. Turning the lights on restores the room lighting.
+Preserve existing room interactions and clock behavior.
+
+- Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed code and decision files pass
+formatting checks. The full `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md`, `scenario1.md`, and `src/entry/Entry.tsx`. Checked both light states,
+keyboard operation, illuminated hands and exit sign, PC and exit interactions, and clock
+rewind across a light toggle in headless Chrome with a stand-in WebMCP implementation.
 
 ## Architecture
 
