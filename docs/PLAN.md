@@ -14,17 +14,18 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                                           | Status   |
-| --- | --------------------------------------------------- | -------- |
-| 1   | [Bouncing square](#1-bouncing-square)               | proposed |
-| 2   | [Entry design](#2-entry-design)                     | done     |
-| 3   | [Talking door](#3-talking-door)                     | done     |
-| 4   | [Door code tool](#4-door-code-tool)                 | done     |
-| 5   | [Cleaning bot](#5-cleaning-bot)                     | done     |
-| 6   | [Light switch](#6-light-switch)                     | done     |
-| 7   | [Light through the door](#7-light-through-the-door) | done     |
-| 8   | [Reception design](#8-reception-design)             | done     |
-| 9   | [Reception badge puzzle](#9-reception-badge-puzzle) | proposed |
+| #   | Milestone                                                                | Status   |
+| --- | ------------------------------------------------------------------------ | -------- |
+| 1   | [Bouncing square](#1-bouncing-square)                                    | proposed |
+| 2   | [Entry design](#2-entry-design)                                          | done     |
+| 3   | [Talking door](#3-talking-door)                                          | done     |
+| 4   | [Door code tool](#4-door-code-tool)                                      | done     |
+| 5   | [Cleaning bot](#5-cleaning-bot)                                          | done     |
+| 6   | [Light switch](#6-light-switch)                                          | done     |
+| 7   | [Light through the door](#7-light-through-the-door)                      | done     |
+| 8   | [Reception design](#8-reception-design)                                  | done     |
+| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                      | proposed |
+| 10  | [Reception decorations and lights](#10-reception-decorations-and-lights) | done     |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -128,9 +129,9 @@ Requested directly by the user.
 
 - Round reception desk (corrugated-metal front) under a glowing ring chandelier, steel roof
   trusses with skylights, pendant lamps, gallery with railing, plants, sofa corner.
-- On the desk: reception PC (monitor + keyboard), guest-badge tray, badge encoder pad,
-  Advent wreath. Black office door with a badge reader on the dark back wall.
-- Hint: "You made it into the reception. The office doors need a badge."
+- On the desk: reception PC (monitor + keyboard), badge encoder pad.
+  Black office door with a badge reader on the dark back wall.
+- No context hint (removed in milestone 10).
 - Layout: [Presentation](decisions/presentation.md#reception).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; `/` still shows the entry.
@@ -148,7 +149,7 @@ read its ID and find the PIN; only the agent can use the reception PC.
    WebMCP tool `read_reception_pc` returns "Badge admin. Enter admin PIN to change a badge's
    access level."
 4. **Find the PIN (human):** clicking the keyboard lifts it and reveals a sticky note with
-   the PIN. Alternative: digits on the Advent-wreath candles.
+   the PIN.
 5. **Elevate:** WebMCP tool `elevate_badge({ badgeId, pin, level })`; the agent gets the ID
    and PIN only from the human. Wrong ID or PIN shows an error on the monitor; success turns
    the badge into "Staff · all areas" and the encoder pad blinks green.
@@ -157,8 +158,25 @@ read its ID and find the PIN; only the agent can use the reception PC.
 
 Optional extras: a security camera the agent must loop first; laser beams.
 
-**Open questions:** room order (reception between the entry and the FNC room?), how the human
-inventory looks, and the PIN source (sticky note or candles).
+**Open questions:** where the guest badges go now that the badge tray is removed, room order (reception between the entry and the FNC room?), how the human
+inventory looks.
+
+### 10. Reception decorations and lights
+
+From more photos of the reception. Requested directly by the user.
+
+- Removed: the bottom-right hint, the Advent wreath with its candles and column, the
+  small potted plant (its place is taken by a Christmas tree), and the low white side counter
+  on the left of the desk together with the guest-badge tray on it.
+- Added: a clear box of Sugus on the counter, two decorated Christmas trees (purple and
+  white baubles, fairy lights, silver presents), a wooden table with sample products
+  (bottom right) and a small square Zühlke logo above the office door.
+- Two wall switches left of the badge reader: room lighting and Christmas-tree lighting.
+- Everything stays in `src/reception/Reception.tsx`; no shared code changed (hackathon,
+  avoid refactorings that conflict with other branches).
+- Layout: [Presentation](decisions/presentation.md#reception).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
 ## Architecture
 

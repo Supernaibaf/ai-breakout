@@ -1,10 +1,15 @@
 /*
- * Reception — static design only, no game logic and not linked to the entry yet.
- * Based on the reception photo: round desk with a corrugated-metal front, a glowing ring
- * chandelier, steel roof trusses with skylights, plants and a dark wall with the office door.
+ * Reception — not linked to the entry yet. The only interactions are two wall switches: room
+ * lighting and Christmas-tree lighting.
+ * Based on photos of the reception: round desk with a corrugated-metal front and a box of Sugus,
+ * a glowing ring chandelier, steel roof trusses with skylights, plants, two decorated Christmas
+ * trees, a table with sample products and a dark wall with the office door and the logo.
+ * Everything stays in this file on purpose (hackathon: no shared refactorings across branches).
  * Same hand-drawn style and 1600×1000 viewBox as the entry. One-point perspective with the
  * vanishing point at (800, 470): ceiling meets the back wall at y 230, floor at y 640.
  */
+
+import { type KeyboardEvent, useState } from 'react';
 
 import { INK, SketchDefs } from '../drawing/sketch';
 
@@ -15,13 +20,16 @@ const FLOOR_LINE = 640;
 const DESK = { cx: 840, rx: 330, topY: 660, topRy: 62, bottomY: 830, bottomRy: 78 };
 
 export default function Reception() {
+    const [roomLightsOn, setRoomLightsOn] = useState(true);
+    const [treeLightsOn, setTreeLightsOn] = useState(true);
+
     return (
         <svg
             viewBox="0 0 1600 1000"
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="img"
-            aria-label="An office reception at night: a round reception desk under a large ring chandelier, a black office door with a badge reader on the dark back wall, and plants."
+            role="group"
+            aria-label="An office reception at night: a round reception desk with a box of Sugus under a large ring chandelier, two Christmas trees, a table with sample products, and a black office door with a badge reader and light switches on the dark back wall."
         >
             <SketchDefs />
 
@@ -48,15 +56,47 @@ export default function Reception() {
                 <Gallery />
                 <OfficeDoor />
                 <BadgeReader />
-                <PendantLamp x={380} y={300} />
-                <PendantLamp x={1430} y={290} />
-                <PendantLamp x={1220} y={250} small />
-                <Chandelier />
+                <WallSwitch
+                    x={1066}
+                    y={500}
+                    on={roomLightsOn}
+                    label="Light switch"
+                    onToggle={() => setRoomLightsOn((on) => !on)}
+                />
+                <WallSwitch
+                    x={1112}
+                    y={500}
+                    on={treeLightsOn}
+                    label="Christmas tree lights switch"
+                    onToggle={() => setTreeLightsOn((on) => !on)}
+                />
+                <PendantLamp x={380} y={240} on={roomLightsOn} />
+                <PendantLamp x={1430} y={290} on={roomLightsOn} />
+                <PendantLamp x={1220} y={250} on={roomLightsOn} small />
+                <ChristmasTree tree={TREE_LEFT} />
+                <ChristmasTree tree={TREE_RIGHT} />
+                <Chandelier on={roomLightsOn} />
                 <Desk />
-                <SmallPlant />
                 <FigTree />
                 <Sofa />
+                <ProductTable />
             </g>
+
+            <ZuehlkeLogo />
+
+            {/* Room lights off: darken everything; switches stay clickable through it */}
+            <rect
+                x={-3000}
+                y={-4000}
+                width={7600}
+                height={7000}
+                fill="#0b1030"
+                opacity={roomLightsOn ? 0 : 0.82}
+                pointerEvents="none"
+                className="transition-opacity duration-300"
+            />
+            {/* Above the dark overlay, so the tree lights shine in the dark */}
+            <TreeLightsGlow on={treeLightsOn} />
         </svg>
     );
 }
@@ -138,14 +178,14 @@ function OfficeDoor() {
 function BadgeReader() {
     return (
         <g>
-            <rect x={1420} y={498} width={28} height={44} rx={4} fill="#3a3a40" />
-            <circle cx={1434} cy={510} r={5} fill="#ff3b3b" stroke="none" />
-            <rect x={1427} y={520} width={14} height={14} rx={2} fill="#6b6b73" strokeWidth={2} />
+            <rect x={1188} y={498} width={28} height={44} rx={4} fill="#3a3a40" />
+            <circle cx={1202} cy={510} r={5} fill="#ff3b3b" stroke="none" />
+            <rect x={1195} y={520} width={14} height={14} rx={2} fill="#6b6b73" strokeWidth={2} />
         </g>
     );
 }
 
-function PendantLamp({ x, y, small = false }: { x: number; y: number; small?: boolean }) {
+function PendantLamp({ x, y, on, small = false }: { x: number; y: number; on: boolean; small?: boolean }) {
     const r = small ? 26 : 42;
     return (
         <g>
@@ -154,7 +194,7 @@ function PendantLamp({ x, y, small = false }: { x: number; y: number; small?: bo
                 d={`M ${x - r} ${y} Q ${x - r} ${y - r} ${x} ${y - r} Q ${x + r} ${y - r} ${x + r} ${y} Z`}
                 fill="#3a3a40"
             />
-            <ellipse cx={x} cy={y + 4} rx={r * 0.5} ry={r * 0.15} fill="#fff1b8" stroke="none" />
+            <ellipse cx={x} cy={y + 4} rx={r * 0.5} ry={r * 0.15} fill={on ? '#fff1b8' : '#6b6b73'} stroke="none" />
         </g>
     );
 }
@@ -163,7 +203,7 @@ function PendantLamp({ x, y, small = false }: { x: number; y: number; small?: bo
 const FRINGE = [0, 22, 8, 30, 12, 26, 4, 34, 16, 28, 6, 24, 10, 32, 2];
 
 /** Large ring chandelier with a bead-curtain fringe, hanging above the desk. */
-function Chandelier() {
+function Chandelier({ on }: { on: boolean }) {
     const cx = 840;
     const rx = 310;
     const top = 130;
@@ -184,16 +224,18 @@ function Chandelier() {
                 <path d={`M ${cx + 220} -100 L ${cx + 220} ${top + 10}`} />
             </g>
             {/* Glow */}
-            <ellipse
-                cx={cx}
-                cy={top + height / 2 + 20}
-                rx={rx + 40}
-                ry={height}
-                fill="#fff6d6"
-                stroke="none"
-                filter="url(#soft-light)"
-                opacity={0.8}
-            />
+            {on && (
+                <ellipse
+                    cx={cx}
+                    cy={top + height / 2 + 20}
+                    rx={rx + 40}
+                    ry={height}
+                    fill="#fff6d6"
+                    stroke="none"
+                    filter="url(#soft-light)"
+                    opacity={0.8}
+                />
+            )}
             {/* Curtain body */}
             <path d={`M ${cx - rx} ${top} ${fringe} L ${cx + rx} ${top} Z`} fill="#fffdf4" />
             <g strokeWidth={1.5} stroke="#c8c3b4">
@@ -227,9 +269,6 @@ function Desk() {
         <g>
             {/* Raised inner counter behind the front */}
             <rect x={640} y={590} width={420} height={70} fill="#f3f1ec" />
-            {/* Low white wing on the left */}
-            <path d="M 420 660 L 520 640 L 520 810 L 420 800 Z" fill="#f3f1ec" />
-            <path d="M 420 660 L 420 640 L 520 622 L 520 640" fill="#fbfaf5" />
             {/* Counter top */}
             <ellipse cx={cx} cy={topY} rx={rx} ry={topRy} fill="#fbfaf5" />
             {/* Corrugated metal front */}
@@ -247,41 +286,9 @@ function Desk() {
                 stroke="#fbfaf5"
             />
             <path d={`M ${cx - rx} ${topY} A ${rx} ${topRy} 0 0 0 ${cx + rx} ${topY}`} />
-            <AdventWreath />
+            <SugusBox />
             <ReceptionPc />
-            <BadgeTray />
             <BadgeEncoder />
-        </g>
-    );
-}
-
-/** White column with an Advent wreath and four candles, from the photo. */
-function AdventWreath() {
-    const candles = [
-        { x: 784, h: 46 },
-        { x: 812, h: 62 },
-        { x: 846, h: 54 },
-        { x: 874, h: 40 },
-    ];
-    return (
-        <g>
-            <rect x={760} y={540} width={150} height={60} fill="#fbfaf5" />
-            {candles.map(({ x, h }) => (
-                <g key={x}>
-                    <rect x={x - 8} y={532 - h} width={16} height={h} fill="#fffdf4" strokeWidth={3} />
-                    <path
-                        d={`M ${x} ${526 - h} Q ${x + 6} ${516 - h} ${x} ${506 - h} Q ${x - 6} ${516 - h} ${x} ${526 - h}`}
-                        fill="#ffc83d"
-                        strokeWidth={2}
-                    />
-                </g>
-            ))}
-            <ellipse cx={830} cy={538} rx={78} ry={14} fill="#4f7d4a" />
-            <g fill="#f3f1ec" strokeWidth={2}>
-                <circle cx={772} cy={536} r={5} />
-                <circle cx={828} cy={545} r={5} />
-                <circle cx={884} cy={536} r={5} />
-            </g>
         </g>
     );
 }
@@ -294,19 +301,6 @@ function ReceptionPc() {
             <rect x={1008} y={556} width={80} height={46} rx={2} fill="#3d5a73" strokeWidth={2} />
             <path d="M 1048 610 L 1048 632 M 1030 634 L 1066 634" strokeWidth={5} />
             <path d="M 972 652 L 1052 652 L 1064 666 L 984 666 Z" fill="#d9d9cf" strokeWidth={3} />
-        </g>
-    );
-}
-
-/** Tray of guest badges with lanyards on the left wing. */
-function BadgeTray() {
-    return (
-        <g>
-            <path d="M 434 630 Q 450 600 470 628" stroke="#d64545" strokeWidth={3} />
-            <path d="M 470 626 Q 488 598 504 622" stroke="#3a7bd5" strokeWidth={3} />
-            <rect x={436} y={626} width={22} height={14} rx={2} fill="#ffffff" strokeWidth={2} />
-            <rect x={472} y={620} width={22} height={14} rx={2} fill="#ffffff" strokeWidth={2} />
-            <path d="M 428 642 L 512 626 L 512 634 L 428 650 Z" fill="#8a8f96" strokeWidth={3} />
         </g>
     );
 }
@@ -370,44 +364,282 @@ function FigTree() {
     );
 }
 
-/** Potted plant on the right, in front of the dark wall. */
-function SmallPlant() {
-    const leaves = [
-        [1490, 600, -20],
-        [1530, 620, 30],
-        [1460, 640, -50],
-        [1550, 660, 50],
-        [1500, 650, 0],
-        [1440, 680, -30],
-        [1570, 700, 20],
-        [1510, 690, 70],
-    ];
-    return (
-        <g>
-            {leaves.map(([x, y, rotation]) => (
-                <ellipse
-                    key={`${x}-${y}`}
-                    cx={x}
-                    cy={y}
-                    rx={30}
-                    ry={14}
-                    transform={`rotate(${rotation} ${x} ${y})`}
-                    fill="#5b8c52"
-                    strokeWidth={3}
-                />
-            ))}
-            <path d="M 1450 720 L 1560 720 L 1550 830 L 1460 830 Z" fill="#b8b5ad" />
-            <ellipse cx={1505} cy={720} rx={55} ry={10} fill="#d8d5cd" />
-        </g>
-    );
-}
-
 /** Corner of a grey sofa in the bottom-left foreground. */
 function Sofa() {
     return (
         <g>
             <path d="M -200 920 Q 120 900 300 930 L 320 1100 L -200 1100 Z" fill="#55585e" />
             <path d="M 80 935 L 90 1100" strokeWidth={3} />
+        </g>
+    );
+}
+
+/** Keyboard handler for SVG buttons: Enter and Space activate, like a native button. */
+function activateOnEnterOrSpace(action: () => void) {
+    return (event: KeyboardEvent<SVGGElement>) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            action();
+        }
+    };
+}
+
+/** Clickable wall switch; `x`/`y` is the top-left corner of its 28×40 plate. */
+function WallSwitch({
+    x,
+    y,
+    on,
+    label,
+    onToggle,
+}: {
+    x: number;
+    y: number;
+    on: boolean;
+    label: string;
+    onToggle: () => void;
+}) {
+    return (
+        <g
+            role="button"
+            tabIndex={0}
+            aria-label={`${label} (${on ? 'on' : 'off'})`}
+            aria-pressed={on}
+            onClick={onToggle}
+            onKeyDown={activateOnEnterOrSpace(onToggle)}
+            className="group cursor-pointer outline-none"
+        >
+            {/* Focus highlight, shown only for keyboard focus */}
+            <rect
+                x={x - 10}
+                y={y - 10}
+                width={48}
+                height={60}
+                rx={8}
+                stroke="#ffb627"
+                strokeWidth={10}
+                opacity={0}
+                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+            />
+            {/* Invisible hit area, a little larger than the plate */}
+            <rect x={x - 10} y={y - 10} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />
+            <rect x={x} y={y} width={28} height={40} rx={3} fill="#fbfaf5" />
+            <path
+                d={on ? `M ${x + 14} ${y + 10} L ${x + 14} ${y + 20}` : `M ${x + 14} ${y + 20} L ${x + 14} ${y + 30}`}
+                strokeWidth={5}
+            />
+        </g>
+    );
+}
+
+type Tree = { cx: number; baseY: number; height: number; width: number };
+
+const TREE_LEFT: Tree = { cx: 360, baseY: 730, height: 410, width: 280 };
+const TREE_RIGHT: Tree = { cx: 1500, baseY: 700, height: 340, width: 200 };
+
+/** Deterministic spread in [-1, 1], so ornaments and lights look scattered but never move. */
+function spread(index: number, phase: number) {
+    return Math.sin(index * 2.399 + phase);
+}
+
+/** Points inside the tree's outline: `count` positions from the top down. */
+function treePoints(tree: Tree, count: number, phase: number) {
+    const top = tree.baseY - tree.height;
+    return Array.from({ length: count }, (_, i) => {
+        const t = (i + 1) / (count + 1);
+        const halfWidth = (tree.width / 2) * (0.15 + 0.75 * t);
+        return { x: tree.cx + halfWidth * spread(i, phase), y: top + 30 + t * (tree.height - 70) };
+    });
+}
+
+const ORNAMENT_COLOURS = ['#7b3fa0', '#b07cc6', '#f3f1ec', '#5a2a82'];
+
+/** Decorated Christmas tree: three tiers, purple and white baubles, fairy lights, silver presents. */
+function ChristmasTree({ tree }: { tree: Tree }) {
+    const { cx, baseY, height, width } = tree;
+    const top = baseY - height;
+    const tiers = [
+        { apex: top, bottom: top + height * 0.42, w: width * 0.55 },
+        { apex: top + height * 0.2, bottom: top + height * 0.7, w: width * 0.8 },
+        { apex: top + height * 0.42, bottom: baseY - height * 0.08, w: width },
+    ];
+    return (
+        <g>
+            {/* Trunk */}
+            <rect x={cx - 10} y={baseY - height * 0.1} width={20} height={height * 0.1} fill="#6b4a2f" />
+            {tiers.map(({ apex, bottom, w }) => {
+                const teeth = Array.from({ length: 7 }, (_, i) => {
+                    const x = cx + w / 2 - (i * w) / 6;
+                    return `${x},${bottom + (i % 2 === 0 ? 0 : -10)}`;
+                }).join(' ');
+                return <polygon key={apex} points={`${cx},${apex} ${teeth}`} fill="#3f7a3c" />;
+            })}
+            {/* Unlit fairy-light bulbs; the glow is drawn above the dark overlay by TreeLightsGlow */}
+            <g stroke="none" fill="#cfc59a">
+                {treePoints(tree, 26, 0.5).map(({ x, y }) => (
+                    <circle key={`${x}-${y}`} cx={x} cy={y} r={3} />
+                ))}
+            </g>
+            {/* Baubles */}
+            {treePoints(tree, 14, 2).map(({ x, y }, i) => (
+                <circle
+                    key={`${x}-${y}`}
+                    cx={x}
+                    cy={y}
+                    r={7}
+                    fill={ORNAMENT_COLOURS[i % ORNAMENT_COLOURS.length]}
+                    strokeWidth={2}
+                />
+            ))}
+            {/* Purple spire on top */}
+            <path
+                d={`M ${cx} ${top - 40} L ${cx + 6} ${top - 8} L ${cx - 6} ${top - 8} Z`}
+                fill="#7b3fa0"
+                strokeWidth={2}
+            />
+            <circle cx={cx} cy={top - 6} r={7} fill="#7b3fa0" strokeWidth={2} />
+            {/* Silver presents */}
+            <rect x={cx - 70} y={baseY - 34} width={50} height={36} fill="#c9ccd1" strokeWidth={3} />
+            <rect x={cx + 10} y={baseY - 28} width={60} height={30} fill="#d9dbe0" strokeWidth={3} />
+            <path
+                d={`M ${cx - 45} ${baseY - 34} L ${cx - 45} ${baseY + 2} M ${cx + 40} ${baseY - 28} L ${cx + 40} ${baseY + 2}`}
+                stroke="#8a8f96"
+                strokeWidth={3}
+            />
+        </g>
+    );
+}
+
+/** Warm glow for both trees' fairy lights, drawn above the dark overlay. */
+function TreeLightsGlow({ on }: { on: boolean }) {
+    return (
+        <g
+            pointerEvents="none"
+            filter="url(#neon-glow)"
+            fill="#ffe9a8"
+            opacity={on ? 1 : 0}
+            className="transition-opacity duration-300"
+        >
+            {[TREE_LEFT, TREE_RIGHT].flatMap((tree) =>
+                treePoints(tree, 26, 0.5).map(({ x, y }) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4.5} />),
+            )}
+        </g>
+    );
+}
+
+const SUGUS_COLOURS = ['#3a6fd8', '#f6c431', '#e8742c', '#c8324a', '#7a2a4a'];
+
+/** Clear acrylic box full of Sugus on the front-left of the counter. */
+function SugusBox() {
+    const x = 680;
+    const y = 665;
+    const size = 56;
+    return (
+        <g>
+            {/* Sweets: rows of small wrapped cubes, filled to about four fifths */}
+            <g strokeWidth={1}>
+                {Array.from({ length: 4 }, (_, row) =>
+                    Array.from({ length: 6 }, (_cell, col) => (
+                        <rect
+                            key={`${row}-${col}`}
+                            x={x + 2 + col * 9}
+                            y={y + 12 + row * 10.5}
+                            width={9}
+                            height={10}
+                            rx={1.5}
+                            fill={SUGUS_COLOURS[(row * 7 + col * 3) % SUGUS_COLOURS.length]}
+                        />
+                    )),
+                )}
+            </g>
+            {/* Acrylic box: front face and top edge */}
+            <rect
+                x={x}
+                y={y}
+                width={size}
+                height={size}
+                fill="#e6f2f8"
+                fillOpacity={0.25}
+                stroke="#7c95a6"
+                strokeWidth={3}
+            />
+            <path
+                d={`M ${x} ${y} L ${x + 10} ${y - 10} L ${x + size + 10} ${y - 10} L ${x + size} ${y} M ${x + size + 10} ${y - 10} L ${x + size + 10} ${y + size - 10} L ${x + size} ${y + size}`}
+                stroke="#7c95a6"
+                strokeWidth={3}
+            />
+        </g>
+    );
+}
+
+/** Wooden showcase table with sample products from client projects, bottom-right foreground. */
+function ProductTable() {
+    return (
+        <g>
+            {/* Table: wooden top and front with a black frame */}
+            <path d="M 1200 860 L 1540 860 L 1490 800 L 1240 800 Z" fill="#e0b47a" strokeWidth={6} />
+            <rect x={1200} y={860} width={340} height={240} fill="#d9a868" strokeWidth={6} />
+            <path d="M 1313 860 L 1313 1100 M 1426 860 L 1426 1100" strokeWidth={5} />
+            {/* Yellow handheld device with black ends */}
+            <rect x={1330} y={798} width={56} height={22} rx={3} fill="#f2c230" strokeWidth={3} />
+            <path d="M 1330 801 L 1330 818 M 1386 801 L 1386 818" strokeWidth={7} />
+            {/* Black-and-white device on a clear stand */}
+            <path d="M 1255 838 L 1320 838 L 1305 806 L 1270 806 Z" fill="#dbeef6" fillOpacity={0.6} strokeWidth={2} />
+            <rect
+                x={1252}
+                y={752}
+                width={70}
+                height={54}
+                rx={14}
+                fill={INK}
+                stroke="#fbfaf5"
+                strokeWidth={5}
+                transform="rotate(-14 1287 779)"
+            />
+            <rect x={1252} y={752} width={70} height={54} rx={14} fill="none" transform="rotate(-14 1287 779)" />
+            {/* Blue device with ears and a round white face */}
+            <circle cx={1376} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
+            <circle cx={1414} cy={792} r={7} fill="#3fb3c4" strokeWidth={3} />
+            <ellipse cx={1383} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
+            <ellipse cx={1407} cy={840} rx={9} ry={5} fill="#3fb3c4" strokeWidth={3} />
+            <circle cx={1395} cy={814} r={25} fill="#3fb3c4" strokeWidth={3} />
+            <circle cx={1395} cy={818} r={14} fill="#eeeeee" strokeWidth={2} />
+            {/* Pink grinding wheel on a black stand */}
+            <rect x={1440} y={838} width={64} height={9} fill={INK} />
+            <ellipse cx={1472} cy={804} rx={34} ry={36} fill="#e58fc8" strokeWidth={3} />
+            <ellipse cx={1480} cy={804} rx={13} ry={17} fill="#9c4f82" strokeWidth={2} />
+            <path d="M 1446 784 Q 1442 804 1446 824 M 1454 776 Q 1449 804 1454 832" stroke="#b9629c" strokeWidth={2} />
+        </g>
+    );
+}
+
+/** Small square logo on the dark wall above the office door. */
+function ZuehlkeLogo() {
+    const x = 1275;
+    const y = 270;
+    const size = 80;
+    return (
+        <g>
+            <rect x={x} y={y} width={size} height={size} fill="#9461a9" />
+            <text
+                x={x + size / 2}
+                y={y + 46}
+                textAnchor="middle"
+                fontFamily="'Trebuchet MS', sans-serif"
+                fontSize={22}
+                fill="#ffffff"
+            >
+                zühlke
+            </text>
+            <text
+                x={x + size / 2}
+                y={y + 60}
+                textAnchor="middle"
+                fontFamily="'Trebuchet MS', sans-serif"
+                fontSize={8.5}
+                fill="#ffffff"
+            >
+                empowering ideas
+            </text>
         </g>
     );
 }

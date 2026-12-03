@@ -8,7 +8,6 @@ export default function App() {
         return (
             <main>
                 <Reception />
-                <Hint>You made it into the reception. The office doors need a badge.</Hint>
             </main>
         );
     }
