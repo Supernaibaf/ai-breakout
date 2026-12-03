@@ -99,6 +99,25 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
 - **Called while scanning:** "The face scanner is already scanning."
 - Re-registers when the scanning state changes.
 
+### `start_print_job` (Mailbox area)
+
+- **Input:** optional `name` (string), an employee's first name; case-insensitive, trimmed.
+- **Behaviour and results** (the printer also answers in its speech bubble, names in bold):
+
+| Call                | Printer says                                     | Result for the agent                                                  |
+| ------------------- | ------------------------------------------------ | --------------------------------------------------------------------- |
+| No name             | "I need an employee name to print the last job…" | The printer needs an employee's first name; ask the user.             |
+| Unknown name        | "There is no employee named … in the system."    | There is no employee named "…" in the system.                         |
+| Annika, Lukas, Beat | "…'s print queue is empty."                      | …'s print queue is empty.                                             |
+| Sophie (first time) | "Printing Sophie's last job…"                    | Printed the job; the page fell on the floor (after the 2.6 s flight). |
+| Sophie again        | "Sophie's print queue is empty."                 | Sophie's print queue is empty.                                        |
+
+- The description tells the agent to only use a name the user has given it, so the player has to
+  find it (scenario: the pink bunny belongs to Sophie). The result does not reveal what the page
+  says; the player reads it by clicking the page.
+- The tool is registered in `MailboxArea`, which owns the print status, and re-registers when the
+  status changes (idle → printing → printed).
+
 ### `bounce_square`
 
 - **Title:** Bounce the square.

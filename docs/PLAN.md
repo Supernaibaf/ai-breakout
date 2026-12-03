@@ -32,6 +32,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
 | 16  | [Mailbox owners](#16-mailbox-owners)                                           | done             |
+| 17  | [Printer print job](#17-printer-print-job)                                     | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -292,6 +293,26 @@ side. Requested and approved directly by the user. No WebMCP tools yet.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; every item's bubble,
 keyboard (Enter), bubble position and 4 s timeout checked in a browser.
+
+### 17. Printer print job
+
+The printer next to the mail shelf ([scenario](../scenario1.md#mailbox-room)): clicking it hints
+that it needs an employee name to print the last job in the queue. The agent passes a name with
+the WebMCP tool `start_print_job`. Requested and approved directly by the user.
+
+- Known employees (case-insensitive): Annika, Lukas, Beat and Sophie. Any other name: no such
+  employee in the system. Annika, Lukas and Beat: their queue is empty.
+- Sophie: the printer prints her page, which comes out of the output slot and flutters to the
+  floor in front of the printer. Clicking the page shows "F&C room: 2nd floor"; it shows a small
+  floor plan with the F&C room crossed in red. Afterwards her queue is empty too.
+- The tool's answer does not reveal the page's content: the player has to read it.
+- Tool contract: [WebMCP](decisions/webmcp.md#start_print_job-mailbox-area); drawing and
+  animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: all name cases, the printer bubble, the flight (frames sampled), the page
+on the floor and its bubble, and one active registration checked in a browser. Real agent check in
+Chrome pending.
 
 ## Architecture
 

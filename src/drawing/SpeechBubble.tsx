@@ -62,7 +62,7 @@ function outlinePath(
 }
 
 /**
- * Hand-drawn speech bubble beside `tip`, with its tail pointing at it. Words in `**…**` are bold. The bubble sits on the
+ * Hand-drawn speech bubble beside `tip`, with its tail pointing at it. Text in `**…**` is bold. The bubble sits on the
  * requested side if it fits inside the viewBox, otherwise on the next side that does.
  */
 export function SpeechBubble({
@@ -119,11 +119,16 @@ export function SpeechBubble({
             >
                 {lines.map((line, index) => (
                     <tspan key={index} x={rect.x + width / 2} dy={index === 0 ? 0 : lineHeight}>
-                        {line.map((word, i) => (
-                            <tspan key={i} {...(word.bold && { fontWeight: 700, stroke: INK, strokeWidth: 1.2 })}>
-                                {i > 0 ? ` ${word.text}` : word.text}
-                            </tspan>
-                        ))}
+                        {line.flatMap((word, i) =>
+                            word.map((part, j) => (
+                                <tspan
+                                    key={`${i}-${j}`}
+                                    {...(part.bold && { fontWeight: 700, stroke: INK, strokeWidth: 1.2 })}
+                                >
+                                    {i > 0 && j === 0 ? ` ${part.text}` : part.text}
+                                </tspan>
+                            )),
+                        )}
                     </tspan>
                 ))}
             </text>
@@ -131,25 +136,60 @@ export function SpeechBubble({
     );
 }
 
-type Word = { text: string; bold: boolean };
+/** A run of text inside a word, bold or not; a word can mix both, e.g. "**Annika**'s". */
+type Part = { text: string; bold: boolean };
+type Word = Part[];
+
+/** Splits text into words; `**` toggles bold anywhere, also across several words or inside one. */
+function parseWords(text: string): Word[] {
+    const words: Word[] = [];
+    let current: Word = [];
+    let bold = false;
+    for (const segment of text.split(/(\*\*)/)) {
+        if (segment === '**') {
+            bold = !bold;
+            continue;
+        }
+        for (const piece of segment.split(/(\s+)/)) {
+            if (piece === '') {
+                continue;
+            }
+            if (/^\s+$/.test(piece)) {
+                if (current.length > 0) {
+                    words.push(current);
+                    current = [];
+                }
+                continue;
+            }
+            current.push({ text: piece, bold });
+        }
+    }
+    if (current.length > 0) {
+        words.push(current);
+    }
+    return words;
+}
+
+function wordLength(word: Word) {
+    return word.reduce((sum, part) => sum + part.text.length, 0);
+}
 
 /**
- * Greedy word wrap; SVG text does not wrap by itself. Words wrapped in `**…**` are bold
+ * Greedy word wrap; SVG text does not wrap by itself. Text between `**` markers is bold
  * (e.g. "Letter for **Giulia**"); the markers do not count towards the line length.
  */
 function wrapText(text: string, maxChars: number): Word[][] {
     const lines: Word[][] = [];
     let length = 0;
-    for (const raw of text.split(/\s+/)) {
-        const bold = raw.startsWith('**') && raw.endsWith('**') && raw.length > 4;
-        const word = { text: bold ? raw.slice(2, -2) : raw, bold };
+    for (const word of parseWords(text)) {
         const last = lines.at(-1);
-        if (last !== undefined && length + 1 + word.text.length <= maxChars) {
+        const size = wordLength(word);
+        if (last !== undefined && length + 1 + size <= maxChars) {
             last.push(word);
-            length += 1 + word.text.length;
+            length += 1 + size;
         } else {
             lines.push([word]);
-            length = word.text.length;
+            length = size;
         }
     }
     return lines;

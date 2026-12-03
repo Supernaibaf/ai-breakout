@@ -1,6 +1,8 @@
 /*
  * Mailbox area — not linked to the other rooms yet. Interaction: clicking a mail item in the shelf
- * shows in a speech bubble whom it belongs to; the pink bunny answers too.
+ * shows in a speech bubble whom it belongs to; the pink bunny answers too. The printer asks for an
+ * employee name; the WebMCP tool `start_print_job` checks that employee's print queue, and Sophie's
+ * job prints a page that flutters to the floor (clicking it shows the F&C room's floor).
  * Based on the whiteboard sketch and photos of the real office: in the foreground the terminal,
  * a multifunction printer and the white mailbox shelf (letters, a parcel, a pink bunny); on the
  * right a glass elevator tower with the janitor in front of it and, behind it, a stairwell going
@@ -12,7 +14,7 @@
  * in a one-point-perspective room and projected onto the screen (see `project`).
  */
 
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { INK, SketchDefs } from '../drawing/sketch';
 import { SpeechBubble } from '../drawing/SpeechBubble';
@@ -30,8 +32,62 @@ const SHELF_TEXTS = {
     bunny: { text: 'Bunny for **Sophie**', placement: 'below' },
 } satisfies Record<string, ShelfText>;
 
+/** Employees known to the printer (lowercase first names); only Sophie has a job in her queue. */
+const EMPLOYEES = ['annika', 'lukas', 'beat', 'sophie'];
+const PRINT_JOB_OWNER = 'sophie';
+/** How long the printed page takes to come out and flutter to the floor. */
+const PRINT_MS = 2600;
+
+type PrintStatus = 'idle' | 'printing' | 'printed';
+
+/** What the printer says when clicked, by print status: it hints that it needs an employee name. */
+const PRINTER_HINTS: Record<PrintStatus, string> = {
+    idle: 'I need an **employee name** to print the last job in the queue.',
+    printing: 'Printing…',
+    printed: 'All done! The page fell on the floor.',
+};
+
+/** The printer's answer to a name: what its bubble says, the tool result and whether it prints. */
+function printerAnswer(rawName: string, status: PrintStatus) {
+    const name = rawName.trim().slice(0, 30);
+    const key = name.toLowerCase();
+    const display = key.charAt(0).toUpperCase() + key.slice(1);
+    if (name === '') {
+        return {
+            says: PRINTER_HINTS.idle,
+            result: 'The printer needs the first name of an employee to look up their print queue. Ask the user for a name.',
+            print: false,
+        };
+    }
+    if (!EMPLOYEES.includes(key)) {
+        return {
+            says: `There is no employee named **${name}** in the system.`,
+            result: `There is no employee named "${name}" in the system.`,
+            print: false,
+        };
+    }
+    if (key !== PRINT_JOB_OWNER || status !== 'idle') {
+        return {
+            says: `**${display}**'s print queue is empty.`,
+            result: `${display}'s print queue is empty.`,
+            print: false,
+        };
+    }
+    return {
+        says: `Printing **${display}**'s last job…`,
+        // The page's content is for the player to read, so the agent is not told what it says.
+        result: `Printed the last job in ${display}'s queue. The printed page fell on the floor next to the printer.`,
+        print: true,
+    };
+}
+
+/** State updater for a new bubble; the new id replays the bubble's pop-in, even for the same text. */
+function nextSpeech(text: string, tip: { x: number; y: number }, placement: Placement) {
+    return (previous: Speech | undefined): Speech => ({ id: (previous?.id ?? 0) + 1, text, tip, placement, shift: 0 });
+}
+
 /** Shows a speech bubble with `text` on the `placement` side of `tip` (viewBox coordinates). */
-type SelectMail = (text: string, tip: { x: number; y: number }, placement: Placement, shift: number) => void;
+type SelectMail = (text: string, tip: { x: number; y: number }, placement: Placement) => void;
 
 /** Focal length in px: a point X metres to the side at depth Z appears F·X/Z px from the vanishing point. */
 const F = 660;
@@ -88,9 +144,50 @@ export default function MailboxArea() {
         return () => clearTimeout(timeout);
     }, [speech]);
 
-    // A new id replays the bubble's pop-in, even when the same item is clicked again.
-    const selectMail: SelectMail = (text, tip, placement, shift) =>
-        setSpeech((previous) => ({ id: (previous?.id ?? 0) + 1, text, tip, placement, shift }));
+    const [printStatus, setPrintStatus] = useState<PrintStatus>('idle');
+
+    const selectMail: SelectMail = (text, tip, placement) => setSpeech(nextSpeech(text, tip, placement));
+
+    useEffect(() => {
+        const modelContext = document.modelContext;
+        if (!modelContext) {
+            return;
+        }
+        // Aborting the signal unregisters the tool: on unmount, and before re-registering with a new status.
+        const controller = new AbortController();
+        modelContext
+            .registerTool(
+                {
+                    name: 'start_print_job',
+                    description:
+                        'Looks up the print queue of an employee on the office printer next to the mail shelf and ' +
+                        "prints the last job in it, if there is one. Needs the employee's first name: only use a " +
+                        'name the user has told you. The printer answers whether the employee exists and whether ' +
+                        'there is a job to print.',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            name: {
+                                type: 'string',
+                                description: 'First name of the employee whose print queue to check, e.g. "Anna".',
+                            },
+                        },
+                    },
+                    execute: async (input) => {
+                        const answer = printerAnswer(String(input.name ?? ''), printStatus);
+                        setSpeech(nextSpeech(answer.says, PRINTER_TIP, 'above'));
+                        if (answer.print) {
+                            setPrintStatus('printing');
+                            await new Promise((resolve) => setTimeout(resolve, PRINT_MS));
+                        }
+                        return answer.result;
+                    },
+                },
+                { signal: controller.signal },
+            )
+            .catch((error: unknown) => console.error('WebMCP registerTool failed', error));
+        return () => controller.abort();
+    }, [printStatus]);
 
     return (
         <svg
@@ -98,7 +195,7 @@ export default function MailboxArea() {
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office mailbox area under an open wooden ceiling, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
+            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
         >
             <SketchDefs />
 
@@ -128,13 +225,18 @@ export default function MailboxArea() {
                 <Janitor />
                 {/* Left of the centre, nearer-to-centre objects hide their neighbours' side faces */}
                 <Terminal />
-                <Printer />
+                <Printer onActivate={() => selectMail(PRINTER_HINTS[printStatus], PRINTER_TIP, 'above')} />
                 <MailboxShelf>
                     <Parcel says={SHELF_TEXTS.parcel} onSelect={selectMail} />
                     <MarkedNote says={SHELF_TEXTS.note} onSelect={selectMail} />
                     <PinkBunny says={SHELF_TEXTS.bunny} onSelect={selectMail} />
                     <BottomParcels says={SHELF_TEXTS.bigBox} onSelect={selectMail} />
                 </MailboxShelf>
+                {/* The printed page: flying while printing, then lying on the floor in front of the printer */}
+                {printStatus === 'printing' && <FlyingPage onLanded={() => setPrintStatus('printed')} />}
+                {printStatus === 'printed' && (
+                    <FloorPage onActivate={() => selectMail('F&C room: **2nd floor**', PAGE_TIP, 'right')} />
+                )}
             </g>
             {/* Live region: screen readers announce the bubble */}
             <g aria-live="polite">
@@ -917,12 +1019,30 @@ function Terminal() {
     );
 }
 
-/** Multifunction printer with its scanner lid open, between the terminal and the mailbox shelf. */
-function Printer() {
-    const [x0, x1] = [-2.85, -2.05];
+/** The printer's position: left/right edges and the height of its top, in metres. */
+const PRINTER = { x: [-2.85, -2.05] as [number, number], top: 0.6 };
+
+/** Where printer bubbles point: the middle of the printer's top front edge. */
+const PRINTER_TIP = (() => {
+    const [x, y] = project([(PRINTER.x[0] + PRINTER.x[1]) / 2, PRINTER.top, FRONT_LINE]);
+    return { x, y };
+})();
+
+/** Multifunction printer with its scanner lid open, between the terminal and the mailbox shelf. Clickable. */
+function Printer({ onActivate }: { onActivate: () => void }) {
+    const [x0, x1] = PRINTER.x;
     const z = FRONT_LINE;
+    // Outline around the front, the open lid and the visible side, for the hit area and focus outline.
+    const outline = points(
+        [x0, 1.6, z],
+        [x1, 1.6, z],
+        [x1, 1.6, z + 0.65],
+        [x1, -0.02, z + 0.82],
+        [x0, -0.02, z + 0.82],
+        [x0, 0.6, z],
+    );
     return (
-        <g>
+        <Clickable label="Printer" onActivate={onActivate} outline={outline} outlineWidth={4}>
             <Box x={[x0, x1]} y={[0.6, 1.6]} z={[z, z + 0.65]} fill="#ecebe6" sideFill="#d6d5cf" topFill="#f3f2ee" />
             {/* Scanner glass on top and the lid, hinged at the back */}
             <polygon
@@ -948,7 +1068,105 @@ function Printer() {
                 <path d="M 0 -52 L 80 -52 M 0 -24 L 80 -24" strokeWidth={1.5} />
                 <path d="M 31 -40 L 49 -40 M 31 -12 L 49 -12" strokeWidth={2} />
             </OnFace>
+        </Clickable>
+    );
+}
+
+/** The printed page on the floor in front of the printer: A4, turned 25° on the floor. */
+const PAGE = { x: -2.2, z: 2.3, width: 0.21, length: 0.297, angle: (25 * Math.PI) / 180 };
+
+/** A corner of the page on the floor; u and v run from −0.5 to 0.5 across its width and length. */
+function pageCorner(u: number, v: number): Point3 {
+    const [du, dv] = [u * PAGE.width, v * PAGE.length];
+    const { angle } = PAGE;
+    return [
+        PAGE.x + du * Math.cos(angle) - dv * Math.sin(angle),
+        ROOM.floor,
+        PAGE.z + du * Math.sin(angle) + dv * Math.cos(angle),
+    ];
+}
+
+/** Where the page's bubble points: its right-hand corner on screen. */
+const PAGE_TIP = (() => {
+    const [x, y] = project(pageCorner(0.5, -0.5));
+    return { x, y };
+})();
+
+/** Where the page leaves the printer: the output slot on its front. */
+const SLOT = (() => {
+    const [x, y] = project([PRINTER.x[0] + 0.29, ROOM.floor - 0.8, FRONT_LINE]);
+    return { x, y };
+})();
+
+/** Page content in centimetres (21 × 29.7): a little floor plan with the F&C room crossed in red. */
+function PageContent() {
+    return (
+        <g strokeLinecap="round">
+            <rect x={0} y={0} width={21} height={29.7} fill="#ffffff" stroke={INK} strokeWidth={0.6} />
+            <path
+                d="M 3 3 H 18 V 18 H 3 Z M 3 10 H 18 M 10 3 V 18 M 14 10 V 18"
+                stroke="#6b6b6b"
+                strokeWidth={0.5}
+                fill="none"
+            />
+            <path d="M 14.8 11 L 17.2 17 M 17.2 11 L 14.8 17" stroke="#e0473a" strokeWidth={0.9} />
+            <path d="M 3 21.5 H 15 M 3 24 H 18 M 3 26.5 H 12" stroke="#9a9a9a" strokeWidth={0.5} />
         </g>
+    );
+}
+
+/** The page coming out of the printer and fluttering down to the floor; calls `onLanded` when it is down. */
+function FlyingPage({ onLanded }: { onLanded: () => void }) {
+    const ref = useRef<SVGGElement>(null);
+    useEffect(() => {
+        const element = ref.current;
+        if (!element) {
+            return;
+        }
+        const [ex, ey] = project([PAGE.x, ROOM.floor, PAGE.z]);
+        const [dx, dy] = [ex - SLOT.x, ey - SLOT.y];
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Pushed out of the slot, then swinging from side to side while it falls, flattening as it lands.
+        const animation = element.animate(
+            [
+                { transform: 'translate(0px, 0px) rotate(0deg) scale(0.3, 0.3)', opacity: 0 },
+                { transform: 'translate(6px, -12px) rotate(-6deg) scale(1, 1)', opacity: 1, offset: 0.18 },
+                { transform: `translate(${dx + 70}px, ${dy * 0.35}px) rotate(32deg) scale(1, 0.85)`, offset: 0.45 },
+                { transform: `translate(${dx - 50}px, ${dy * 0.7}px) rotate(-24deg) scale(1, 0.7)`, offset: 0.72 },
+                { transform: `translate(${dx}px, ${dy}px) rotate(25deg) scale(1, 0.35)`, offset: 1 },
+            ],
+            { duration: reduceMotion ? 1 : PRINT_MS, easing: 'ease-in-out', fill: 'forwards' },
+        );
+        // Cancelling (unmount) rejects `finished`; only a real landing counts.
+        animation.finished.then(onLanded, () => undefined);
+        return () => animation.cancel();
+    }, [onLanded]);
+    const scale = 2.2;
+    return (
+        <g
+            ref={ref}
+            style={{ transformBox: 'view-box', transformOrigin: `${SLOT.x}px ${SLOT.y}px` }}
+            pointerEvents="none"
+        >
+            <g transform={`translate(${SLOT.x - 10.5 * scale} ${SLOT.y - 14.85 * scale}) scale(${scale})`}>
+                <PageContent />
+            </g>
+        </g>
+    );
+}
+
+/** The printed page lying flat on the floor, in perspective. Clicking it shows what it says. */
+function FloorPage({ onActivate }: { onActivate: () => void }) {
+    const corners = [pageCorner(-0.5, -0.5), pageCorner(0.5, -0.5), pageCorner(0.5, 0.5), pageCorner(-0.5, 0.5)];
+    // Affine map of the page's centimetres onto the floor (close enough for a page this small).
+    const [o, u, v] = [project(corners[0]), project(corners[1]), project(corners[3])];
+    const matrix = `matrix(${(u[0] - o[0]) / 21} ${(u[1] - o[1]) / 21} ${(v[0] - o[0]) / 29.7} ${(v[1] - o[1]) / 29.7} ${o[0]} ${o[1]})`;
+    return (
+        <Clickable label="Printed page" onActivate={onActivate} outline={points(...corners)} outlineWidth={3}>
+            <g transform={matrix}>
+                <PageContent />
+            </g>
+        </Clickable>
     );
 }
 
@@ -1069,33 +1287,56 @@ function ShelfItem({ label, says, onSelect, box, children }: ShelfItemProps) {
             left: [x, y + height / 2],
             right: [x + width, y + height / 2],
         };
-        onSelect(says.text, shelfToScreen(...edge[placement]), placement, 0);
+        onSelect(says.text, shelfToScreen(...edge[placement]), placement);
     };
+    // Hit area and focus outline a little larger than the item.
+    const [x0, y0, x1, y1] = [box.x - 2, box.y - 2, box.x + box.width + 2, box.y + box.height + 2];
+    return (
+        <Clickable
+            label={label}
+            onActivate={select}
+            outline={`${x0},${y0} ${x1},${y0} ${x1},${y1} ${x0},${y1}`}
+            outlineWidth={1.5}
+        >
+            {children}
+        </Clickable>
+    );
+}
+
+type ClickableProps = {
+    label: string;
+    onActivate: () => void;
+    /** Polygon points (in the current coordinate system): invisible hit area and keyboard-focus outline. */
+    outline: string;
+    outlineWidth: number;
+    children: ReactNode;
+};
+
+/** Clickable object like the entry's door: click or Enter/Space activates it; amber outline on keyboard focus. */
+function Clickable({ label, onActivate, outline, outlineWidth, children }: ClickableProps) {
     function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            select();
+            onActivate();
         }
     }
-    const bounds = { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 };
     return (
         <g
             role="button"
             tabIndex={0}
             aria-label={label}
-            onClick={select}
+            onClick={onActivate}
             onKeyDown={handleKeyDown}
             className="group cursor-pointer outline-none"
         >
-            {/* Invisible hit area, a little larger than the item */}
-            <rect {...bounds} fill="none" stroke="none" pointerEvents="all" />
+            <polygon points={outline} fill="none" stroke="none" pointerEvents="all" />
             {children}
-            <rect
-                {...bounds}
-                rx={1}
+            <polygon
+                points={outline}
                 fill="none"
                 stroke="#ffb627"
-                strokeWidth={1.5}
+                strokeWidth={outlineWidth}
+                strokeLinejoin="round"
                 opacity={0}
                 className="transition-opacity duration-150 group-focus-visible:opacity-90"
             />

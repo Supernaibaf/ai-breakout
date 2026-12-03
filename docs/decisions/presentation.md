@@ -75,7 +75,7 @@ what a tool call did.
   filter ids do not clash.
 - `src/drawing/Hint.tsx` is the bottom-right context hint (used by the entry).
 - `src/drawing/SpeechBubble.tsx` is a speech bubble beside any `tip` point, its tail pointing at
-  it. Words wrapped in `**…**` are drawn bold (font weight 700 plus a thin ink outline, because
+  it. Text between `**` markers (one or more words, or part of a word) is drawn bold (font weight 700 plus a thin ink outline, because
   Patrick Hand has a single weight). It takes a `placement` (above, right, below, left) and a `shift` along that side; if the
   bubble does not fit inside the viewBox there, it uses the next side that does. Its types and
   constants live in `src/drawing/speech.ts`, so the component file only exports components (fast
@@ -201,3 +201,14 @@ what a tool call did.
   it fits below the bunny, which sits low in the picture). Owners are shown by first name only,
   without accents, in bold. The tail points at the item's edge on that side. The room is an SVG
   `role="group"` so the buttons are exposed to assistive technology.
+- `Clickable` is the shared clickable wrapper in this room (shelf items, printer, printed page):
+  an invisible polygon hit area, `role="button"`, Enter/Space, pointer cursor, and the same polygon
+  as an amber outline on keyboard focus.
+- The `Printer` is clickable: its bubble (above it) hints "I need an **employee name** to print the
+  last job in the queue." (later "Printing…" and "All done! The page fell on the floor."). The agent
+  passes names with `start_print_job` (see [WebMCP](webmcp.md#start_print_job-mailbox-area)).
+- Sophie's job prints a page: `FlyingPage` animates it with the Web Animations API out of the
+  output slot (pushed out, swinging from side to side while falling, flattening as it lands, 2.6 s;
+  instant with reduced motion). Then `FloorPage` lies flat on the floor in front of the printer
+  (A4, turned 25°, drawn in perspective with an affine map like the logo): a small floor plan with
+  the F&C room crossed in red. Clicking it shows "F&C room: **2nd floor**".
