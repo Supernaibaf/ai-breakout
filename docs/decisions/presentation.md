@@ -110,4 +110,7 @@ what a tool call did.
 - Ceiling: painted steel as in the photos (lattice trusses along the skylights, cross girders
   with a zigzag web, two hanging ceiling panels), but muted (grey outline, light-grey core,
   70% opacity) so it stays in the background instead of drawing the eye.
+- Reception computer: a large monitor with bold 16-unit screen text so the badge admin is
+  readable. Elevating shows "ELEVATING…" with a filling progress bar, then the screen flashes
+  and stays green ("STAFF / all areas").
 - Night, no people.
