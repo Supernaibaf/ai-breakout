@@ -592,7 +592,7 @@ function ExitDoor({ onClick, disabled }: { onClick: () => void; disabled: boolea
 function ExitConfirmation({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
     return (
         <g role="dialog" aria-modal="true" aria-label="Confirm leaving the room">
-            <rect x={0} y={0} width={1600} height={1000} fill="#1d1d1f" opacity={0.65} stroke="none" />
+            <rect x={-3000} y={-4000} width={7600} height={8000} fill="#1d1d1f" opacity={0.65} stroke="none" />
             <rect x={430} y={350} width={740} height={300} rx={12} fill="#fbfaf5" stroke={INK} strokeWidth={5} />
             <text
                 x={800}
@@ -604,17 +604,6 @@ function ExitConfirmation({ onStay, onLeave }: { onStay: () => void; onLeave: ()
                 stroke="none"
             >
                 Do you really want to leave?
-            </text>
-            <text
-                x={800}
-                y={480}
-                textAnchor="middle"
-                fontFamily="Patrick Hand, sans-serif"
-                fontSize={28}
-                fill={INK}
-                stroke="none"
-            >
-                Leaving ends the game.
             </text>
             <SvgButton x={560} y={525} width={190} height={72} label="Yes, leave" onClick={onLeave} fill="#a7443f">
                 <text x={655} y={570} textAnchor="middle" fontSize={32} fill="#fffdf4" stroke="none">
