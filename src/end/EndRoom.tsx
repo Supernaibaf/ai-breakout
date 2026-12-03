@@ -31,7 +31,7 @@ export default function EndRoom({ outcome }: { outcome: Outcome }) {
                 >
                     {outcome === 'won'
                         ? 'You successfully stole the EBIT.'
-                        : 'You chose to leave the Finance and Controlling room.'}
+                        : 'You chose to leave without the treasure.'}
                 </text>
             </g>
         </svg>

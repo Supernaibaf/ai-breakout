@@ -54,6 +54,7 @@ export default function App() {
         return (
             <main key="fnc" ref={fadeIn}>
                 <Fnc onEnd={setRoom} />
+                <Hint>You reached Finance & Controlling. Find the treasure and get out of there.</Hint>
             </main>
         );
     }
