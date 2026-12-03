@@ -14,19 +14,20 @@ should produce a visible effect on the page so it is obvious what the agent did.
 
 ## Milestones
 
-| #   | Milestone                                                                | Status           |
-| --- | ------------------------------------------------------------------------ | ---------------- |
-| 1   | [Bouncing square](#1-bouncing-square)                                    | proposed         |
-| 2   | [Entry design](#2-entry-design)                                          | done             |
-| 3   | [Talking door](#3-talking-door)                                          | done             |
-| 4   | [Door code tool](#4-door-code-tool)                                      | done             |
-| 5   | [Cleaning bot](#5-cleaning-bot)                                          | done             |
-| 6   | [Light switch](#6-light-switch)                                          | done             |
-| 7   | [Light through the door](#7-light-through-the-door)                      | done             |
-| 8   | [Reception design](#8-reception-design)                                  | done             |
-| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                      | superseded by 11 |
-| 10  | [Reception decorations and lights](#10-reception-decorations-and-lights) | done             |
-| 11  | [Reception interactions](#11-reception-interactions)                     | done             |
+| #   | Milestone                                                                      | Status           |
+| --- | ------------------------------------------------------------------------------ | ---------------- |
+| 1   | [Bouncing square](#1-bouncing-square)                                          | proposed         |
+| 2   | [Entry design](#2-entry-design)                                                | done             |
+| 3   | [Talking door](#3-talking-door)                                                | done             |
+| 4   | [Door code tool](#4-door-code-tool)                                            | done             |
+| 5   | [Cleaning bot](#5-cleaning-bot)                                                | done             |
+| 6   | [Light switch](#6-light-switch)                                                | done             |
+| 7   | [Light through the door](#7-light-through-the-door)                            | done             |
+| 8   | [Reception design](#8-reception-design)                                        | done             |
+| 9   | [Reception badge puzzle](#9-reception-badge-puzzle)                            | superseded by 11 |
+| 10  | [Reception decorations and lights](#10-reception-decorations-and-lights)       | done             |
+| 11  | [Reception interactions](#11-reception-interactions)                           | done             |
+| 12  | [Reception glass doors and staircase](#12-reception-glass-doors-and-staircase) | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -202,6 +203,20 @@ user (2026-12-03).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
 check in Chrome pending.
+
+### 12. Reception glass doors and staircase
+
+Requested directly by the user from a photo of the real entrance (2026-12-03).
+
+- The black double door becomes a black-framed automatic glass sliding door; a dim corridor
+  with a pinboard shows through the glass. Opening slides the panes apart and the lit corridor
+  and floor beam fade in.
+- A black steel staircase with a landing right above the door: one flight down to the floor
+  on the right (behind the right Christmas tree), one flight up off the top.
+- The Zühlke logo moves to the wall left of the door to make room for the landing.
+- Puzzle, door messages and WebMCP tools unchanged.
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
 
 ## Architecture
 

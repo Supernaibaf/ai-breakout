@@ -81,9 +81,9 @@ what a tool call did.
   the vanishing point at (800, 470); ceiling meets the back wall at y 230, floor at y 640.
   Wall, floor and ceiling washes extend far beyond the viewBox like in the entry.
 - Objects that a later puzzle will use are separate components: `ReceptionPc`,
-  `BadgeEncoder`, `OfficeDoor`, `BadgeReader`.
+  `BadgeEncoder`, `GlassDoor`, `BadgeReader`.
 - Decorations: Sugus box on the counter, two Christmas trees, sample-product table bottom
-  right, square Zühlke logo above the office door. No context hint in this room.
+  right, square Zühlke logo on the wall left of the office door. No context hint in this room.
 - Two wall switches (room lighting, Christmas-tree lighting) with the same
   click/keyboard/focus behaviour as the entry's light switch. The room starts dark (room
   lights off, tree lights on). Room lights off darkens
@@ -102,8 +102,9 @@ what a tool call did.
   falls to the floor with a CSS transition. Once loose it is dragged with pointer events
   (pointer capture, positions converted with `getScreenCTM()`); drop zones are the reception
   computer and the office door. Dragging is pointer-only for now (no keyboard alternative).
-- Office door: a double door whose leaves swing to their hinges (`scaleX(0.15)`, 700 ms),
-  revealing a lit room; its light and floor beam are drawn above the dark overlay, like the
-  entry door. The badge reader LED turns green.
+- Office door: a black-framed glass sliding door (from a photo of the real entrance) under a
+  black steel staircase whose landing sits right above it. A corridor with a pinboard shows
+  through the glass. Opening slides the panes apart (`translateX(±80px)`, 700 ms) and fades
+  in the lit corridor and floor beam above the dark overlay. The badge reader LED turns green.
 - The door talks in a local speech bubble (copy of the entry's) to the left of the door.
 - Night, no people.

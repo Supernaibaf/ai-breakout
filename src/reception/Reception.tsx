@@ -249,7 +249,7 @@ export default function Reception() {
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office reception at night: a round reception desk with a box of Sugus and a computer under a large ring chandelier, two Christmas trees, a table with sample products, and a black office door with a badge reader and light switches on the dark back wall."
+            aria-label="An office reception at night: a round reception desk with a box of Sugus and a computer under a large ring chandelier, two Christmas trees, a table with sample products, and glass office doors with a badge reader under a black steel staircase, with the logo and light switches on the dark back wall."
         >
             <SketchDefs />
             <defs>
@@ -280,12 +280,13 @@ export default function Reception() {
                 <path d={`M -3000 ${WALL_TOP} L 4600 ${WALL_TOP}`} />
                 <path d={`M -3000 ${FLOOR_LINE} L 4600 ${FLOOR_LINE}`} />
                 <Gallery />
+                <Staircase />
                 <Clickable
-                    label={doorOpen ? 'Office door (open)' : 'Office door (locked)'}
+                    label={doorOpen ? 'Glass office door (open)' : 'Glass office door (locked)'}
                     zone={{ x: 1180, y: 400, width: 220, height: 240 }}
                     onActivate={handleDoorClick}
                 >
-                    <OfficeDoor open={doorOpen} />
+                    <GlassDoor open={doorOpen} />
                     <BadgeReader granted={doorOpen} />
                 </Clickable>
                 <WallSwitch
@@ -419,28 +420,113 @@ function Gallery() {
     );
 }
 
-/** Black office door on the dark right wall, the way into the offices. */
-function OfficeDoor({ open }: { open: boolean }) {
-    const leafStyle = (hingeX: number) =>
-        ({
-            transformBox: 'view-box',
-            transformOrigin: `${hingeX}px 520px`,
-            transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
-            transform: open ? 'scaleX(0.15)' : 'none',
-        }) as const;
+/** Corridor behind the glass doors: warm wall, a pinboard with notes and dark carpet. */
+function Corridor() {
     return (
         <g>
-            {/* Lit room behind the double door */}
-            <rect x={1230} y={400} width={170} height={FLOOR_LINE - 400} fill="#fff1c4" />
-            {/* Left and right leaves swing towards their hinges */}
-            <g style={leafStyle(1230)}>
-                <rect x={1230} y={400} width={85} height={FLOOR_LINE - 400} fill="#232326" />
-                <path d="M 1296 525 L 1296 545" stroke="#c9c9c9" strokeWidth={5} />
+            <rect x={1230} y={422} width={170} height={FLOOR_LINE - 422} fill="#e9c99a" />
+            <path d={`M 1230 600 L 1400 600 L 1400 ${FLOOR_LINE} L 1230 ${FLOOR_LINE} Z`} fill="#4a3b33" />
+            <path d="M 1250 440 L 1380 440" stroke="#f3f1ec" strokeWidth={3} />
+            <rect x={1290} y={480} width={44} height={56} fill="#a9824f" strokeWidth={2} />
+            <rect x={1296} y={486} width={12} height={14} fill="#f6c431" stroke="none" />
+            <rect x={1314} y={490} width={12} height={16} fill="#c8324a" stroke="none" />
+            <rect x={1300} y={512} width={14} height={12} fill="#f3f1ec" stroke="none" />
+        </g>
+    );
+}
+
+/** Black-framed automatic glass sliding door; the panes slide apart when it opens. */
+function GlassDoor({ open }: { open: boolean }) {
+    const paneStyle = (shift: number) =>
+        ({
+            transition: `transform ${DOOR_OPEN_MS}ms ease-in-out`,
+            transform: open ? `translateX(${shift}px)` : 'none',
+        }) as const;
+    const pane = (x: number) => (
+        <g>
+            <rect
+                x={x}
+                y={422}
+                width={85}
+                height={FLOOR_LINE - 422}
+                fill="#cfe3ea"
+                fillOpacity={0.45}
+                strokeWidth={6}
+            />
+            <path
+                d={`M ${x + 18} 470 L ${x + 48} 440 M ${x + 22} 500 L ${x + 62} 460`}
+                stroke="#ffffff"
+                strokeWidth={3}
+            />
+        </g>
+    );
+    return (
+        <g>
+            <Corridor />
+            <g style={paneStyle(-80)}>{pane(1230)}</g>
+            <g style={paneStyle(80)}>{pane(1315)}</g>
+            {/* Header box with the door operator, and the side posts */}
+            <rect x={1220} y={400} width={190} height={22} fill="#232326" />
+            <rect x={1222} y={422} width={8} height={FLOOR_LINE - 422} fill="#232326" />
+            <rect x={1400} y={422} width={8} height={FLOOR_LINE - 422} fill="#232326" />
+        </g>
+    );
+}
+
+type StairPoint = { x: number; y: number };
+
+/** One flight of a steel staircase seen from the side: stringer, perforated treads, railing. */
+function StairFlight({ bottom, top, steps }: { bottom: StairPoint; top: StairPoint; steps: number }) {
+    const run = (top.x - bottom.x) / steps;
+    const rise = (bottom.y - top.y) / steps;
+    const runPerRise = (top.x - bottom.x) / (bottom.y - top.y);
+    const railAt = (t: number) => ({ x: bottom.x + (top.x - bottom.x) * t, y: bottom.y + (top.y - bottom.y) * t - 90 });
+    const treads = Array.from({ length: steps }, (_, i) => ({
+        x1: bottom.x + i * run,
+        x2: bottom.x + (i + 1) * run,
+        y: bottom.y - (i + 1) * rise,
+    }));
+    const railBottom = railAt(0);
+    const railTop = railAt(1);
+    return (
+        <g>
+            <polygon
+                points={`${bottom.x},${bottom.y} ${top.x},${top.y} ${top.x},${top.y + 30} ${bottom.x + runPerRise * 30},${bottom.y}`}
+                fill="#232326"
+            />
+            {treads.map(({ x1, x2, y }) => (
+                <g key={y}>
+                    <path d={`M ${x1} ${y} L ${x2} ${y}`} stroke="#a7a7ad" strokeWidth={7} />
+                    <path d={`M ${x1} ${y} L ${x2} ${y}`} strokeWidth={2} strokeDasharray="1 6" />
+                </g>
+            ))}
+            <path d={`M ${railBottom.x} ${railBottom.y} L ${railTop.x} ${railTop.y}`} strokeWidth={3} />
+            <g strokeWidth={2}>
+                {treads.map(({ x1, x2, y }, i) => {
+                    const rail = railAt((i + 0.5) / steps);
+                    return <path key={y} d={`M ${(x1 + x2) / 2} ${y} L ${rail.x} ${rail.y}`} />;
+                })}
             </g>
-            <g style={leafStyle(1400)}>
-                <rect x={1315} y={400} width={85} height={FLOOR_LINE - 400} fill="#232326" />
-                <path d="M 1334 525 L 1334 545" stroke="#c9c9c9" strokeWidth={5} />
+        </g>
+    );
+}
+
+/** Black steel staircase with a landing right above the glass doors. */
+function Staircase() {
+    return (
+        <g>
+            {/* Landing: steel beam with grating and a railing */}
+            <rect x={1180} y={365} width={290} height={23} fill="#232326" />
+            <path d="M 1180 365 L 1470 365" stroke="#a7a7ad" strokeWidth={6} />
+            <path d="M 1180 365 L 1470 365" strokeWidth={2} strokeDasharray="1 6" />
+            <path d="M 1180 320 L 1470 320" strokeWidth={3} />
+            <g strokeWidth={2}>
+                {Array.from({ length: 14 }, (_, i) => (
+                    <path key={i} d={`M ${1180 + i * 22} 320 L ${1180 + i * 22} 365`} />
+                ))}
             </g>
+            <StairFlight bottom={{ x: 1640, y: FLOOR_LINE }} top={{ x: 1470, y: 388 }} steps={9} />
+            <StairFlight bottom={{ x: 1470, y: 365 }} top={{ x: 1720, y: 110 }} steps={10} />
         </g>
     );
 }
@@ -456,20 +542,14 @@ function BadgeReader({ granted }: { granted: boolean }) {
     );
 }
 
-/** Light from the room behind the open door, drawn above the dark overlay. */
+/** Lit corridor and light spilling through the open glass doors, drawn above the dark overlay. */
 function DoorLight({ open }: { open: boolean }) {
     return (
-        <g
-            pointerEvents="none"
-            style={{
-                transformBox: 'view-box',
-                transformOrigin: '1315px 520px',
-                transition: `transform ${DOOR_OPEN_MS}ms ease-in-out, opacity ${DOOR_OPEN_MS}ms ease-in-out`,
-                transform: open ? 'scaleX(0.85)' : 'scaleX(0)',
-                opacity: open ? 1 : 0,
-            }}
-        >
-            <rect x={1230} y={400} width={170} height={FLOOR_LINE - 400} fill="#fff6d6" />
+        <g pointerEvents="none" style={{ transition: `opacity ${DOOR_OPEN_MS}ms ease-in-out`, opacity: open ? 1 : 0 }}>
+            <g filter="url(#hand-drawn)" stroke={INK} strokeWidth={4} fill="none">
+                <Corridor />
+            </g>
+            <rect x={1230} y={422} width={170} height={FLOOR_LINE - 422} fill="#fff6d6" opacity={0.35} />
             <polygon
                 points={`1230,${FLOOR_LINE} 1400,${FLOOR_LINE} 1560,1000 1070,1000`}
                 fill="url(#reception-door-light)"
@@ -1153,10 +1233,10 @@ function ProductTable({ devicesOn, onToggleDevices }: { devicesOn: boolean; onTo
     );
 }
 
-/** Small square logo on the dark wall above the office door. */
+/** Small square logo on the dark wall left of the office door. */
 function ZuehlkeLogo() {
-    const x = 1275;
-    const y = 270;
+    const x = 1070;
+    const y = 395;
     const size = 80;
     return (
         <g>
