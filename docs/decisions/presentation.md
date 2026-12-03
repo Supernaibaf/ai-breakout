@@ -297,8 +297,10 @@ what a tool call did.
   above the door.
 - Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
   the safe, revealing a money bag labelled `EBIT`; other entries leave it locked with feedback.
+- Clicking the EBIT bag in the open safe collects it and removes it from the safe.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
-  ends the run in a game-over state.
+  ends the run in a game-over (lost) state. Once the EBIT is collected, the door skips the
+  confirmation and shows a "YOU WON" screen instead.
 - The PC starts off with a black screen. Its power button toggles it on and off and lights
   up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
 - The PC power button is manual; file browsing, file selection and returning to the list

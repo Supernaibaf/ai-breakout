@@ -46,7 +46,9 @@ export default function Fnc() {
     const [safeOpen, setSafeOpen] = useState(false);
     const [safeMessage, setSafeMessage] = useState('');
     const [confirmExit, setConfirmExit] = useState(false);
-    const [gameOver, setGameOver] = useState(false);
+    const [ebitCollected, setEbitCollected] = useState(false);
+    const [outcome, setOutcome] = useState<'won' | 'lost' | null>(null);
+    const gameOver = outcome !== null;
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
@@ -175,7 +177,7 @@ export default function Fnc() {
                         fontSize={88}
                         fill="#fbfaf5"
                     >
-                        YOU LOST
+                        {outcome === 'won' ? 'YOU WON' : 'YOU LOST'}
                     </text>
                     <text
                         x={800}
@@ -185,7 +187,9 @@ export default function Fnc() {
                         fontSize={38}
                         fill="#fbfaf5"
                     >
-                        You chose to leave the Finance and Controlling room.
+                        {outcome === 'won'
+                            ? 'You successfully stole the EBIT.'
+                            : 'You chose to leave the Finance and Controlling room.'}
                     </text>
                 </g>
             ) : (
@@ -211,6 +215,8 @@ export default function Fnc() {
                         <Safe
                             code={code}
                             opened={safeOpen}
+                            ebitCollected={ebitCollected}
+                            onCollect={() => setEbitCollected(true)}
                             message={safeMessage}
                             onDigit={appendDigit}
                             onClear={() => {
@@ -224,7 +230,10 @@ export default function Fnc() {
                             onSubmit={submitCode}
                             disabled={confirmExit}
                         />
-                        <ExitDoor onClick={() => setConfirmExit(true)} disabled={confirmExit} />
+                        <ExitDoor
+                            onClick={() => (ebitCollected ? setOutcome('won') : setConfirmExit(true))}
+                            disabled={confirmExit}
+                        />
                         <Desk
                             pcOn={pcOn}
                             showPcFiles={showPcFiles}
@@ -234,7 +243,7 @@ export default function Fnc() {
                         />
                     </g>
                     {confirmExit && (
-                        <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setGameOver(true)} />
+                        <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => setOutcome('lost')} />
                     )}
                 </>
             )}
@@ -399,6 +408,8 @@ function PcScreen({
 function Safe({
     code,
     opened,
+    ebitCollected,
+    onCollect,
     message,
     onDigit,
     onClear,
@@ -408,6 +419,8 @@ function Safe({
 }: {
     code: string;
     opened: boolean;
+    ebitCollected: boolean;
+    onCollect: () => void;
     message: string;
     onDigit: (digit: string) => void;
     onClear: () => void;
@@ -430,25 +443,43 @@ function Safe({
                 <>
                     <rect x={1028} y={484} width={153} height={128} rx={4} fill="#27292b" />
                     <path d="M 1181 486 L 1202 470 L 1202 610 L 1181 596 Z" fill="#777d82" />
-                    <path
-                        d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
-                        fill="#cfaa71"
-                        stroke="#815f39"
-                        strokeWidth={3}
-                    />
-                    <path d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505" fill="none" stroke="#815f39" strokeWidth={3} />
-                    <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
-                    <text
-                        x={1104}
-                        y={570}
-                        fontSize={17}
-                        fontWeight="bold"
-                        textAnchor="middle"
-                        stroke="none"
-                        fill="#634721"
-                    >
-                        EBIT
-                    </text>
+                    {!ebitCollected && (
+                        <SvgButton
+                            x={1060}
+                            y={500}
+                            width={86}
+                            height={108}
+                            label="Collect EBIT"
+                            onClick={onCollect}
+                            disabled={disabled}
+                            fill="transparent"
+                        >
+                            <path
+                                d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
+                                fill="#cfaa71"
+                                stroke="#815f39"
+                                strokeWidth={3}
+                            />
+                            <path
+                                d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505"
+                                fill="none"
+                                stroke="#815f39"
+                                strokeWidth={3}
+                            />
+                            <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
+                            <text
+                                x={1104}
+                                y={570}
+                                fontSize={17}
+                                fontWeight="bold"
+                                textAnchor="middle"
+                                stroke="none"
+                                fill="#634721"
+                            >
+                                EBIT
+                            </text>
+                        </SvgButton>
+                    )}
                     <rect x={1216} y={480} width={78} height={34} rx={4} fill="#292c36" />
                     <text x={1255} y={503} fontSize={16} textAnchor="middle" stroke="none" fill="#9fe7bd">
                         OPEN

@@ -431,8 +431,10 @@ progression. The room has a whiteboard showing `💰 + 📈 + 🧮 = success` on
 with a PC and monitor plus drawers, and a safe and exit door on the right.
 
 - The safe has a visible keypad and opens with the four-digit clue from the PC.
+- Clicking the EBIT money bag in the open safe collects it (removes it from the safe).
 - Clicking the exit door asks whether the player really wants to leave. Choosing Yes causes
-  a loss; choosing No keeps the player in the room.
+  a loss; choosing No keeps the player in the room. If the EBIT was collected, the door
+  instead ends the run with a win ("You successfully stole the EBIT") without confirmation.
 - The door has an exit symbol above it. It has no WebMCP tool or badge requirement.
 - Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
 
