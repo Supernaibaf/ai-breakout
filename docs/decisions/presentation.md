@@ -56,6 +56,16 @@ what a tool call did.
 - With the lights off, the bot's eyes glow cyan: a copy of the eyes is drawn above the dark
   overlay with the same transform as the bot, so it follows the bot's movement.
 
+- Walking through: starts by itself 0.6 s after the door has finished opening and zooms the whole drawing (scale 6 around
+  the doorway centre, 1.1 s) and fades a warm light (`#fff6d6`) over the screen; then `App`
+  switches to the reception, which fades in. `App` owns only which room is shown; each room
+  keeps its own state. Skipped under reduced motion.
+- Zühlke logo on the right wall: the reception's purple square, large (about a third of the
+  wall height), in true perspective. Its corners come from the right wall's edges and their
+  vanishing point, with depth foreshortened for a camera 2.5 wall heights from the back wall.
+  Each letter is placed with its own SVG matrix (the local slice of the perspective), since
+  SVG has no projective transform.
+
 ## Speech bubbles
 
 - Objects talk through a comic-style speech bubble drawn in the room's hand-drawn style:
@@ -74,6 +84,8 @@ what a tool call did.
   room-specific gradients in its own `<defs>`. Only one room is on screen at a time, so the
   filter ids do not clash.
 - `src/drawing/Hint.tsx` is the bottom-right context hint (used by the entry).
+- All SVG `<text>` (logos, screen text, labels, notes, speech bubbles, neon code) has
+  `className={'select-none'}`, so clicking or dragging over the drawing never selects text.
 
 ## Reception
 
@@ -110,10 +122,17 @@ what a tool call did.
   70% opacity) so it stays in the background instead of drawing the eye.
 - Round desk: a ring with an open middle (as in the photos). Through the opening the inside
   of the back cabinets and the receptionist's chair show; the counter top is a white ring
-  around it. The large monitor stands on the front right of the ring (no keyboard), with a badge reader built into its bottom bezel that marks where the badge goes (LED amber while waiting, cyan with a badge, green once elevated). The Sugus box sits on the left of the counter.
+  around it. The large monitor stands on the front right of the ring (no keyboard), with a badge reader built into its bottom bezel that marks where the badge goes (LED amber while waiting, cyan with a badge, green once elevated). The Sugus box sits on the left of the counter, with a handwritten "take a sugus :)" note
+  taped to the desk front below it.
 - Reception computer: a large monitor with bold 16-unit screen text so the badge admin is
   readable. Elevating shows "ELEVATING…" with a filling progress bar, then the screen flashes
   and stays green ("STAFF / all areas").
+- Walking out: 1.2 s after the glass doors have opened, the reception zooms (scale 6 around
+  the doors' centre, 1.1 s) while a warm light fades over the screen; then `App` switches to
+  the mailbox area, which fades in. Same pattern as the entry; skipped under reduced motion.
+- Disco mode turns the room lights off while it lasts (the wall switch keeps its state, so
+  they come back afterwards) and makes both Christmas trees blink, alternate bulbs out of step,
+  even if their switch is off.
 - Disco mode: a mirror ball (radial-gradient sphere, facet lines that slide to fake a spin,
   twinkling highlights) slides down from above the ceiling to (840, 405) under the
   chandelier. Lights: a full-room wash cycling through six colours at 16% opacity, six

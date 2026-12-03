@@ -31,6 +31,8 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
 | 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
+| 16  | [Entry to reception](#16-entry-to-reception)                                   | done             |
+| 17  | [Reception to mailbox area](#17-reception-to-mailbox-area)                     | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -230,7 +232,8 @@ Requested directly by the user (2026-12-03).
   by itself 2 seconds after the disco ball is down.
 - On: a mirror ball comes down from the ceiling under the chandelier and spins; coloured beams
   sweep the room, mirror-ball spots twinkle and the room is washed in cycling colours. Off: the
-  ball goes back up and the lights fade out. Works with room lights on or off.
+  ball goes back up and the lights fade out. During the party the room lights go dark and the
+  Christmas trees blink; afterwards both return to their switch states.
 - Not part of the badge puzzle; just for fun.
 - Tool contract: [WebMCP](decisions/webmcp.md#year-end-party-reception).
 
@@ -279,17 +282,47 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; `/#mailbox-area`
 checked in a browser.
 
+### 16. Entry to reception
+
+Requested directly by the user (2026-12-03).
+
+- As soon as the entry door has opened (`open_door`), the player walks through by
+  themselves: after a 0.6 s pause to let the light fall in, the room zooms into the doorway
+  (1.1 s) while the warm light behind the door fills the screen, then the reception fades in
+  (0.9 s). No click needed.
+- The URL becomes `#reception` (replaced, no new history entry), so a reload stays in the
+  reception; `/#reception` still opens it directly.
+- Reduced motion: no zoom or fade, the room switches at once.
+- The entry's right wall gets a large Zühlke logo like the reception's, in true perspective
+  (lettering included).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 17. Reception to mailbox area
+
+Requested directly by the user (2026-12-03).
+
+- Once the reception's glass doors have opened (elevated badge dropped on them, "Access
+  granted. You're in!"), the player walks through by themselves after a 1.2 s pause: the
+  reception zooms into the glass doors (1.1 s) while their warm light fills the screen, then
+  the mailbox area fades in (0.9 s) with its hint. Same animation as entry → reception.
+- The URL becomes `#mailbox-area` (replaced), so a reload stays there; `/#mailbox-area` still
+  opens it directly. Reduced motion: the room switches at once.
+- `MailboxArea.tsx` is unchanged; its hint stays in `App` as before.
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
 ## Architecture
 
-| Area                | Responsibility                                                         |
-| ------------------- | ---------------------------------------------------------------------- |
-| `src/App.tsx`       | Page composition; `#reception` and `#mailbox-area` preview those rooms |
-| `src/square/`       | The square and its animations                                          |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint        |
-| `src/entry/`        | Entry drawing and speech bubbles                                       |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                   |
-| `src/mailbox-area/` | Mailbox area drawing                                                   |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                |
+| Area                | Responsibility                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/App.tsx`       | Current room and the walk between them (entry → reception → mailbox area); hashes open a room directly |
+| `src/square/`       | The square and its animations                                                                          |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
+| `src/entry/`        | Entry drawing and speech bubbles                                                                       |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
+| `src/mailbox-area/` | Mailbox area drawing                                                                                   |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 

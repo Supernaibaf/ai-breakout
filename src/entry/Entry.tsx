@@ -8,6 +8,7 @@
 
 import { type KeyboardEvent, useEffect, useState } from 'react';
 
+import Hint from '../drawing/Hint';
 import { INK, SketchDefs } from '../drawing/sketch';
 
 /** How long a speech bubble stays visible. */
@@ -15,6 +16,13 @@ const SPEECH_MS = 4000;
 
 /** How long the door takes to swing open. */
 const DOOR_OPEN_MS = 700;
+
+/** Pause after the door has swung open, so its light can fall into the room before the player walks through. */
+const ENTER_PAUSE_MS = 600;
+/** How long walking through the open door takes: zoom into the doorway while its light fills the screen. */
+const ENTER_MS = 1100;
+/** Centre of the doorway, where the walk-through zoom heads. */
+const DOORWAY_CENTRE = { x: 800, y: 545 };
 
 /** Door panel transform: the hinge is on the right (knob on the left), so opening squeezes the panel to the right. */
 const DOOR_PANEL_STYLE = {
@@ -57,14 +65,17 @@ function nextSpeech(text: string) {
 type EntryProps = {
     /** Door code shown as neon on the left wall when the lights are off. */
     neonCode: string;
+    /** Called once the player has walked through the door, which starts by itself shortly after it opens. */
+    onEnter?: () => void;
 };
 
-export default function Entry({ neonCode }: EntryProps) {
+export default function Entry({ neonCode, onEnter }: EntryProps) {
     /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
     const [lightsOn, setLightsOn] = useState(true);
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
     const [doorOpen, setDoorOpen] = useState(false);
     const [botMoved, setBotMoved] = useState(false);
+    const [entering, setEntering] = useState(false);
 
     useEffect(() => {
         if (!doorSpeech) {
@@ -77,6 +88,26 @@ export default function Entry({ neonCode }: EntryProps) {
     function handleDoorClick() {
         setDoorSpeech(nextSpeech(doorOpen ? 'The door is open.' : "You can't unlock electronic locks."));
     }
+
+    // As soon as the door has opened, the player walks through by themselves: after a short pause the room
+    // zooms into the doorway while its light fills the screen (skipped under reduced motion).
+    useEffect(() => {
+        if (!doorOpen || !onEnter) {
+            return;
+        }
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const timer = setTimeout(() => (reducedMotion ? onEnter() : setEntering(true)), DOOR_OPEN_MS + ENTER_PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [doorOpen, onEnter]);
+
+    // Hand over to the next room once the walk-through animation has finished
+    useEffect(() => {
+        if (!entering || !onEnter) {
+            return;
+        }
+        const timer = setTimeout(onEnter, ENTER_MS);
+        return () => clearTimeout(timer);
+    }, [entering, onEnter]);
 
     useEffect(() => {
         const modelContext = document.modelContext;
@@ -155,84 +186,214 @@ export default function Entry({ neonCode }: EntryProps) {
     }, [botMoved]);
 
     return (
-        <svg
-            viewBox="0 0 1600 1000"
-            preserveAspectRatio="xMidYMid meet"
-            className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="group"
-            aria-label={
-                botMoved
-                    ? 'A room with a locked door on the back wall, a light switch beside it, a cleaning bot on the floor and a lamp on the left wall.'
-                    : 'A room with a locked door on the back wall, a cleaning bot standing beside it and a lamp on the left wall.'
-            }
-        >
-            <SketchDefs />
-            <defs>
-                <linearGradient id="lamp-light" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#ffd84d" stopOpacity={0.55} />
-                    <stop offset="1" stopColor="#ffd84d" stopOpacity={0} />
-                </linearGradient>
-                {/* Light falling through the open door: bright at the threshold, fading towards the viewer */}
-                <linearGradient id="door-light" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#fff1b8" stopOpacity={0.85} />
-                    <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
-                </linearGradient>
-            </defs>
-
-            {/* Colour washes under the ink lines */}
-            <g filter="url(#wash)" opacity={0.9}>
-                <polygon points="-3000,-4000 4600,-4000 4600,-1792 1040,220 560,220 -3000,-1792" fill="#f3e7cf" />
-                <polygon points="-3000,-1792 560,220 560,760 -1943,3000 -3000,3000" fill="#b9d6e3" />
-                <polygon points="4600,-1792 1040,220 1040,760 3543,3000 4600,3000" fill="#a6c8da" />
-                <polygon points="560,220 1040,220 1040,760 560,760" fill="#d6e8ef" />
-                <polygon points="-1943,3000 3543,3000 1040,760 560,760" fill="#d8b28a" />
-                {/* Dark doorway behind the door panel, visible once the door swings open */}
-                <polygon points="690,760 690,330 910,330 910,760" fill="#2b2b3a" />
-                <polygon
-                    points="690,760 690,330 910,330 910,760"
-                    fill="#c4553b"
-                    style={{ ...DOOR_PANEL_STYLE, transform: doorOpen ? 'scaleX(0.22)' : 'none' }}
-                />
-                {lightsOn && <polygon points="222,336 290,322 470,820 60,860" fill="url(#lamp-light)" />}
-            </g>
-
-            <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+        <>
+            <svg
+                viewBox="0 0 1600 1000"
+                preserveAspectRatio="xMidYMid meet"
+                className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
+                role="group"
+                aria-label={
+                    botMoved
+                        ? 'A room with a locked door on the back wall, a light switch beside it, a cleaning bot on the floor and a lamp on the left wall.'
+                        : 'A room with a locked door on the back wall, a cleaning bot standing beside it and a lamp on the left wall.'
+                }
             >
-                {/* Room edges */}
-                <path d="M -3000 -1792 L 560 220 L 560 760 L -1943 3000" />
-                <path d="M 4600 -1792 L 1040 220 L 1040 760 L 3543 3000" />
-                <path d="M 560 220 L 1040 220" />
-                <path d="M 560 760 L 1040 760" />
+                <SketchDefs />
+                <defs>
+                    <linearGradient id="lamp-light" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#ffd84d" stopOpacity={0.55} />
+                        <stop offset="1" stopColor="#ffd84d" stopOpacity={0} />
+                    </linearGradient>
+                    {/* Light falling through the open door: bright at the threshold, fading towards the viewer */}
+                    <linearGradient id="door-light" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#fff1b8" stopOpacity={0.85} />
+                        <stop offset="1" stopColor="#fff1b8" stopOpacity={0} />
+                    </linearGradient>
+                </defs>
 
-                <Door open={doorOpen} onClick={handleDoorClick} />
-                <LightSwitch on={lightsOn} reachable={botMoved} onToggle={() => setLightsOn((on) => !on)} />
-                <WallLamp on={lightsOn} />
-                {/* Drawn after the switch so it hides it until it drives away */}
-                <CleaningBot moved={botMoved} />
+                {/* Everything zooms into the doorway when the player walks through the open door */}
+                <g
+                    style={{
+                        transformBox: 'view-box',
+                        transformOrigin: `${DOORWAY_CENTRE.x}px ${DOORWAY_CENTRE.y}px`,
+                        transition: `transform ${ENTER_MS}ms ease-in`,
+                        transform: entering ? 'scale(6)' : 'none',
+                    }}
+                >
+                    {/* Colour washes under the ink lines */}
+                    <g filter="url(#wash)" opacity={0.9}>
+                        <polygon
+                            points="-3000,-4000 4600,-4000 4600,-1792 1040,220 560,220 -3000,-1792"
+                            fill="#f3e7cf"
+                        />
+                        <polygon points="-3000,-1792 560,220 560,760 -1943,3000 -3000,3000" fill="#b9d6e3" />
+                        <polygon points="4600,-1792 1040,220 1040,760 3543,3000 4600,3000" fill="#a6c8da" />
+                        <polygon points="560,220 1040,220 1040,760 560,760" fill="#d6e8ef" />
+                        <polygon points="-1943,3000 3543,3000 1040,760 560,760" fill="#d8b28a" />
+                        {/* Dark doorway behind the door panel, visible once the door swings open */}
+                        <polygon points="690,760 690,330 910,330 910,760" fill="#2b2b3a" />
+                        <polygon
+                            points="690,760 690,330 910,330 910,760"
+                            fill="#c4553b"
+                            style={{ ...DOOR_PANEL_STYLE, transform: doorOpen ? 'scaleX(0.22)' : 'none' }}
+                        />
+                        {lightsOn && <polygon points="222,336 290,322 470,820 60,860" fill="url(#lamp-light)" />}
+                    </g>
+
+                    <g
+                        filter="url(#hand-drawn)"
+                        fill="none"
+                        stroke={INK}
+                        strokeWidth={4}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        {/* Room edges */}
+                        <path d="M -3000 -1792 L 560 220 L 560 760 L -1943 3000" />
+                        <path d="M 4600 -1792 L 1040 220 L 1040 760 L 3543 3000" />
+                        <path d="M 560 220 L 1040 220" />
+                        <path d="M 560 760 L 1040 760" />
+
+                        <Door open={doorOpen} onClick={handleDoorClick} />
+                        <LightSwitch on={lightsOn} reachable={botMoved} onToggle={() => setLightsOn((on) => !on)} />
+                        <WallLamp on={lightsOn} />
+                        {/* Drawn after the switch so it hides it until it drives away */}
+                        <CleaningBot moved={botMoved} />
+                    </g>
+                    <ZuehlkeLogo />
+
+                    <rect
+                        x={-3000}
+                        y={-4000}
+                        width={7600}
+                        height={7000}
+                        fill="#0b1030"
+                        opacity={lightsOn ? 0 : 0.85}
+                        pointerEvents="none"
+                    />
+                    {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
+                    <DoorLight open={doorOpen} />
+                    <BotEyesGlow moved={botMoved} visible={!lightsOn} />
+                    <NeonCode code={neonCode} visible={!lightsOn} />
+                    {/* Live region: screen readers announce what the door says */}
+                    <g aria-live="polite">
+                        {doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}
+                    </g>
+                </g>
+                {/* The light behind the door fills the screen as the player steps through */}
+                <rect
+                    x={-3000}
+                    y={-4000}
+                    width={7600}
+                    height={7000}
+                    fill="#fff6d6"
+                    opacity={entering ? 1 : 0}
+                    pointerEvents="none"
+                    style={{ transition: `opacity ${ENTER_MS}ms ease-in` }}
+                />
+            </svg>
+            <Hint>You are a burglar breaking into Zühlke.</Hint>
+        </>
+    );
+}
+
+/** Right wall edges: from the back wall's corners (1040, 220) and (1040, 760) towards the viewer. */
+const WALL_TOP_SLOPE = (-1792 - 220) / (4600 - 1040);
+const WALL_BOTTOM_SLOPE = (3000 - 760) / (3543 - 1040);
+/** Where the right wall's edges meet: the vanishing point of its horizontal lines. */
+const WALL_VANISHING_X = 1040 + (760 - 220) / (WALL_TOP_SLOPE - WALL_BOTTOM_SLOPE);
+/** Screen distance from the vanishing point per pixel of wall height (constant in one-point perspective). */
+const WALL_SPREAD = (1040 - WALL_VANISHING_X) / 540;
+/** Camera distance to the back wall in wall heights: sets how strongly depth is foreshortened. */
+const CAMERA_DISTANCE = 2.5;
+
+/** Logo on the right wall: its front edge's screen x, its size and its top edge in wall heights. */
+const WALL_LOGO = { frontX: 1520, size: 0.32, top: 0.75 };
+
+/**
+ * Screen point for a point on the logo, in logo units: x 0–100 from its back edge to its front
+ * edge, y 0–100 from top to bottom. Depth is converted with real perspective, so equal steps
+ * along the wall get wider towards the viewer.
+ */
+function wallLogoPoint(logoX: number, logoY: number) {
+    const focal = CAMERA_DISTANCE * 540;
+    const frontDepth = (WALL_SPREAD * focal) / (WALL_LOGO.frontX - WALL_VANISHING_X);
+    const depth = frontDepth + WALL_LOGO.size * (1 - logoX / 100);
+    const x = WALL_VANISHING_X + (WALL_SPREAD * focal) / depth;
+    const wallHeight = (x - WALL_VANISHING_X) / WALL_SPREAD;
+    const wallBottom = 760 + WALL_BOTTOM_SLOPE * (x - 1040);
+    const height = WALL_LOGO.top - (logoY / 100) * WALL_LOGO.size;
+    return { x, y: wallBottom - height * wallHeight };
+}
+
+/** SVG matrix that draws logo units around (logoX, logoY) onto the wall: the local slice of the perspective. */
+function wallLogoMatrix(logoX: number, logoY: number) {
+    const origin = wallLogoPoint(logoX, logoY);
+    const right = wallLogoPoint(logoX + 1, logoY);
+    const down = wallLogoPoint(logoX, logoY + 1);
+    return `matrix(${right.x - origin.x} ${right.y - origin.y} ${down.x - origin.x} ${down.y - origin.y} ${origin.x} ${origin.y})`;
+}
+
+/** Approximate glyph widths (in em) of the logo font, to place each letter on its own. */
+const GLYPH_WIDTHS: Record<string, number> = {
+    z: 0.48,
+    ü: 0.56,
+    h: 0.56,
+    l: 0.29,
+    k: 0.52,
+    e: 0.55,
+    m: 0.83,
+    p: 0.56,
+    o: 0.55,
+    w: 0.76,
+    r: 0.41,
+    i: 0.29,
+    n: 0.56,
+    g: 0.5,
+    d: 0.56,
+    s: 0.43,
+    a: 0.53,
+    ' ': 0.3,
+};
+
+/** One line of logo text, centred on logo x 50; every letter gets its own perspective matrix. */
+function WallLogoText({ text, baseline, fontSize }: { text: string; baseline: number; fontSize: number }) {
+    const widths = [...text].map((char) => (GLYPH_WIDTHS[char] ?? 0.55) * fontSize);
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    let x = 50 - total / 2;
+    return [...text].map((char, i) => {
+        const centre = x + widths[i] / 2;
+        x += widths[i];
+        return (
+            <text
+                className={'select-none'}
+                key={i}
+                transform={wallLogoMatrix(centre, baseline)}
+                fontSize={fontSize}
+                textAnchor="middle"
+            >
+                {char}
+            </text>
+        );
+    });
+}
+
+/** Zühlke logo on the right wall, like the reception's: a purple square in the wall's perspective. */
+function ZuehlkeLogo() {
+    const corners = [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 100],
+    ].map(([x, y]) => wallLogoPoint(x, y));
+    return (
+        <g aria-label="Zühlke logo" role="img">
+            <polygon points={corners.map(({ x, y }) => `${x},${y}`).join(' ')} fill="#9461a9" />
+            <g fontFamily="'Trebuchet MS', sans-serif" fill="#ffffff">
+                <WallLogoText text="zühlke" baseline={57.5} fontSize={27.5} />
+                <WallLogoText text="empowering ideas" baseline={75} fontSize={10.6} />
             </g>
-
-            <rect
-                x={-3000}
-                y={-4000}
-                width={7600}
-                height={7000}
-                fill="#0b1030"
-                opacity={lightsOn ? 0 : 0.85}
-                pointerEvents="none"
-            />
-            {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
-            <DoorLight open={doorOpen} />
-            <BotEyesGlow moved={botMoved} visible={!lightsOn} />
-            <NeonCode code={neonCode} visible={!lightsOn} />
-            {/* Live region: screen readers announce what the door says */}
-            <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
-        </svg>
+        </g>
     );
 }
 
@@ -446,6 +607,7 @@ function SpeechBubble({ text }: { text: string }) {
                 strokeLinejoin="round"
             />
             <text
+                className={'select-none'}
                 x={x + width / 2}
                 y={y + padding + fontSize * 0.8}
                 textAnchor="middle"

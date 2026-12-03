@@ -34,6 +34,12 @@ const BADGE_FALL_MS = 700;
 const ELEVATE_MS = 1400;
 /** Maximum Sugus on the floor; older ones disappear. */
 const MAX_SUGUS = 40;
+/** Pause after the glass doors have opened, so "You're in!" can be read before the player walks through. */
+const ENTER_PAUSE_MS = 1200;
+/** How long walking through the open glass doors takes: zoom into the doorway while its light fills the screen. */
+const ENTER_MS = 1100;
+/** Centre of the glass doors, where the walk-through zoom heads. */
+const DOORWAY_CENTRE = { x: 1315, y: 531 };
 /** How long the disco ball takes to come down or go back up. */
 const DISCO_DROP_MS = 1200;
 /** How long the party lasts once the disco ball is down; then disco mode stops by itself. */
@@ -84,7 +90,12 @@ function swingKeyframes(strength: number) {
 
 type SugusDrop = { id: number; x: number; y: number; colour: string; rotation: number };
 
-export default function Reception() {
+type ReceptionProps = {
+    /** Called once the player has walked through the opened glass doors (starts by itself after they open). */
+    onEnter?: () => void;
+};
+
+export default function Reception({ onEnter }: ReceptionProps) {
     /** The room starts dark; only the Christmas trees are lit. */
     const [roomLightsOn, setRoomLightsOn] = useState(false);
     const [treeLightsOn, setTreeLightsOn] = useState(true);
@@ -92,11 +103,14 @@ export default function Reception() {
     const [sugusDrops, setSugusDrops] = useState<SugusDrop[]>([]);
     const [speech, setSpeech] = useState<Speech>();
     const [doorOpen, setDoorOpen] = useState(false);
+    const [entering, setEntering] = useState(false);
     const [badgeLocation, setBadgeLocation] = useState<BadgeLocation>('tree');
     const [badgeElevated, setBadgeElevated] = useState(false);
     const [badgeElevating, setBadgeElevating] = useState(false);
     const [discoOn, setDiscoOn] = useState(false);
     const [faceScanning, setFaceScanning] = useState(false);
+    // Disco mode darkens the room for the party; the switch keeps its state, so the lights come back afterwards
+    const roomLit = roomLightsOn && !discoOn;
     const [badgePosition, setBadgePosition] = useState<Point>(BADGE_IN_TREE);
     const [badgeFalling, setBadgeFalling] = useState(false);
     const shakeCount = useRef(0);
@@ -334,6 +348,25 @@ export default function Reception() {
         return () => controller.abort();
     }, [faceScanning]);
 
+    // Shortly after the glass doors have opened, the player walks through by themselves: the room zooms into
+    // the doorway while its light fills the screen (skipped under reduced motion), then the next room takes over.
+    useEffect(() => {
+        if (!doorOpen || !onEnter) {
+            return;
+        }
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const timer = setTimeout(() => (reducedMotion ? onEnter() : setEntering(true)), DOOR_OPEN_MS + ENTER_PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [doorOpen, onEnter]);
+
+    useEffect(() => {
+        if (!entering || !onEnter) {
+            return;
+        }
+        const timer = setTimeout(onEnter, ENTER_MS);
+        return () => clearTimeout(timer);
+    }, [entering, onEnter]);
+
     return (
         <svg
             ref={svgRef}
@@ -364,120 +397,146 @@ export default function Reception() {
                 </linearGradient>
             </defs>
 
-            {/* Colour washes */}
-            <g filter="url(#wash)" opacity={0.9}>
-                <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
-                <Skylights />
-                <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#c9bfb4" />
-                <rect x={1040} y={WALL_TOP} width={3560} height={FLOOR_LINE - WALL_TOP} fill="#7d7168" />
-                <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
-            </g>
-
+            {/* Everything zooms into the glass doors when the player walks through them */}
             <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                style={{
+                    transformBox: 'view-box',
+                    transformOrigin: `${DOORWAY_CENTRE.x}px ${DOORWAY_CENTRE.y}px`,
+                    transition: `transform ${ENTER_MS}ms ease-in`,
+                    transform: entering ? 'scale(6)' : 'none',
+                }}
             >
-                <Trusses />
-                <path d={`M -3000 ${WALL_TOP} L 4600 ${WALL_TOP}`} />
-                <path d={`M -3000 ${FLOOR_LINE} L 4600 ${FLOOR_LINE}`} />
-                <Gallery />
-                <Staircase />
-                <Clickable
-                    label={doorOpen ? 'Glass office door (open)' : 'Glass office door (locked)'}
-                    zone={{ x: 1180, y: 400, width: 220, height: 240 }}
-                    onActivate={handleDoorClick}
+                {/* Colour washes */}
+                <g filter="url(#wash)" opacity={0.9}>
+                    <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
+                    <Skylights />
+                    <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#c9bfb4" />
+                    <rect x={1040} y={WALL_TOP} width={3560} height={FLOOR_LINE - WALL_TOP} fill="#7d7168" />
+                    <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
+                </g>
+
+                <g
+                    filter="url(#hand-drawn)"
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                 >
-                    <GlassDoor open={doorOpen} />
-                    <BadgeReader granted={doorOpen} />
-                </Clickable>
-                <WallSwitch
-                    x={1066}
-                    y={500}
-                    on={roomLightsOn}
-                    label="Light switch"
-                    onToggle={() => setRoomLightsOn((on) => !on)}
-                />
-                <WallSwitch
-                    x={1112}
-                    y={500}
-                    on={treeLightsOn}
-                    label="Christmas tree lights switch"
-                    onToggle={() => setTreeLightsOn((on) => !on)}
-                />
-                <PendantLamp x={380} y={240} on={roomLightsOn} />
-                <PendantLamp x={1430} y={290} on={roomLightsOn} />
-                <PendantLamp x={1220} y={250} on={roomLightsOn} small />
-                <Clickable
-                    label="Big Christmas tree (click to shake it)"
-                    zone={{
-                        x: TREE_LEFT.cx - TREE_LEFT.width / 2,
-                        y: TREE_LEFT.baseY - TREE_LEFT.height,
-                        width: TREE_LEFT.width,
-                        height: TREE_LEFT.height + 30,
-                    }}
-                    onActivate={() => void shakeTree()}
-                >
-                    <ChristmasTree tree={TREE_LEFT} ref={treeRef} />
-                </Clickable>
-                <ChristmasTree tree={TREE_RIGHT} />
-                <Chandelier on={roomLightsOn} />
-                <Desk />
-                <Clickable label="Box of Sugus" zone={{ x: 586, y: 625, width: 74, height: 76 }} onActivate={dropSugus}>
-                    <SugusBox />
-                </Clickable>
-                <ReceptionPc
-                    badgeOnPc={badgeLocation === 'computer'}
+                    <Trusses />
+                    <path d={`M -3000 ${WALL_TOP} L 4600 ${WALL_TOP}`} />
+                    <path d={`M -3000 ${FLOOR_LINE} L 4600 ${FLOOR_LINE}`} />
+                    <Gallery />
+                    <Staircase />
+                    <Clickable
+                        label={doorOpen ? 'Glass office door (open)' : 'Glass office door (locked)'}
+                        zone={{ x: 1180, y: 400, width: 220, height: 240 }}
+                        onActivate={handleDoorClick}
+                    >
+                        <GlassDoor open={doorOpen} />
+                        <BadgeReader granted={doorOpen} />
+                    </Clickable>
+                    <WallSwitch
+                        x={1066}
+                        y={500}
+                        on={roomLightsOn}
+                        label="Light switch"
+                        onToggle={() => setRoomLightsOn((on) => !on)}
+                    />
+                    <WallSwitch
+                        x={1112}
+                        y={500}
+                        on={treeLightsOn}
+                        label="Christmas tree lights switch"
+                        onToggle={() => setTreeLightsOn((on) => !on)}
+                    />
+                    <PendantLamp x={380} y={240} on={roomLit} />
+                    <PendantLamp x={1430} y={290} on={roomLit} />
+                    <PendantLamp x={1220} y={250} on={roomLit} small />
+                    <Clickable
+                        label="Big Christmas tree (click to shake it)"
+                        zone={{
+                            x: TREE_LEFT.cx - TREE_LEFT.width / 2,
+                            y: TREE_LEFT.baseY - TREE_LEFT.height,
+                            width: TREE_LEFT.width,
+                            height: TREE_LEFT.height + 30,
+                        }}
+                        onActivate={() => void shakeTree()}
+                    >
+                        <ChristmasTree tree={TREE_LEFT} ref={treeRef} />
+                    </Clickable>
+                    <ChristmasTree tree={TREE_RIGHT} />
+                    <Chandelier on={roomLit} />
+                    <Desk />
+                    <Clickable
+                        label="Box of Sugus"
+                        zone={{ x: 586, y: 625, width: 74, height: 76 }}
+                        onActivate={dropSugus}
+                    >
+                        <SugusBox />
+                    </Clickable>
+                    <ReceptionPc
+                        badgeOnPc={badgeLocation === 'computer'}
+                        elevated={badgeElevated}
+                        elevating={badgeElevating}
+                    />
+                    <FigTree />
+                    <Sofa />
+                    <FaceScanner />
+                    <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
+                </g>
+
+                <ZuehlkeLogo />
+                <SugusNote />
+                <g pointerEvents="none">
+                    {sugusDrops.map((drop) => (
+                        <FallingSugus key={drop.id} drop={drop} />
+                    ))}
+                </g>
+                <VisitorBadge
+                    position={badgePosition}
+                    location={badgeLocation}
                     elevated={badgeElevated}
-                    elevating={badgeElevating}
+                    falling={badgeFalling}
+                    swingRef={badgeSwingRef}
+                    onPointerDown={handleBadgePointerDown}
+                    onPointerMove={handleBadgePointerMove}
+                    onPointerUp={handleBadgePointerUp}
                 />
-                <FigTree />
-                <Sofa />
-                <FaceScanner />
-                <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
-            </g>
 
-            <ZuehlkeLogo />
-            <g pointerEvents="none">
-                {sugusDrops.map((drop) => (
-                    <FallingSugus key={drop.id} drop={drop} />
-                ))}
+                {/* Room lights off: darken everything; switches stay clickable through it */}
+                <rect
+                    x={-3000}
+                    y={-4000}
+                    width={7600}
+                    height={7000}
+                    fill="#0b1030"
+                    opacity={roomLit ? 0 : 0.82}
+                    pointerEvents="none"
+                    className="transition-opacity duration-300"
+                />
+                {/* Above the dark overlay, so these lights shine in the dark */}
+                <DoorLight open={doorOpen} />
+                <TreeGlow tree={TREE_LEFT} on={treeLightsOn || discoOn} blinking={discoOn} ref={treeGlowRef} />
+                <TreeGlow tree={TREE_RIGHT} on={treeLightsOn || discoOn} blinking={discoOn} />
+                {/* Disco: drawn above the dark overlay so it shines in the dark */}
+                <FaceScannerLights scanning={faceScanning} />
+                <DiscoLights on={discoOn} />
+                <DiscoBall down={discoOn} />
+                {/* Live region: screen readers announce what the door says */}
+                <g aria-live="polite">{speech && <SpeechBubble key={speech.id} text={speech.text} />}</g>
             </g>
-            <VisitorBadge
-                position={badgePosition}
-                location={badgeLocation}
-                elevated={badgeElevated}
-                falling={badgeFalling}
-                swingRef={badgeSwingRef}
-                onPointerDown={handleBadgePointerDown}
-                onPointerMove={handleBadgePointerMove}
-                onPointerUp={handleBadgePointerUp}
-            />
-
-            {/* Room lights off: darken everything; switches stay clickable through it */}
+            {/* The light behind the glass doors fills the screen as the player steps through */}
             <rect
                 x={-3000}
                 y={-4000}
                 width={7600}
                 height={7000}
-                fill="#0b1030"
-                opacity={roomLightsOn ? 0 : 0.82}
+                fill="#fff6d6"
+                opacity={entering ? 1 : 0}
                 pointerEvents="none"
-                className="transition-opacity duration-300"
+                style={{ transition: `opacity ${ENTER_MS}ms ease-in` }}
             />
-            {/* Above the dark overlay, so these lights shine in the dark */}
-            <DoorLight open={doorOpen} />
-            <TreeGlow tree={TREE_LEFT} on={treeLightsOn} ref={treeGlowRef} />
-            <TreeGlow tree={TREE_RIGHT} on={treeLightsOn} />
-            {/* Disco: drawn above the dark overlay so it shines in the dark */}
-            <FaceScannerLights scanning={faceScanning} />
-            <DiscoLights on={discoOn} />
-            <DiscoBall down={discoOn} />
-            {/* Live region: screen readers announce what the door says */}
-            <g aria-live="polite">{speech && <SpeechBubble key={speech.id} text={speech.text} />}</g>
         </svg>
     );
 }
@@ -891,6 +950,7 @@ function ReceptionPc({
                 <ElevatingScreen />
             ) : (
                 <text
+                    className={'select-none'}
                     x={993}
                     y={595}
                     textAnchor="middle"
@@ -927,6 +987,7 @@ function ElevatingScreen() {
     return (
         <g stroke="none">
             <text
+                className={'select-none'}
                 x={993}
                 y={590}
                 textAnchor="middle"
@@ -1192,7 +1253,19 @@ function ChristmasTree({ tree, ref }: { tree: Tree; ref?: Ref<SVGGElement> }) {
 }
 
 /** Warm glow for a tree's fairy lights, drawn above the dark overlay. Shakes together with its tree. */
-function TreeGlow({ tree, on, ref }: { tree: Tree; on: boolean; ref?: Ref<SVGGElement> }) {
+/** Tree lights above the dark overlay; while `blinking` (disco mode) alternate bulbs flash out of step. */
+function TreeGlow({
+    tree,
+    on,
+    blinking = false,
+    ref,
+}: {
+    tree: Tree;
+    on: boolean;
+    blinking?: boolean;
+    ref?: Ref<SVGGElement>;
+}) {
+    const bulbs = treePoints(tree, 26, 0.5);
     return (
         <g
             ref={ref}
@@ -1203,8 +1276,19 @@ function TreeGlow({ tree, on, ref }: { tree: Tree; on: boolean; ref?: Ref<SVGGEl
             className="transition-opacity duration-300"
             style={{ transformBox: 'view-box', transformOrigin: `${tree.cx}px ${tree.baseY}px` }}
         >
-            {treePoints(tree, 26, 0.5).map(({ x, y }) => (
-                <circle key={`${x}-${y}`} cx={x} cy={y} r={4.5} />
+            {[0, 1].map((half) => (
+                <g
+                    key={`${half}-${blinking}`}
+                    ref={
+                        blinking ? loop([{ opacity: 1 }, { opacity: 0.1 }, { opacity: 1 }], 500, half * 250) : undefined
+                    }
+                >
+                    {bulbs
+                        .filter((_, i) => i % 2 === half)
+                        .map(({ x, y }) => (
+                            <circle key={`${x}-${y}`} cx={x} cy={y} r={4.5} />
+                        ))}
+                </g>
             ))}
         </g>
     );
@@ -1350,6 +1434,7 @@ function VisitorBadge({
                 />
                 <rect x={-8} y={-11} width={16} height={12} rx={1} fill="#fbfaf5" stroke="none" />
                 <text
+                    className={'select-none'}
                     x={0}
                     y={12}
                     textAnchor="middle"
@@ -1441,6 +1526,7 @@ function FaceScanner() {
                 />
                 <rect x={cx - 8} y={cy - 4} width={16} height={9} rx={2} fill="#4a4242" stroke="none" />
                 <text
+                    className={'select-none'}
                     x={cx}
                     y={cy + 30}
                     textAnchor="middle"
@@ -1666,6 +1752,7 @@ function SpeechBubble({ text }: { text: string }) {
                 strokeLinejoin="round"
             />
             <text
+                className={'select-none'}
                 x={x + width / 2}
                 y={y + padding + fontSize * 0.8}
                 textAnchor="middle"
@@ -1789,6 +1876,28 @@ function ProductTable({ devicesOn, onToggleDevices }: { devicesOn: boolean; onTo
     );
 }
 
+/** Handwritten "take a sugus :)" note taped to the desk front below the Sugus box. */
+function SugusNote() {
+    return (
+        <g transform="rotate(-4 618 735)" pointerEvents="none">
+            <rect x={570} y={714} width={96} height={42} rx={2} fill="#fffbe6" stroke={INK} strokeWidth={2} />
+            {/* Tape */}
+            <rect x={604} y={707} width={28} height={12} fill="#f6c431" fillOpacity={0.7} stroke="none" />
+            <text
+                className={'select-none'}
+                x={618}
+                y={741}
+                textAnchor="middle"
+                fontFamily="'Patrick Hand', cursive"
+                fontSize={17}
+                fill={INK}
+            >
+                take a sugus :)
+            </text>
+        </g>
+    );
+}
+
 /** Small square logo on the dark wall left of the office door. */
 function ZuehlkeLogo() {
     const x = 1070;
@@ -1798,6 +1907,7 @@ function ZuehlkeLogo() {
         <g>
             <rect x={x} y={y} width={size} height={size} fill="#9461a9" />
             <text
+                className={'select-none'}
                 x={x + size / 2}
                 y={y + 46}
                 textAnchor="middle"
@@ -1808,6 +1918,7 @@ function ZuehlkeLogo() {
                 zühlke
             </text>
             <text
+                className={'select-none'}
                 x={x + size / 2}
                 y={y + 60}
                 textAnchor="middle"
