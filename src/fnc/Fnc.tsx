@@ -365,13 +365,17 @@ function Desk({
 }) {
     return (
         <g>
-            <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#e8e4da" />
-            <path d="M 520 702 L 1096 702 L 1070 924 L 544 924 Z" fill="#8a6c54" />
-            <path d="M 559 718 L 773 718 L 773 842 L 559 842 Z" fill="#b18c6c" />
-            <path d="M 793 718 L 1015 718 L 1015 842 L 793 842 Z" fill="#b18c6c" />
-            <path d="M 559 780 L 773 780 M 793 780 L 1015 780" strokeWidth={3} />
-            <path d="M 648 750 L 683 750 M 882 750 L 917 750 M 648 812 L 683 812 M 882 812 L 917 812" strokeWidth={4} />
-            <path d="M 585 924 L 570 985 M 1030 924 L 1048 985" strokeWidth={8} />
+            <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#f7f6f0" />
+            <path d="M 520 638 L 1084 638 L 1091 648 L 512 648 Z" fill="#ffffff" />
+            <path d="M 560 702 L 598 702 L 603 916 L 566 916 Z" fill="#aeb2b4" />
+            <path d="M 1007 702 L 1045 702 L 1050 916 L 1013 916 Z" fill="#aeb2b4" />
+            <path
+                d="M 560 702 L 598 702 L 598 720 L 560 720 Z M 1007 702 L 1045 702 L 1045 720 L 1007 720 Z"
+                fill="#888e91"
+            />
+            <path d="M 510 916 L 650 916 L 661 930 L 500 930 Z" fill="#9da2a5" />
+            <path d="M 963 916 L 1103 916 L 1114 930 L 953 930 Z" fill="#9da2a5" />
+            <path d="M 520 918 L 638 918 M 973 918 L 1091 918" stroke="#d4d7d8" strokeWidth={3} />
 
             <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
             <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />

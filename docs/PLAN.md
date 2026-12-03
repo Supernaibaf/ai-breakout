@@ -429,8 +429,8 @@ bubble checked in a browser.
 ### 24. Finance & Controlling room
 
 Standalone preview at `/#fnc`, styled like the reception; not yet connected to room
-progression. The room has a whiteboard showing `💰 + 📈 + 🧮 = success` on the left, a central desk
-with a PC and monitor plus drawers, and a safe and exit door on the right.
+progression. The room has a whiteboard showing `💰 + 📈 + 🧮 = success` on the left, a central
+white sit-stand desk with a PC and monitor, and a safe and exit door on the right.
 
 - The safe has a visible keypad and opens with the four-digit clue from the PC.
 - Clicking the EBIT money bag in the open safe collects it (removes it from the safe).

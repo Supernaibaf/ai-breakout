@@ -296,9 +296,9 @@ what a tool call did.
   switch beneath the clocks between the whiteboard and PC toggles room lighting as in the
   reception; in the dark, the clock hands and exit sign remain illuminated. When the PC is
   powered on, its screen and power-button light also remain illuminated above the dark overlay.
-- Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a desk with PC/monitor and
-  drawers in the middle, and a keypad safe with an exit door on the right. Put an exit symbol
-  above the door.
+- Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a white sit-stand desk
+  with PC/monitor and no drawers in the middle, and a keypad safe with an exit door on the
+  right. Put an exit symbol above the door.
 - Keep interactions local to the room. The visible keypad accepts four digits; `2107` opens
   the safe, revealing a money bag labelled `EBIT`; other entries leave it locked with feedback.
 - Clicking the EBIT bag in the open safe collects it and removes it from the safe.
