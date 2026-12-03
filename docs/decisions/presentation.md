@@ -81,7 +81,7 @@ what a tool call did.
   the vanishing point at (800, 470); ceiling meets the back wall at y 230, floor at y 640.
   Wall, floor and ceiling washes extend far beyond the viewBox like in the entry.
 - Objects that a later puzzle will use are separate components: `ReceptionPc`,
-  `BadgeEncoder`, `GlassDoor`, `BadgeReader`.
+  `GlassDoor`, `BadgeReader`.
 - Decorations: Sugus box on the counter, two Christmas trees, sample-product table bottom
   right, square Zühlke logo on the wall left of the office door. No context hint in this room.
 - Two wall switches (room lighting, Christmas-tree lighting) with the same
@@ -110,6 +110,9 @@ what a tool call did.
 - Ceiling: painted steel as in the photos (lattice trusses along the skylights, cross girders
   with a zigzag web, two hanging ceiling panels), but muted (grey outline, light-grey core,
   70% opacity) so it stays in the background instead of drawing the eye.
+- Round desk: a ring with an open middle (as in the photos). Through the opening the inside
+  of the back cabinets and the receptionist's chair show; the counter top is a white ring
+  around it. The large monitor stands on the front right of the ring (no keyboard), with a badge reader built into its bottom bezel that marks where the badge goes (LED amber while waiting, cyan with a badge, green once elevated). The Sugus box sits on the left of the counter.
 - Reception computer: a large monitor with bold 16-unit screen text so the badge admin is
   readable. Elevating shows "ELEVATING…" with a filling progress bar, then the screen flashes
   and stays green ("STAFF / all areas").
