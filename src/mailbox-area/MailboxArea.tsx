@@ -369,7 +369,7 @@ export default function MailboxArea() {
             preserveAspectRatio="xMidYMid meet"
             className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
             role="group"
-            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zühlke logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it, nodding along to a podcast on his earphones (unless the coffee machine went off and he slipped in the coffee) and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
+            aria-label="An office mailbox area under an open wooden ceiling, with a printer waiting for an employee name, with the purple Zelkea logo on the left wall: in front a terminal, a printer and a white mailbox shelf with letters, parcels and a pink bunny; on the right a glass elevator tower with a janitor in front of it, nodding along to a podcast on his earphones (unless the coffee machine went off and he slipped in the coffee) and a stairwell going down behind a black fence, plant shelves on the right wall and an open door to a dark room at the back; through an opening in the ceiling on the left, the first floor with glass rooms, a railing, the IT desk drawers and round lamps; far back a coffee machine with white chairs around a small table."
         >
             <SketchDefs />
 
@@ -529,7 +529,7 @@ function RoomWashes() {
     );
 }
 
-/** Zühlke logo on the left wall: a borderless purple square, about 1 × 1 m, with the wordmark and tagline. */
+/** Zelkea logo on the left wall: a borderless purple square, about 1 × 1 m, with the wordmark and tagline. */
 /** As far forward as the left wall appears on screen; its bottom is level with the mail shelf's top. */
 const LOGO = { z: [3.55, 4.5] as [number, number], y: [-1.25, -0.3] as [number, number], purple: '#8a5aa8' };
 
@@ -557,10 +557,10 @@ function WallLogo() {
             />
             <g transform={matrix} fill="#ffffff" fontFamily="'Helvetica Neue', Arial, sans-serif" textAnchor="middle">
                 <text x={50} y={56} fontSize={24} fontWeight={600}>
-                    zühlke
+                    zelkea
                 </text>
-                <text x={50} y={72} fontSize={8.5} fontWeight={600}>
-                    empowering ideas
+                <text x={50} y={72} fontSize={7.8} fontWeight={600}>
+                    Ideas, engineered.
                 </text>
             </g>
         </g>

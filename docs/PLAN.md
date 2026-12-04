@@ -31,10 +31,14 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 13  | [Reception disco mode](#13-reception-disco-mode)                               | done             |
 | 14  | [Reception face scanner](#14-reception-face-scanner)                           | done             |
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
-| 16  | [Mailbox owners](#16-mailbox-owners)                                           | done             |
-| 17  | [Printer print job](#17-printer-print-job)                                     | done             |
-| 18  | [Janitor's podcast](#18-janitors-podcast)                                      | done             |
-| 19  | [Coffee machine hack](#19-coffee-machine-hack)                                 | done             |
+| 16  | [Entry to reception](#16-entry-to-reception)                                   | done             |
+| 17  | [Reception to mailbox area](#17-reception-to-mailbox-area)                     | done             |
+| 18  | [Home screen](#18-home-screen)                                                 | done             |
+| 19  | [Mailbox owners](#19-mailbox-owners)                                           | done             |
+| 20  | [Printer print job](#20-printer-print-job)                                     | done             |
+| 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
+| 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
+| 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -64,7 +68,7 @@ and no WebMCP tools yet. Requested directly by the user from whiteboard sketches
 
 - Full-screen, hand-drawn room: back wall with a door and knob; light switch
   left of the door; wall lamp on the left wall.
-- A context hint in the bottom-right corner: "You are a burglar breaking into Zühlke."
+- A context hint in the bottom-right corner: "You are a burglar breaking into Zelkea."
 - Layout: [Presentation](decisions/presentation.md#entry).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
@@ -132,7 +136,7 @@ Requested directly by the user.
 
 ### 8. Reception design
 
-Second room, design only: the Zühlke reception, drawn from a photo of the real one. No logic,
+Second room, design only: the Zelkea reception, drawn from a photo of the real one. No logic,
 not linked to the entry; preview with `/#reception` (reload after changing the hash).
 Requested directly by the user.
 
@@ -181,7 +185,7 @@ From more photos of the reception. Requested directly by the user.
   on the left of the desk together with the guest-badge tray on it.
 - Added: a clear box of Sugus on the counter, two decorated Christmas trees (purple and
   white baubles, fairy lights, silver presents), a wooden table with sample products
-  (bottom right) and a small square Zühlke logo above the office door.
+  (bottom right) and a small square Zelkea logo above the office door.
 - Two wall switches left of the badge reader: room lighting and Christmas-tree lighting.
 - Everything stays in `src/reception/Reception.tsx`; no shared code changed (hackathon,
   avoid refactorings that conflict with other branches).
@@ -221,7 +225,7 @@ Requested directly by the user from a photo of the real entrance (2026-12-03).
   and floor beam fade in.
 - A black steel staircase with a landing right above the door: one flight down to the floor
   on the right (behind the right Christmas tree), one flight up off the top.
-- The Zühlke logo moves to the wall left of the door to make room for the landing.
+- The Zelkea logo moves to the wall left of the door to make room for the landing.
 - Puzzle, door messages and WebMCP tools unchanged.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
@@ -234,7 +238,8 @@ Requested directly by the user (2026-12-03).
   by itself 2 seconds after the disco ball is down.
 - On: a mirror ball comes down from the ceiling under the chandelier and spins; coloured beams
   sweep the room, mirror-ball spots twinkle and the room is washed in cycling colours. Off: the
-  ball goes back up and the lights fade out. Works with room lights on or off.
+  ball goes back up and the lights fade out. During the party the room lights go dark and the
+  Christmas trees blink; afterwards both return to their switch states.
 - Not part of the badge puzzle; just for fun.
 - Tool contract: [WebMCP](decisions/webmcp.md#year-end-party-reception).
 
@@ -262,7 +267,7 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
 
 - Deep perspective room (14 m) styled after photos of the real office: open ceiling (wood
   slats, steel beams, a round sprinkler pipe with dry sprinkler heads, pendant lights), white
-  walls with the purple Zühlke logo on the left, oak floor.
+  walls with the purple Zelkea logo on the left, oak floor.
 - Foreground, fronts in one line: terminal (monitor on a desk) against the left wall,
   multifunction printer with an open scanner lid, and the white mailbox shelf (4 × 3 slots with
   name tags, a parcel and a note marked "XXX", above 2 package cells with a big pink
@@ -283,7 +288,53 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; `/#mailbox-area`
 checked in a browser.
 
-### 16. Mailbox owners
+### 16. Entry to reception
+
+Requested directly by the user (2026-12-03).
+
+- As soon as the entry door has opened (`open_door`), the player walks through by
+  themselves: after a 0.6 s pause to let the light fall in, the room zooms into the doorway
+  (1.1 s) while the warm light behind the door fills the screen, then the reception fades in
+  (0.9 s). No click needed.
+- The URL becomes `#reception` (replaced, no new history entry), so a reload stays in the
+  reception; `/#reception` still opens it directly.
+- Reduced motion: no zoom or fade, the room switches at once.
+- The entry's right wall gets a large Zelkea logo like the reception's, in true perspective
+  (lettering included).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 17. Reception to mailbox area
+
+Requested directly by the user (2026-12-03).
+
+- Once the reception's glass doors have opened (elevated badge dropped on them, "Access
+  granted. You're in!"), the player walks through by themselves after a 1.2 s pause: the
+  reception zooms into the glass doors (1.1 s) while their warm light fills the screen, then
+  the mailbox area fades in (0.9 s) with its hint. Same animation as entry → reception.
+- The URL becomes `#mailbox-area` (replaced), so a reload stays there; `/#mailbox-area` still
+  opens it directly. Reduced motion: the room switches at once.
+- `MailboxArea.tsx` is unchanged; its hint stays in `App` as before.
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 18. Home screen
+
+Requested directly by the user (2026-12-03); rewritten as a loading screen the same day.
+
+- The game starts on a loading screen before the entry: Zelkea's main entrance drawn in the
+  rooms' style with a burglar running in, pulsing like a heartbeat, with flickering police
+  lights and a big gradient logotype.
+- No loading tips for now; a small line at the bottom left says whether WebMCP is detected and
+  links the Chrome setup steps and the extension if not. Without WebMCP there is no play button (the AI is needed).
+- A short loading spinner turns into **PLAY**, which opens the entry (URL `#entry`, replaced)
+  with a fade-in. `/#entry` opens the entry directly; no hash opens the home screen. No WebMCP
+  tools on this screen.
+- Layout: [Presentation](decisions/presentation.md#home-screen).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 19. Mailbox owners
 
 First mailbox-area interaction: each mail item in the shelf belongs to a colleague. Clicking it
 (or Enter/Space when focused) shows a speech bubble with whom it belongs to, on the item's own
@@ -296,7 +347,7 @@ side. Requested and approved directly by the user. No WebMCP tools yet.
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; every item's bubble,
 keyboard (Enter), bubble position and 4 s timeout checked in a browser.
 
-### 17. Printer print job
+### 20. Printer print job
 
 The printer next to the mail shelf ([scenario](../scenario1.md#mailbox-room)): clicking it hints
 that it needs an employee name to print the last job in the queue. The agent passes a name with
@@ -316,7 +367,7 @@ the WebMCP tool `start_print_job`. Requested and approved directly by the user.
 on the floor and its bubble, and one active registration checked in a browser. Real agent check in
 Chrome pending.
 
-### 18. Janitor's podcast
+### 21. Janitor's podcast
 
 The janitor is lost in his favourite true-crime podcast, "Break-In Bites", about burglars who look a
 lot like the player. Requested and approved directly by the user.
@@ -330,7 +381,7 @@ lot like the player. Requested and approved directly by the user.
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the four snippets cycle on
 click and the nod runs, checked in a browser.
 
-### 19. Coffee machine hack
+### 22. Coffee machine hack
 
 The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with the WebMCP tool
 `hack_coffee_machine`, run through the terminal. Requested and approved directly by the user.
@@ -353,7 +404,7 @@ The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with 
 `document.modelContext`: both paths, repeated calls, the janitor's poses, puddle, stars and the
 terminal screen checked in a browser. Real agent check in Chrome pending.
 
-### 20. Elevator to the 2nd floor
+### 23. Elevator to the 2nd floor
 
 Once the janitor is knocked out, the burglar can take the elevator. Requested and approved directly
 by the user.
@@ -371,15 +422,16 @@ bubble checked in a browser.
 
 ## Architecture
 
-| Area                | Responsibility                                                         |
-| ------------------- | ---------------------------------------------------------------------- |
-| `src/App.tsx`       | Page composition; `#reception` and `#mailbox-area` preview those rooms |
-| `src/square/`       | The square and its animations                                          |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint        |
-| `src/entry/`        | Entry drawing and speech bubbles                                       |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                   |
-| `src/mailbox-area/` | Mailbox area drawing                                                   |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                |
+| Area                | Responsibility                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`       | Current room and the walk between them (home → entry → reception → mailbox area); hashes open a room directly |
+| `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
+| `src/square/`       | The square and its animations                                                                                 |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                               |
+| `src/entry/`        | Entry drawing and speech bubbles                                                                              |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                          |
+| `src/mailbox-area/` | Mailbox area drawing                                                                                          |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                       |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 
