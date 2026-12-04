@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } 
 import { INK, SketchDefs } from '../drawing/sketch';
 import type { Outcome } from '../end/EndRoom';
 import WorldClocks from './WorldClocks';
+import useDeskHeight from './useDeskHeight';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
@@ -53,6 +54,8 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
+    const deskHeight = useDeskHeight(!confirmExit);
+    const deskOffset = (75 - deskHeight) * 1.2;
 
     const readPcFile = useCallback((fileName: PcFileName) => {
         if (fileName === 'safe_to_open') {
@@ -172,6 +175,19 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                     <stop offset="0.55" stopColor="#ffc640" stopOpacity={0.45} />
                     <stop offset="1" stopColor="#ffc640" stopOpacity={0} />
                 </radialGradient>
+                <mask id="clocks-behind-monitor" maskUnits="userSpaceOnUse" x={0} y={0} width={1600} height={1000}>
+                    <rect width={1600} height={1000} fill="white" />
+                    <rect
+                        x={760}
+                        y={435 + deskOffset}
+                        width={205}
+                        height={142}
+                        rx={9}
+                        fill="black"
+                        stroke="black"
+                        strokeWidth={4}
+                    />
+                </mask>
             </defs>
 
             <g filter="url(#wash)" opacity={0.9}>
@@ -215,6 +231,7 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                     disabled={confirmExit}
                 />
                 <Desk
+                    offset={deskOffset}
                     pcOn={pcOn}
                     showPcFiles={showPcFiles}
                     pcDisplayFile={pcDisplayFile}
@@ -258,11 +275,12 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden={confirmExit}
+                mask="url(#clocks-behind-monitor)"
             >
                 <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
             </g>
             {!roomLightsOn && pcOn && (
-                <g aria-hidden="true" pointerEvents="none">
+                <g aria-hidden="true" pointerEvents="none" transform={`translate(0 ${deskOffset})`}>
                     <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
                     <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />
                     <rect x={693} y={588} width={19} height={19} rx={4} fill="#7ef5d0" stroke={INK} strokeWidth={2} />
@@ -309,12 +327,14 @@ function Whiteboard() {
 }
 
 function Desk({
+    offset,
     pcOn,
     showPcFiles,
     pcDisplayFile,
     onTogglePc,
     disabled,
 }: {
+    offset: number;
     pcOn: boolean;
     showPcFiles: boolean;
     pcDisplayFile: PcFileName | null;
@@ -323,41 +343,42 @@ function Desk({
 }) {
     return (
         <g>
-            <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#f7f6f0" />
-            <path d="M 560 702 L 598 702 L 603 916 L 566 916 Z" fill="#aeb2b4" />
-            <path d="M 1007 702 L 1045 702 L 1050 916 L 1013 916 Z" fill="#aeb2b4" />
-            <path
-                d="M 560 702 L 598 702 L 598 720 L 560 720 Z M 1007 702 L 1045 702 L 1045 720 L 1007 720 Z"
-                fill="#888e91"
-            />
+            <path d={`M 560 ${702 + offset} L 598 ${702 + offset} L 603 916 L 566 916 Z`} fill="#aeb2b4" />
+            <path d={`M 1007 ${702 + offset} L 1045 ${702 + offset} L 1050 916 L 1013 916 Z`} fill="#aeb2b4" />
             <path d="M 510 916 L 650 916 L 661 930 L 500 930 Z" fill="#9da2a5" />
             <path d="M 963 916 L 1103 916 L 1114 930 L 953 930 Z" fill="#9da2a5" />
             <path d="M 520 918 L 638 918 M 973 918 L 1091 918" stroke="#d4d7d8" strokeWidth={3} />
-
-            <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
-            <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
-            <path d="M 861 578 L 861 615 M 826 620 L 896 620 L 909 638 L 813 638 Z" fill="#7f8589" />
-            <path d="M 667 621 L 753 621 L 765 637 L 654 637 Z" fill="#d7d4cb" />
-            <rect x={680} y={545} width={45} height={75} rx={4} fill="#45484f" />
-            <path d="M 691 560 L 713 560 M 691 571 L 713 571" stroke="#777e86" strokeWidth={3} />
-            {pcOn && <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />}
-            <SvgButton
-                x={693}
-                y={588}
-                width={19}
-                height={19}
-                label="PC power"
-                pressed={pcOn}
-                onClick={onTogglePc}
-                disabled={disabled}
-                fill={pcOn ? '#7ef5d0' : '#292c36'}
-            >
+            <g transform={`translate(0 ${offset})`}>
+                <path d="M 520 638 L 1084 638 L 1135 702 L 480 702 Z" fill="#f7f6f0" />
                 <path
-                    d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
-                    stroke={pcOn ? '#23584c' : '#c8e3dc'}
-                    strokeWidth={2}
+                    d="M 560 702 L 598 702 L 598 720 L 560 720 Z M 1007 702 L 1045 702 L 1045 720 L 1007 720 Z"
+                    fill="#888e91"
                 />
-            </SvgButton>
+                <rect x={760} y={435} width={205} height={142} rx={9} fill="#292c36" />
+                <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
+                <path d="M 861 578 L 861 615 M 826 620 L 896 620 L 909 638 L 813 638 Z" fill="#7f8589" />
+                <path d="M 667 621 L 753 621 L 765 637 L 654 637 Z" fill="#d7d4cb" />
+                <rect x={680} y={545} width={45} height={75} rx={4} fill="#45484f" />
+                <path d="M 691 560 L 713 560 M 691 571 L 713 571" stroke="#777e86" strokeWidth={3} />
+                {pcOn && <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />}
+                <SvgButton
+                    x={693}
+                    y={588}
+                    width={19}
+                    height={19}
+                    label="PC power"
+                    pressed={pcOn}
+                    onClick={onTogglePc}
+                    disabled={disabled}
+                    fill={pcOn ? '#7ef5d0' : '#292c36'}
+                >
+                    <path
+                        d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
+                        stroke={pcOn ? '#23584c' : '#c8e3dc'}
+                        strokeWidth={2}
+                    />
+                </SvgButton>
+            </g>
         </g>
     );
 }

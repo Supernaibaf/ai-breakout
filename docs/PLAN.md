@@ -47,6 +47,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
 | 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
 | 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
+| 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -538,6 +539,30 @@ motion by showing the money without animation.
 **Verification:** `pnpm lint` and `pnpm build` pass. `pnpm format:check` reports the
 pre-existing issues in `docs/PLAN.md` and `scenario1.md`; the changed source files pass
 formatting checks.
+
+### 32. Finance standing desk
+
+Add a WebMCP-only tool to set the Finance room's sit-stand desk to a requested height.
+The desk and the equipment on it visibly move together; the tool remains unavailable
+when the room is not interactive. The height is specified in centimetres, with limits
+of 65–130 cm. Out-of-range requests are rejected and report the allowed range.
+
+Each movement has an approximately 20% chance of getting stuck partway; a later tool
+call can retry.
+
+Start at 75 cm; accept finite decimal heights; animate movements
+and resolve after movement finishes; queue concurrent requests. A stuck movement stops
+halfway and reports the resulting height. Respect reduced motion and preserve the PC's
+manual power control and illuminated appearance in the dark.
+
+- Interaction and tool decisions: [Presentation](decisions/presentation.md#finance--controlling)
+  and [WebMCP](decisions/webmcp.md#set_desk_height-finance-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; `pnpm format:check` reports
+pre-existing formatting issues in `docs/PLAN.md` and `scenario1.md`. Checked native
+registration and execution in Chrome 158, and exercised limits, stuck/retry, movement,
+PC lighting, queueing, cancellation, modal cleanup and reduced motion with a WebMCP
+stand-in in headless Chrome.
 
 ## Architecture
 

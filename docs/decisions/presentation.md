@@ -299,6 +299,10 @@ what a tool call did.
 - Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a white sit-stand desk
   with PC/monitor and no drawers in the middle, and a keypad safe with an exit door on the
   right. Put an exit symbol above the door.
+- The WebMCP-only `set_desk_height` tool raises or lowers the desk and its PC together;
+  the desk feet stay on the floor, and the PC's illuminated screen and power light follow
+  it in the dark. The monitor occludes the clocks behind it at every height, including
+  when the lights are off. Reduced motion moves the desk immediately.
 - Keep puzzle interactions local to the room. The visible keypad accepts four digits and
   opens the safe with the code derived from the PC clue, revealing a money bag labelled
   `EBIT`; other entries leave it locked with feedback.

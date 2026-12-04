@@ -17,7 +17,7 @@ there is no need to load every topic for every task.
 ## Cross-cutting constraints
 
 - Every tool call has a visible effect on the page. Manual controls are offered where
-  specified; `turn_back_time` is WebMCP-only by explicit request.
+  specified; `turn_back_time` and `set_desk_height` are WebMCP-only by explicit request.
 - The page works without WebMCP; it only reports that tools are unavailable.
 - WebMCP is a draft API; pin assumptions to the documented browser version.
 

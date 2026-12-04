@@ -34,6 +34,20 @@ re-check the spec when something stops working.
 
 ## Tools
 
+### `set_desk_height` (Finance room)
+
+- **Input:** required finite numeric `height`, in centimetres from 65 to 130 inclusive;
+  decimal heights are supported. Invalid or out-of-range values are rejected with the
+  allowed range.
+- The desk starts at 75 cm. Each movement has a 20% chance of getting stuck halfway;
+  the result reports the resulting height and a later call can retry. Otherwise the
+  result reports the requested height. A request for the current height does not move.
+- Calls queue and resolve after their one-second movement. Reduced motion moves
+  immediately. Cancellation or leaving the interactive room stops the movement at
+  its current height and interrupts pending calls.
+- The tool is available only while the Finance room is interactive and has no manual
+  height control, an exception to the general manual-control guidance.
+
 ### `open_door` (Entry)
 
 - **Input:** optional `code` (string). Whitespace is ignored, so `" 9 8 7 "` works.
