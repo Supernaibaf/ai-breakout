@@ -114,6 +114,12 @@ what a tool call did.
 - `src/drawing/Hint.tsx` is the bottom-right context hint (used by the entry).
 - All SVG `<text>` (logos, screen text, labels, notes, speech bubbles, neon code) has
   `className={'select-none'}`, so clicking or dragging over the drawing never selects text.
+- `src/drawing/SpeechBubble.tsx` is a speech bubble beside any `tip` point, its tail pointing at
+  it. Text between `**` markers (one or more words, or part of a word) is drawn bold (font weight 700 plus a thin ink outline, because
+  Patrick Hand has a single weight). It takes a `placement` (above, right, below, left) and a `shift` along that side; if the
+  bubble does not fit inside the viewBox there, it uses the next side that does. Its types and
+  constants live in `src/drawing/speech.ts`, so the component file only exports components (fast
+  refresh). Used by the mailbox area; the entry still has its own bubble with a fixed position.
 
 ## Reception
 
@@ -187,8 +193,12 @@ what a tool call did.
   `SprinklerPipe` and black pendant lights; white walls; oak floor boards running into the room.
 - The sprinkler pipe is drawn round: `PipeSection` fills shaded strips around the half of the
   cross-section that faces the eye and outlines its silhouette. It hangs on rods from the ceiling,
-  has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). The
-  sprinklers are dry: no water is drawn.
+  has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). A short
+  branch pipe leads to a sprinkler above the janitor (`LEAK`). The sprinklers are dry, except when
+  the hack makes that one leak: `WaterDrops` fall to the floor (`animate-drip`, fall distance in the
+  `--fall` CSS variable) and a light-blue `WaterPond` spreads; while the janitor wipes (pose
+  `wiping`, his mop swinging with `animate-mop`, frowning face shared with `annoyed`) the pond
+  shrinks away (`animate-dry`).
 - The purple Zelkea logo (`WallLogo`, borderless, about 1 × 1 m, "zelkea" / "Ideas, engineered.") is
   on the left wall, 3.55–4.5 m deep: as far forward as the left wall appears on screen, its bottom
   level with the mail shelf's top. The left pendant lamps hang further back so none covers it. The square is projected exactly; the text uses the wall's perspective at the logo's
@@ -213,14 +223,39 @@ what a tool call did.
   the white `MailboxShelf` stand with their fronts on one line (`FRONT_LINE`, 2.8 m). The shelf is
   190 cm wide (wider would cover the coffee corner at this zoom) and 190 cm high: 4 columns × 3
   rows of slots (grey name tags, some with orange strips) above an open bottom compartment with 2
-  cells for bigger packages. Contents: `Letter`s, the `Parcel`, `MarkedBox` ("XXX"), a big
+  cells for bigger packages. Contents: the `Parcel`, `MarkedNote` (a small note marked "XXX", top row, 1st column), a big
   `PinkBunny` (about 52 cm) in the left package cell and a big box (`BottomParcels`) in the right.
 - Right: the glass `ElevatorTower` stands against the right wall (4.2–6.3 m deep). Its side
   facing the room has a dark steel portal, a glass transom, two glass doors, a red floor
   indicator and call buttons; its front is glass in a black steel frame. Inside, the `Cabin` is
   painted first so the portal hides it and the glass shows it: floor plate, lit ceiling plate,
-  corner posts, a handrail and the cables. The `Janitor` stands in front of its doors, 0.9 m
-  away from them, wearing white wired `Earphones` whose cable runs into his bib pocket.
+  corner posts, a handrail and the cables. It is clipped to the tube below the ceiling and waits
+  3.3 m up, out of sight. Once the janitor is knocked out the tower is `Clickable`: the cabin comes
+  down (2.2 s), then the door leaves slide apart into the portal (0.9 s), revealing `CabinInside`
+  (lit back and side walls, floor and handrail, clipped to the doorway so the open doors do not look
+  through the glass cabin), and the elevator says "Going to the **2nd floor**". Both motions are
+  eased frame by frame (`useProgress`, `requestAnimationFrame`) so the perspective stays exact;
+  reduced motion jumps to the end. The `Janitor` stands in front of its doors, 0.9 m
+  away from them, wearing white wired earphones whose cable (`EarphoneCable`) runs into his bib
+  pocket. He is lost in his podcast: eyes closed, grinning, his head (with the earbuds) nodding via
+  the `animate-nod` keyframes in `src/index.css` (skipped with reduced motion), purple sound waves
+  pulsing at his ears. He is clickable: each click shows the next snippet of "**Break-In Bites**",
+  a true-crime podcast about burglars who look a lot like the player (`PODCAST_SNIPPETS`), in a
+  bubble above his cap.
+- `hack_coffee_machine` sends the `Janitor` through poses (`JanitorPose`): listening → wondering (open
+  eyes, "?" next to his head) → alarmed (turned to the back: no face, crossed overall straps) →
+  running (Web Animations keyframes sampled along the floor from the elevator to the puddle, so he
+  shrinks with distance, with a bounce per step) → falling (slips, then turns −85° around his feet)
+  → knocked out (X eyes, `DizzyStars` circling his head on a flattened orbit). His transform is a CSS
+  `transform` (`janitorTransform`) so the animations can override it; his bucket stays at the
+  elevator. Clicking him knocked out: "Ouch… so many **stars**…".
+- Flickering lights: alternate pendant glows flicker out of step (`animate-flicker-a/-b`) while a
+  dark overlay dims the room (`animate-flicker-dim`), 2 s. The crazy `CoffeeMachine` shakes
+  (`animate-shake`), steams (`animate-steam`) and pours coffee down its cabinet; the `CoffeePuddle`
+  spreads from the machine (`animate-puddle`). The `Terminal` screen (`TerminalScreen`) is blue while on, shows
+  green command lines while hacking, a green tick with "done" for 1.5 s when the hack finishes, then
+  stays switched off (black), so the burglar leaves no trace. All of these keyframes live in `src/index.css` and are skipped with reduced motion (the
+  room is then dimmed briefly instead of flickering).
 - In front of the tower, a `WallPlantShelf` on the right wall: a black metal shelf drawn in 3D
   (back posts, boards, front posts) with `Planter` boxes (soil on top) and leafy plants on stems.
 - Behind the tower, a `Stairwell`: an opening in the floor with stairs that start at floor level
@@ -234,4 +269,22 @@ what a tool call did.
 - Paint order is back to front; left of the centre, objects nearer the middle are painted
   last because they hide their neighbours' side faces.
 - The floor plan printout from the sketch is not drawn yet; it belongs to the print-job puzzle.
-- Static: no interactions yet.
+- Items in the shelf (`ShelfItem`: Annika's parcel, Lukas's "XXX" note, Beat's
+  big parcel, and Sophie's pink bunny) are clickable like the entry's door: invisible hit area a
+  little larger than the item, `role="button"`, Enter/Space, pointer cursor, amber outline on
+  keyboard focus. A click shows a speech bubble on that item's fixed side (`SHELF_TEXTS`): Lukas
+  above; Annika and Beat to the right; the bunny below ("Bunny for Sophie", one line so
+  it fits below the bunny, which sits low in the picture). Owners are shown by first name only,
+  without accents, in bold. The tail points at the item's edge on that side. The room is an SVG
+  `role="group"` so the buttons are exposed to assistive technology.
+- `Clickable` is the shared clickable wrapper in this room (shelf items, printer, printed page):
+  an invisible polygon hit area, `role="button"`, Enter/Space, pointer cursor, and the same polygon
+  as an amber outline on keyboard focus.
+- The `Printer` is clickable: its bubble (above it) hints "I need an **employee name** to print the
+  last job in the queue." (later "Printing…" and "All done! The page fell on the floor."). The agent
+  passes names with `start_print_job` (see [WebMCP](webmcp.md#start_print_job-mailbox-area)).
+- Sophie's job prints a page: `FlyingPage` animates it with the Web Animations API out of the
+  output slot (pushed out, swinging from side to side while falling, flattening as it lands, 2.6 s;
+  instant with reduced motion). Then `FloorPage` lies flat on the floor in front of the printer
+  (A4, turned 25°, drawn in perspective with an affine map like the logo): a small floor plan with
+  the F&C room crossed in red. Clicking it shows "F&C room: **2nd floor**".

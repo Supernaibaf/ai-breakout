@@ -34,6 +34,11 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 16  | [Entry to reception](#16-entry-to-reception)                                   | done             |
 | 17  | [Reception to mailbox area](#17-reception-to-mailbox-area)                     | done             |
 | 18  | [Home screen](#18-home-screen)                                                 | done             |
+| 19  | [Mailbox owners](#19-mailbox-owners)                                           | done             |
+| 20  | [Printer print job](#20-printer-print-job)                                     | done             |
+| 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
+| 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
+| 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -265,14 +270,14 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
   walls with the purple Zelkea logo on the left, oak floor.
 - Foreground, fronts in one line: terminal (monitor on a desk) against the left wall,
   multifunction printer with an open scanner lid, and the white mailbox shelf (4 × 3 slots with
-  name tags, letters, a parcel and a box marked "XXX", above 2 package cells with a big pink
+  name tags, a parcel and a note marked "XXX", above 2 package cells with a big pink
   bunny and a big box).
 - The left front part of the ceiling is open, revealing the first floor: glass rooms along its
   left side behind an aisle with a railing (standing on a strip of ceiling along the left wall),
   the railing around the opening, the IT desk drawers and round disc lamps.
 - Pendant lamps under the ceiling on the left.
-- Right: a plant shelf on the right wall, then the glass elevator tower (cabin visible through
-  the glass) passing up through a hole in the ceiling, with the janitor
+- Right: a plant shelf on the right wall, then the glass elevator tower (its cabin waiting
+  upstairs, out of sight) passing up through a hole in the ceiling, with the janitor
   (mop and bucket) in front of its doors; behind it a stairwell going
   down with a black bar fence. Far right corner: another plant shelf on the right wall and an
   open door to a dark room on the back wall. Far back: coffee machine with white shell chairs
@@ -328,6 +333,92 @@ Requested directly by the user (2026-12-03); rewritten as a loading screen the s
 - Layout: [Presentation](decisions/presentation.md#home-screen).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
+### 19. Mailbox owners
+
+First mailbox-area interaction: each mail item in the shelf belongs to a colleague. Clicking it
+(or Enter/Space when focused) shows a speech bubble with whom it belongs to, on the item's own
+side. Requested and approved directly by the user. No WebMCP tools yet.
+
+- Owners, first names only: a parcel for Annika, the small "XXX" note for Lukas, the big parcel for Beat, and the pink bunny for Sophie. The bunny's name-revealing puzzle
+  from the scenario comes later.
+- Bubble: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; every item's bubble,
+keyboard (Enter), bubble position and 4 s timeout checked in a browser.
+
+### 20. Printer print job
+
+The printer next to the mail shelf ([scenario](../scenario1.md#mailbox-room)): clicking it hints
+that it needs an employee name to print the last job in the queue. The agent passes a name with
+the WebMCP tool `start_print_job`. Requested and approved directly by the user.
+
+- Known employees (case-insensitive): Annika, Lukas, Beat and Sophie. Any other name: no such
+  employee in the system. Annika, Lukas and Beat: their queue is empty.
+- Sophie: the printer prints her page, which comes out of the output slot and flutters to the
+  floor in front of the printer. Clicking the page shows "F&C room: 2nd floor"; it shows a small
+  floor plan with the F&C room crossed in red. Afterwards her queue is empty too.
+- The tool's answer does not reveal the page's content: the player has to read it.
+- Tool contract: [WebMCP](decisions/webmcp.md#start_print_job-mailbox-area); drawing and
+  animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: all name cases, the printer bubble, the flight (frames sampled), the page
+on the floor and its bubble, and one active registration checked in a browser. Real agent check in
+Chrome pending.
+
+### 21. Janitor's podcast
+
+The janitor is lost in his favourite true-crime podcast, "Break-In Bites", about burglars who look a
+lot like the player. Requested and approved directly by the user.
+
+- He nods along (eyes closed, grinning) with sound waves pulsing from his earbuds.
+- Clicking him shows the next podcast snippet in a bubble above him, cycling through four:
+  the episode intro, burglars asking an AI to open doors, hiding behind a robot vacuum, and the
+  janitor not noticing a thing.
+- Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the four snippets cycle on
+click and the nod runs, checked in a browser.
+
+### 22. Coffee machine hack
+
+The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with the WebMCP tool
+`hack_coffee_machine`, run through the terminal. Requested and approved directly by the user.
+
+- Before Sophie's page is printed, the hack takes turns between two pranks:
+    - the lights flicker for 2 s and come back; the janitor looks around ("Huh? What was that?") and
+      goes back to his podcast;
+    - the sprinkler above the janitor (on a branch pipe) leaks a small water pond; he frowns up at it
+      ("Argh! That sprinkler again!"), wipes the pond away with his mop and goes back to his podcast.
+- After printing: the lights flicker (alternate pendants out of step, the room dimming), the coffee
+  machine goes crazy (shakes, steams, pours coffee into a spreading puddle), the janitor turns to
+  the back, screams "AAAH! My coffee machine!!", runs to it with his mop, slips at the puddle and
+  lies knocked out with stars circling his head. The machine keeps running; the elevator is free.
+- While hacking, the terminal's screen shows green command lines; when the hack is done it shows a
+  green tick with "done", then switches off so the burglar leaves no trace.
+- Tool contract: [WebMCP](decisions/webmcp.md#hack_coffee_machine-mailbox-area); drawing and
+  animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: both paths, repeated calls, the janitor's poses, puddle, stars and the
+terminal screen checked in a browser. Real agent check in Chrome pending.
+
+### 23. Elevator to the 2nd floor
+
+Once the janitor is knocked out, the burglar can take the elevator. Requested and approved directly
+by the user.
+
+- The cabin waits upstairs, so the tube is empty at first. Before the hack the elevator is not
+  clickable.
+- After the hack (janitor knocked out) the elevator is clickable (mouse, Enter/Space). Clicking it
+  brings the cabin down through the ceiling (2.2 s), the doors slide open showing the lit cabin
+  (0.9 s), and the elevator says "Going to the **2nd floor**". Clicking it again repeats the bubble.
+- Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`: not clickable before the hack, then the ride down, the open doors and the
+bubble checked in a browser.
 
 ## Architecture
 

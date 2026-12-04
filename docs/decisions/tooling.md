@@ -24,3 +24,14 @@ with pnpm, linted with oxlint and formatted with oxfmt.
   (`react/purity`, `react/set-state-in-render`, …), so `eslint-plugin-react-hooks` is not needed.
 - oxfmt with 4-space indentation, single quotes and 120-character lines (`.oxfmtrc.json`).
 - Scripts: `pnpm lint`, `pnpm lint:fix`, `pnpm format`, `pnpm format:check`.
+
+## React Compiler bailouts
+
+- The compiler silently skips a component or hook it cannot handle; the app still works, but
+  without automatic memoization. oxlint does not report these bailouts.
+- Known cases: `try … finally` inside a component, and default values inside destructured props
+  combined with nested patterns (e.g. `{ z: [z0, z1], r = PIPE.r }`, reason "Expected object
+  property value to be an LVal, got: AssignmentPattern"). Read the prop and apply the default
+  in the body instead (`const r = radius ?? PIPE.r`).
+- To check a file, run `babel-plugin-react-compiler` with a `logger` and look for `CompileError`
+  events.
