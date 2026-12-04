@@ -3,7 +3,7 @@
  * shows in a speech bubble whom it belongs to; the pink bunny answers too. The printer asks for an
  * employee name; the WebMCP tool `start_print_job` checks that employee's print queue, and Sophie's
  * job prints a page that flutters to the floor (clicking it shows the F&C room's floor). The tool
- * `hack_coffee_machine` (via the terminal) flickers the lights; once the page is printed it also sets
+ * `hack_system` (via the terminal) flickers the lights; once the page is printed it also sets
  * the coffee machine off, and the janitor runs to it, slips in the coffee and is knocked out.
  * Based on the whiteboard sketch and photos of the real office: in the foreground the terminal,
  * a multifunction printer and the white mailbox shelf (letters, a parcel, a pink bunny); on the
@@ -314,14 +314,14 @@ export default function MailboxArea({ onEnter }: { onEnter?: () => void }) {
         modelContext
             .registerTool(
                 {
-                    name: 'hack_coffee_machine',
+                    name: 'hack_system',
                     description:
                         'Uses the office terminal next to the printer to hack the building system and start the ' +
                         'coffee machine at the back of the room nonstop.',
                     inputSchema: { type: 'object', properties: {} },
                     execute: async () => {
                         if (coffeeRunning) {
-                            return 'The coffee machine is already running nonstop. The janitor is lying knocked out in the coffee next to it.';
+                            return 'The system is already hacked. The janitor is knocked out and the elevator is unguarded.';
                         }
                         if (janitorPose !== 'listening' || terminalScreen === 'busy' || terminalScreen === 'done') {
                             return 'The terminal is still busy with the last command.';
@@ -347,7 +347,7 @@ export default function MailboxArea({ onEnter }: { onEnter?: () => void }) {
                             setLeak('off');
                             setJanitorPose('listening');
                             await finish();
-                            return 'The terminal sent the command, but only the sprinkler above the janitor leaked a little water; the coffee machine did not start. The janitor wiped up the water and went back to his podcast.';
+                            return 'The terminal sent the command, but only the sprinkler above the janitor leaked a little water. The janitor wiped up the water and went back to his podcast.';
                         }
                         setFlickering(true);
                         if (printStatus !== 'printed') {
@@ -360,7 +360,7 @@ export default function MailboxArea({ onEnter }: { onEnter?: () => void }) {
                             await wait(1200);
                             setJanitorPose('listening');
                             await finish();
-                            return 'The terminal sent the command, but only the lights flickered for 2 seconds; the coffee machine did not start. The janitor looked around and went back to his podcast.';
+                            return 'The terminal sent the command, but only the lights flickered for 2 seconds. The janitor looked around and went back to his podcast.';
                         }
                         setCoffeeRunning(true);
                         await wait(400);

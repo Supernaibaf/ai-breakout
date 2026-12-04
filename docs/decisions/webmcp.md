@@ -133,21 +133,23 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
 - The tool is registered in `MailboxArea`, which owns the print status, and re-registers when the
   status changes (idle → printing → printed).
 
-### `hack_coffee_machine` (Mailbox area)
+### `hack_system` (Mailbox area)
 
 - **Input:** none. Described as using the office terminal to hack the coffee machine.
 - **Before the page is printed** (`start_print_job` for Sophie not done yet), calls alternate
   between two pranks, starting with the lights:
     - lights: they flicker for 2 s, the janitor wonders ("Huh? What was that?") and returns to his
-      podcast. Result: only the lights flickered; the coffee machine did not start.
+      podcast. Result: only the lights flickered and the janitor returned to his podcast.
     - sprinkler: the one above the janitor leaks a small pond; he grumbles ("Argh! That sprinkler
       again!"), wipes it away and returns to his podcast. Result: only the sprinkler leaked a little
-      water; the coffee machine did not start.
+      water and the janitor returned to his podcast.
 - **After printing:** the full sequence (flicker, coffee machine nonstop, janitor screams, runs,
   slips, knocked out). Resolves after about 6 s: the machine runs nonstop, the janitor is knocked
   out next to it, the elevator is unguarded.
-- **Later calls:** the machine is already running and the janitor is knocked out. A call while a
-  sequence is running: the terminal is still busy.
+- **Results:** the early pranks do not mention the coffee machine. The successful hack describes
+  the machine running, the janitor slipping and the elevator being unguarded. Later calls report
+  that the system is already hacked and the janitor is knocked out. A call while a sequence is
+  running reports the terminal is busy.
 - **Terminal screen:** busy (green command lines) during the sequence; at the end a tick ("done")
   for 1.5 s, then off. The tool resolves once the screen is off.
 - Registered in `MailboxArea`; re-registers when the print status, the coffee machine or the

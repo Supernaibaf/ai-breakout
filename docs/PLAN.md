@@ -396,7 +396,7 @@ click and the nod runs, checked in a browser.
 ### 22. Coffee machine hack
 
 The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with the WebMCP tool
-`hack_coffee_machine`, run through the terminal. Requested and approved directly by the user.
+`hack_system`, run through the terminal. Requested and approved directly by the user.
 
 - Before Sophie's page is printed, the hack takes turns between two pranks:
     - the lights flicker for 2 s and come back; the janitor looks around ("Huh? What was that?") and
@@ -409,7 +409,7 @@ The agent distracts the janitor ([scenario](../scenario1.md#mailbox-room)) with 
   lies knocked out with stars circling his head. The machine keeps running; the elevator is free.
 - While hacking, the terminal's screen shows green command lines; when the hack is done it shows a
   green tick with "done", then switches off so the burglar leaves no trace.
-- Tool contract: [WebMCP](decisions/webmcp.md#hack_coffee_machine-mailbox-area); drawing and
+- Tool contract: [WebMCP](decisions/webmcp.md#hack_system-mailbox-area); drawing and
   animation: [Presentation](decisions/presentation.md#mailbox-area).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in

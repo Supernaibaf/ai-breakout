@@ -245,7 +245,7 @@ what a tool call did.
   pulsing at his ears. He is clickable: each click shows the next snippet of "**Break-In Bites**",
   a true-crime podcast about burglars who look a lot like the player (`PODCAST_SNIPPETS`), in a
   bubble above his cap.
-- `hack_coffee_machine` sends the `Janitor` through poses (`JanitorPose`): listening → wondering (open
+- `hack_system` sends the `Janitor` through poses (`JanitorPose`): listening → wondering (open
   eyes, "?" next to his head) → alarmed (turned to the back: no face, crossed overall straps) →
   running (Web Animations keyframes sampled along the floor from the elevator to the puddle, so he
   shrinks with distance, with a bounce per step) → falling (slips, then turns −85° around his feet)
