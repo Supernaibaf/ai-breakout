@@ -48,8 +48,9 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
 | 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
 | 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
-| 33  | [Finance rolling office chair](#27-finance-rolling-office-chair)               | done             |
+| 33  | [Finance rolling office chair](#33-finance-rolling-office-chair)               | done             |
 | 34  | [Mailbox area to Finance](#34-mailbox-area-to-finance)                         | done             |
+| 35  | [Collecting the EBIT bag](#35-collecting-the-ebit-bag)                         | approved         |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -600,6 +601,18 @@ transition to Finance & Controlling using the existing room-transition pattern.
 pre-existing formatting issues in `docs/PLAN.md`. Checked the elevator prerequisite,
 opening, repeated input, transition, hash, reload, tool cleanup and reduced motion in
 headless Chrome with a WebMCP stand-in.
+
+### 35. Collecting the EBIT bag
+
+Animate the EBIT bag out of the open safe when it is collected. Afterwards, show a
+burglar's hand holding the bag at the bottom left of the screen for the remainder of
+the Finance room.
+
+- Match the room's hand-drawn style and keep other controls accessible.
+- Respect reduced motion and preserve keyboard collection and the existing win behavior.
+
+**Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build`; check collection,
+the held bag, reduced motion, room controls, lighting, and the win outcome in a browser.
 
 ## Architecture
 

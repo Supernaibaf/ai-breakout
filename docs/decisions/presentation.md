@@ -316,8 +316,10 @@ what a tool call did.
   opens the safe with the code derived from the PC clue, revealing a money bag labelled
   `EBIT`; other entries leave it locked with feedback.
 - The EBIT bag in the open safe shines with a warm glow and twinkling highlights, visible
-  even with the lights off; reduced motion keeps the shine still. Clicking it collects it
-  and removes it and its shine from the safe.
+  even with the lights off; reduced motion keeps the shine still. Collecting it removes its
+  shine and animates the bag from the safe to a gloved burglar's hand at the bottom left
+  of the screen. The held bag remains visible until leaving the room, without blocking
+  controls; reduced motion shows it immediately. Collection still wins on exit.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
   sends the player to the lost end room. Once the EBIT is collected, the door skips the
   confirmation and sends the player to the won end room instead.
@@ -332,7 +334,6 @@ what a tool call did.
   powers off the simulated PC and resets its monitor view. The monitor displays other file
   contents, and powering off resets its view. The simulated files never access the user's
   filesystem or run commands on the visitor's computer.
-- This room remains a standalone preview and is not connected to room progression.
 - Four labelled analog clocks on the back wall show the current local time in Zurich,
   Sofia, London and Hong Kong, using their IANA time zones and daylight-saving rules.
   Their faces are black with white hands and hour markers. Their hour and minute hands

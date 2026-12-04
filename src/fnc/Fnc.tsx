@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
 import type { Outcome } from '../end/EndRoom';
 import WorldClocks from './WorldClocks';
 import useDeskHeight from './useDeskHeight';
 import OfficeChair from './OfficeChair';
+import HeldTreasure, { EbitBag } from './HeldTreasure';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
@@ -51,6 +52,7 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     const [safeMessage, setSafeMessage] = useState('');
     const [confirmExit, setConfirmExit] = useState(false);
     const [ebitCollected, setEbitCollected] = useState(false);
+    const [ebitSource, setEbitSource] = useState<DOMRect | null>(null);
     const [roomLightsOn, setRoomLightsOn] = useState(true);
     const [pcOn, setPcOn] = useState(false);
     const [showPcFiles, setShowPcFiles] = useState(false);
@@ -162,140 +164,159 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     }
 
     return (
-        <svg
-            viewBox="0 0 1600 1000"
-            preserveAspectRatio="xMidYMid meet"
-            className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
-            role="group"
-            aria-label="Finance and Controlling room"
-        >
-            <SketchDefs />
-            <defs>
-                <radialGradient id="ebit-glow">
-                    <stop offset="0" stopColor="#ffe99a" stopOpacity={0.85} />
-                    <stop offset="0.55" stopColor="#ffc640" stopOpacity={0.45} />
-                    <stop offset="1" stopColor="#ffc640" stopOpacity={0} />
-                </radialGradient>
-                <mask id="clocks-behind-monitor" maskUnits="userSpaceOnUse" x={0} y={0} width={1600} height={1000}>
-                    <rect width={1600} height={1000} fill="white" />
-                    <rect
-                        x={760}
-                        y={435 + deskOffset}
-                        width={205}
-                        height={142}
-                        rx={9}
-                        fill="black"
-                        stroke="black"
-                        strokeWidth={4}
-                    />
-                </mask>
-            </defs>
-
-            <g filter="url(#wash)" opacity={0.9}>
-                <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
-                <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
-                <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
-                <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
-            </g>
-
-            <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden={confirmExit}
+        <>
+            <svg
+                viewBox="0 0 1600 1000"
+                preserveAspectRatio="xMidYMid meet"
+                className="fixed inset-0 h-full w-full overflow-hidden bg-[#f7f5ef]"
+                role="group"
+                aria-label="Finance and Controlling room"
             >
-                <RoomStructure />
-                <Whiteboard />
-                <Safe
-                    code={code}
-                    opened={safeOpen}
-                    ebitCollected={ebitCollected}
-                    onCollect={() => setEbitCollected(true)}
-                    message={safeMessage}
-                    onDigit={appendDigit}
-                    onClear={() => {
-                        setCode('');
-                        setSafeMessage('');
-                    }}
-                    onBackspace={() => {
-                        setCode((current) => current.slice(0, -1));
-                        setSafeMessage('');
-                    }}
-                    onSubmit={submitCode}
-                    disabled={confirmExit}
-                />
-                <ExitDoor
-                    onClick={() => (ebitCollected ? onEnd('won') : setConfirmExit(true))}
-                    disabled={confirmExit}
-                />
-                <Desk
-                    offset={deskOffset}
-                    pcOn={pcOn}
-                    showPcFiles={showPcFiles}
-                    pcDisplayFile={pcDisplayFile}
-                    onTogglePc={togglePc}
-                    disabled={confirmExit}
-                />
-                <OfficeChair disabled={confirmExit} />
-                <SvgButton
-                    x={590}
-                    y={465}
-                    width={28}
-                    height={40}
-                    label={`Light switch (${roomLightsOn ? 'on' : 'off'})`}
-                    pressed={roomLightsOn}
-                    onClick={() => setRoomLightsOn((on) => !on)}
-                    disabled={confirmExit}
-                    fill="#fbfaf5"
+                <SketchDefs />
+                <defs>
+                    <radialGradient id="ebit-glow">
+                        <stop offset="0" stopColor="#ffe99a" stopOpacity={0.85} />
+                        <stop offset="0.55" stopColor="#ffc640" stopOpacity={0.45} />
+                        <stop offset="1" stopColor="#ffc640" stopOpacity={0} />
+                    </radialGradient>
+                    <mask id="clocks-behind-monitor" maskUnits="userSpaceOnUse" x={0} y={0} width={1600} height={1000}>
+                        <rect width={1600} height={1000} fill="white" />
+                        <rect
+                            x={760}
+                            y={435 + deskOffset}
+                            width={205}
+                            height={142}
+                            rx={9}
+                            fill="black"
+                            stroke="black"
+                            strokeWidth={4}
+                        />
+                    </mask>
+                </defs>
+
+                <g filter="url(#wash)" opacity={0.9}>
+                    <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
+                    <rect x={-3000} y={WALL_TOP} width={7600} height={FLOOR_LINE - WALL_TOP} fill="#d5c9b9" />
+                    <rect x={-3000} y={FLOOR_LINE} width={7600} height={3000} fill="#d6d5d0" />
+                    <rect x={150} y={270} width={1300} height={300} fill="#e7ddd0" />
+                </g>
+
+                <g
+                    filter="url(#hand-drawn)"
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden={confirmExit}
                 >
-                    <path d={roomLightsOn ? 'M 604 475 L 604 485' : 'M 604 485 L 604 495'} strokeWidth={5} />
-                </SvgButton>
-            </g>
-            <rect
-                x={-3000}
-                y={-4000}
-                width={7600}
-                height={8000}
-                fill="#0b1030"
-                opacity={roomLightsOn ? 0 : 0.82}
-                pointerEvents="none"
-                className="transition-opacity duration-300"
-            />
-            {!roomLightsOn && safeOpen && !ebitCollected && (
-                <g aria-hidden="true" pointerEvents="none" filter="url(#hand-drawn)">
-                    <EbitTreasure />
+                    <RoomStructure />
+                    <Whiteboard />
+                    <Safe
+                        code={code}
+                        opened={safeOpen}
+                        ebitCollected={ebitCollected}
+                        onCollect={(source) => {
+                            setEbitSource(source);
+                            setEbitCollected(true);
+                        }}
+                        message={safeMessage}
+                        onDigit={appendDigit}
+                        onClear={() => {
+                            setCode('');
+                            setSafeMessage('');
+                        }}
+                        onBackspace={() => {
+                            setCode((current) => current.slice(0, -1));
+                            setSafeMessage('');
+                        }}
+                        onSubmit={submitCode}
+                        disabled={confirmExit}
+                    />
+                    <ExitDoor
+                        onClick={() => (ebitCollected ? onEnd('won') : setConfirmExit(true))}
+                        disabled={confirmExit}
+                    />
+                    <Desk
+                        offset={deskOffset}
+                        pcOn={pcOn}
+                        showPcFiles={showPcFiles}
+                        pcDisplayFile={pcDisplayFile}
+                        onTogglePc={togglePc}
+                        disabled={confirmExit}
+                    />
+                    <OfficeChair disabled={confirmExit} />
+                    <SvgButton
+                        x={590}
+                        y={465}
+                        width={28}
+                        height={40}
+                        label={`Light switch (${roomLightsOn ? 'on' : 'off'})`}
+                        pressed={roomLightsOn}
+                        onClick={() => setRoomLightsOn((on) => !on)}
+                        disabled={confirmExit}
+                        fill="#fbfaf5"
+                    >
+                        <path d={roomLightsOn ? 'M 604 475 L 604 485' : 'M 604 485 L 604 495'} strokeWidth={5} />
+                    </SvgButton>
                 </g>
-            )}
-            <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden={confirmExit}
-                mask="url(#clocks-behind-monitor)"
-            >
-                <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
-            </g>
-            {!roomLightsOn && pcOn && (
-                <g aria-hidden="true" pointerEvents="none" transform={`translate(0 ${deskOffset})`}>
-                    <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
-                    <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />
-                    <rect x={693} y={588} width={19} height={19} rx={4} fill="#7ef5d0" stroke={INK} strokeWidth={2} />
-                    <path d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594" stroke="#23584c" strokeWidth={2} />
+                <rect
+                    x={-3000}
+                    y={-4000}
+                    width={7600}
+                    height={8000}
+                    fill="#0b1030"
+                    opacity={roomLightsOn ? 0 : 0.82}
+                    pointerEvents="none"
+                    className="transition-opacity duration-300"
+                />
+                {!roomLightsOn && safeOpen && !ebitCollected && (
+                    <g aria-hidden="true" pointerEvents="none" filter="url(#hand-drawn)">
+                        <EbitTreasure />
+                    </g>
+                )}
+                <g
+                    filter="url(#hand-drawn)"
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden={confirmExit}
+                    mask="url(#clocks-behind-monitor)"
+                >
+                    <WorldClocks enabled={!confirmExit} lightsOn={roomLightsOn} />
                 </g>
-            )}
-            {!roomLightsOn && (
-                <g pointerEvents="none" aria-hidden="true">
-                    <ExitSign glowing />
-                </g>
-            )}
-            {confirmExit && <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => onEnd('lost')} />}
-        </svg>
+                {!roomLightsOn && pcOn && (
+                    <g aria-hidden="true" pointerEvents="none" transform={`translate(0 ${deskOffset})`}>
+                        <PcScreen pcOn={pcOn} showFiles={showPcFiles} displayFile={pcDisplayFile} />
+                        <circle cx={702.5} cy={597.5} r={13} fill="#7ef5d0" stroke="none" filter="url(#soft-light)" />
+                        <rect
+                            x={693}
+                            y={588}
+                            width={19}
+                            height={19}
+                            rx={4}
+                            fill="#7ef5d0"
+                            stroke={INK}
+                            strokeWidth={2}
+                        />
+                        <path
+                            d="M 702.5 591 L 702.5 598 M 698 594 A 6 6 0 1 0 707 594"
+                            stroke="#23584c"
+                            strokeWidth={2}
+                        />
+                    </g>
+                )}
+                {!roomLightsOn && (
+                    <g pointerEvents="none" aria-hidden="true">
+                        <ExitSign glowing />
+                    </g>
+                )}
+                {confirmExit && <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => onEnd('lost')} />}
+            </svg>
+            {ebitCollected && <HeldTreasure source={ebitSource} />}
+        </>
     );
 }
 
@@ -473,7 +494,7 @@ function Safe({
     code: string;
     opened: boolean;
     ebitCollected: boolean;
-    onCollect: () => void;
+    onCollect: (source: DOMRect | null) => void;
     message: string;
     onDigit: (digit: string) => void;
     onClear: () => void;
@@ -481,6 +502,8 @@ function Safe({
     onSubmit: () => void;
     disabled: boolean;
 }) {
+    const bagRef = useRef<SVGGElement>(null);
+
     return (
         <g>
             <rect x={1000} y={400} width={320} height={245} rx={12} fill="#777d82" />
@@ -503,11 +526,11 @@ function Safe({
                             width={86}
                             height={108}
                             label="Collect EBIT"
-                            onClick={onCollect}
+                            onClick={() => onCollect(bagRef.current?.getBoundingClientRect() ?? null)}
                             disabled={disabled}
                             fill="transparent"
                         >
-                            <EbitTreasure />
+                            <EbitTreasure bagRef={bagRef} />
                         </SvgButton>
                     )}
                     <rect x={1216} y={480} width={78} height={34} rx={4} fill="#292c36" />
@@ -589,7 +612,7 @@ function Safe({
     );
 }
 
-function EbitTreasure() {
+function EbitTreasure({ bagRef }: { bagRef?: Ref<SVGGElement> }) {
     return (
         <g pointerEvents="none">
             <ellipse
@@ -601,22 +624,9 @@ function EbitTreasure() {
                 stroke="none"
                 className="motion-safe:animate-pulse"
             />
-            <path
-                d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
-                fill="#cfaa71"
-                stroke="#815f39"
-                strokeWidth={3}
-            />
-            <path
-                d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505"
-                fill="none"
-                stroke="#815f39"
-                strokeWidth={3}
-            />
-            <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
-            <text x={1104} y={570} fontSize={17} fontWeight="bold" textAnchor="middle" stroke="none" fill="#634721">
-                EBIT
-            </text>
+            <g ref={bagRef}>
+                <EbitBag />
+            </g>
             <g fill="#fff9d6" stroke="none" className="motion-safe:animate-pulse">
                 <path d="M 1137 507 L 1140 518 L 1151 521 L 1140 524 L 1137 535 L 1134 524 L 1123 521 L 1134 518 Z" />
                 <path d="M 1074 521 L 1076 527 L 1082 529 L 1076 531 L 1074 537 L 1072 531 L 1066 529 L 1072 527 Z" />
