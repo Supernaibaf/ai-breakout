@@ -246,14 +246,14 @@ Requested directly by the user from a photo of the real entrance (2026-12-03).
 
 Requested directly by the user (2026-12-03).
 
-- WebMCP `year-end-party` with `active: true | false` starts or stops disco mode. It stops
-  by itself 2 seconds after the disco ball is down.
+- WebMCP `year_end_party` starts disco mode, which stops by itself 2 seconds after the disco
+  ball is down.
 - On: a mirror ball comes down from the ceiling under the chandelier and spins; coloured beams
   sweep the room, mirror-ball spots twinkle and the room is washed in cycling colours. Off: the
   ball goes back up and the lights fade out. During the party the room lights go dark and the
   Christmas trees blink; afterwards both return to their switch states.
 - Not part of the badge puzzle; just for fun.
-- Tool contract: [WebMCP](decisions/webmcp.md#year-end-party-reception).
+- Tool contract: [WebMCP](decisions/webmcp.md#year_end_party-reception).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser and real agent
 check in Chrome pending.

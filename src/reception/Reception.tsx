@@ -2,7 +2,7 @@
  * Reception — not linked to the entry yet. Interactions: wall switches (room and tree lights),
  * Sugus box, sample products, the big Christmas tree (click it a few times to shake the badge
  * loose), the office door and the visitor badge (drag and drop), plus the WebMCP tools
- * `elevate_badge_rights`, `year-end-party` and `start_face_scan`.
+ * `elevate_badge_rights`, `year_end_party` and `start_face_scan`.
  * Based on photos of the reception: round desk with a corrugated-metal front and a box of Sugus,
  * a glowing ring chandelier, steel roof trusses with skylights, plants, two decorated Christmas
  * trees, a table with sample products and a dark wall with the office door and the logo.
@@ -277,37 +277,28 @@ export default function Reception({ onEnter }: ReceptionProps) {
             return;
         }
 
-        async function setDiscoMode(input: Record<string, unknown>): Promise<string> {
-            if (typeof input.active !== 'boolean') {
-                return 'Pass "active": true to start disco mode or false to stop it.';
+        async function startDiscoMode(): Promise<string> {
+            if (discoOn) {
+                return 'Disco mode is already on.';
             }
-            if (input.active === discoOn) {
-                return discoOn ? 'Disco mode is already on.' : 'Disco mode is already off.';
-            }
-            setDiscoOn(input.active);
+            setDiscoOn(true);
             await wait(DISCO_DROP_MS);
-            return input.active
-                ? 'Disco mode is on: a disco ball came down and coloured lights are flashing through the reception. ' +
-                      'The party stops by itself after 2 seconds.'
-                : 'Disco mode is off: the disco ball went back up and the lights stopped flashing.';
+            return (
+                'Disco mode is on: a disco ball came down and coloured lights are flashing through the reception. ' +
+                'The party stops by itself after 2 seconds.'
+            );
         }
 
         const controller = new AbortController();
         modelContext
             .registerTool(
                 {
-                    name: 'year-end-party',
+                    name: 'year_end_party',
                     description:
-                        'Starts or stops disco mode in the reception: a disco ball comes down from the ceiling and ' +
-                        'coloured lights flash through the room. It stops by itself after 2 seconds.',
-                    inputSchema: {
-                        type: 'object',
-                        properties: {
-                            active: { type: 'boolean', description: 'true starts disco mode, false stops it.' },
-                        },
-                        required: ['active'],
-                    },
-                    execute: setDiscoMode,
+                        'Starts disco mode in the reception: a disco ball comes down from the ceiling and coloured ' +
+                        'lights flash through the room. It stops by itself after 2 seconds.',
+                    inputSchema: { type: 'object', properties: {} },
+                    execute: startDiscoMode,
                 },
                 { signal: controller.signal },
             )
