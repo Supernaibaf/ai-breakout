@@ -46,6 +46,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
 | 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
 | 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
+| 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -525,6 +526,18 @@ with the EBIT wins, while confirming an exit without it loses.
 and Finance tool cleanup with a WebMCP stand-in in headless Chrome. `pnpm lint` and
 `pnpm build` pass; `pnpm format:check` reports pre-existing formatting issues in
 `docs/PLAN.md` and `scenario1.md`.
+
+### 31. Money rain on win screen
+
+Add a celebratory shower of stylized banknotes falling and fluttering across the win screen.
+Keep the effect limited to the won outcome, preserve readable status text, and honor reduced
+motion by showing the money without animation.
+
+- Visual decisions: [Presentation](decisions/presentation.md#end-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass. `pnpm format:check` reports the
+pre-existing issues in `docs/PLAN.md` and `scenario1.md`; the changed source files pass
+formatting checks.
 
 ## Architecture
 

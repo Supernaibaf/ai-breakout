@@ -332,3 +332,6 @@ what a tool call did.
 
 - The win/loss screen is a separate room managed by `App`, rather than the Finance room.
   The outcome is transient: it has no direct URL and a reload returns to the Finance room.
+- The win screen has a decorative shower of falling, fluttering banknotes behind its status
+  message. It does not appear on the loss screen; with reduced motion enabled, the notes stay
+  still in a scattered arrangement.
