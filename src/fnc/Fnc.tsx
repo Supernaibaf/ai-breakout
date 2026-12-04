@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { INK, SketchDefs } from '../drawing/sketch';
+import { SpeechBubble } from '../drawing/SpeechBubble';
+import { SPEECH_MS } from '../drawing/speech';
 import type { Outcome } from '../end/EndRoom';
 import WorldClocks from './WorldClocks';
 import useDeskHeight from './useDeskHeight';
@@ -12,6 +14,7 @@ const SAFE_CODE_1 = 1573;
 const SAFE_CODE_2 = 251;
 const SAFE_CODE_3 = 4357;
 const SAFE_CODE = `${SAFE_CODE_1 + SAFE_CODE_2 + SAFE_CODE_3}`;
+const SAFE_TIP = { x: 1160, y: 400 };
 
 const PC_FILE_NAMES = [
     'joke.txt',
@@ -49,7 +52,7 @@ function isPcFileName(path: string): path is PcFileName {
 export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     const [code, setCode] = useState('');
     const [safeOpen, setSafeOpen] = useState(false);
-    const [safeMessage, setSafeMessage] = useState('');
+    const [safeSpeech, setSafeSpeech] = useState<{ id: number; text: string }>();
     const [confirmExit, setConfirmExit] = useState(false);
     const [ebitCollected, setEbitCollected] = useState(false);
     const [ebitSource, setEbitSource] = useState<DOMRect | null>(null);
@@ -59,6 +62,14 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
     const [pcDisplayFile, setPcDisplayFile] = useState<PcFileName | null>(null);
     const deskHeight = useDeskHeight(!confirmExit);
     const deskOffset = (75 - deskHeight) * 1.2;
+
+    useEffect(() => {
+        if (!safeSpeech) {
+            return;
+        }
+        const timeout = setTimeout(() => setSafeSpeech(undefined), SPEECH_MS);
+        return () => clearTimeout(timeout);
+    }, [safeSpeech]);
 
     const readPcFile = useCallback((fileName: PcFileName) => {
         if (fileName === 'safe_to_open') {
@@ -146,21 +157,25 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
 
     function appendDigit(digit: string) {
         setCode((current) => (current.length < 4 ? current + digit : current));
-        setSafeMessage('');
+        setSafeSpeech(undefined);
+    }
+
+    function speakSafe(text: string) {
+        setSafeSpeech((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
     }
 
     function submitCode() {
         if (code.length !== 4) {
-            setSafeMessage('Enter all four digits.');
+            speakSafe('Enter all four digits.');
             return;
         }
         if (code === SAFE_CODE) {
             setSafeOpen(true);
-            setSafeMessage('Safe unlocked.');
+            speakSafe('Safe unlocked.');
             return;
         }
         setCode('');
-        setSafeMessage('Incorrect code. Try again.');
+        speakSafe('Incorrect code. Try again.');
     }
 
     return (
@@ -220,15 +235,14 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                             setEbitSource(source);
                             setEbitCollected(true);
                         }}
-                        message={safeMessage}
                         onDigit={appendDigit}
                         onClear={() => {
                             setCode('');
-                            setSafeMessage('');
+                            setSafeSpeech(undefined);
                         }}
                         onBackspace={() => {
                             setCode((current) => current.slice(0, -1));
-                            setSafeMessage('');
+                            setSafeSpeech(undefined);
                         }}
                         onSubmit={submitCode}
                         disabled={confirmExit}
@@ -313,6 +327,11 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                         <ExitSign glowing />
                     </g>
                 )}
+                <g aria-live="polite">
+                    {!confirmExit && safeSpeech && (
+                        <SpeechBubble key={safeSpeech.id} text={safeSpeech.text} tip={SAFE_TIP} />
+                    )}
+                </g>
                 {confirmExit && <ExitConfirmation onStay={() => setConfirmExit(false)} onLeave={() => onEnd('lost')} />}
             </svg>
             {ebitCollected && <HeldTreasure source={ebitSource} />}
@@ -484,7 +503,6 @@ function Safe({
     opened,
     ebitCollected,
     onCollect,
-    message,
     onDigit,
     onClear,
     onBackspace,
@@ -495,7 +513,6 @@ function Safe({
     opened: boolean;
     ebitCollected: boolean;
     onCollect: (source: DOMRect | null) => void;
-    message: string;
     onDigit: (digit: string) => void;
     onClear: () => void;
     onBackspace: () => void;
@@ -593,19 +610,6 @@ function Safe({
                             OPEN
                         </text>
                     </SvgButton>
-                    {message && (
-                        <text
-                            x={1160}
-                            y={665}
-                            textAnchor="middle"
-                            fontSize={17}
-                            fill={message === 'Incorrect code. Try again.' ? '#9a2929' : INK}
-                            stroke="none"
-                            aria-live="polite"
-                        >
-                            {message}
-                        </text>
-                    )}
                 </>
             )}
         </g>

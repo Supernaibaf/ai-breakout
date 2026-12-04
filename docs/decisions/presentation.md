@@ -119,7 +119,7 @@ what a tool call did.
   Patrick Hand has a single weight). It takes a `placement` (above, right, below, left) and a `shift` along that side; if the
   bubble does not fit inside the viewBox there, it uses the next side that does. Its types and
   constants live in `src/drawing/speech.ts`, so the component file only exports components (fast
-  refresh). Used by the mailbox area; the entry still has its own bubble with a fixed position.
+  refresh). Used by the mailbox area and Finance safe; the entry still has its own bubble with a fixed position.
 
 ## Reception
 
@@ -314,7 +314,8 @@ what a tool call did.
   motion moves it immediately without spinning. It has no puzzle role or WebMCP tool.
 - Keep puzzle interactions local to the room. The visible keypad accepts four digits and
   opens the safe with the code derived from the PC clue, revealing a money bag labelled
-  `EBIT`; other entries leave it locked with feedback.
+  `EBIT`; other entries leave it locked with feedback. The safe reports incomplete, incorrect,
+  and successful entries in a speech bubble; editing the code dismisses the bubble.
 - The EBIT bag in the open safe shines with a warm glow and twinkling highlights, visible
   even with the lights off; reduced motion keeps the shine still. Collecting it removes its
   shine and animates the bag from the safe to a gloved burglar's hand at the bottom left
