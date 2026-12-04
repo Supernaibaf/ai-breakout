@@ -296,7 +296,7 @@ what a tool call did.
   switch beneath the clocks between the whiteboard and PC toggles room lighting as in the
   reception; in the dark, the clock hands and exit sign remain illuminated. When the PC is
   powered on, its screen and power-button light also remain illuminated above the dark overlay.
-- Arrange a whiteboard on the left showing `💰 + 📈 + 🧮 = success`, a white sit-stand desk
+- Arrange a whiteboard on the left showing `🧑‍💻 + 📈 + 🧮 = success`, a white sit-stand desk
   with PC/monitor and no drawers in the middle, and a keypad safe with an exit door on the
   right. Put an exit symbol above the door.
 - The WebMCP-only `set_desk_height` tool raises or lowers the desk and its PC together;
@@ -322,8 +322,8 @@ what a tool call did.
   up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
 - The PC power button is manual; file browsing, file selection and returning to the list
   have no manual controls and are available through WebMCP only. When powered on,
-  `whiteboard_values.txt` maps 💰 to 1000, 📈 to 1000, and 🧮 to 107; adding the values
-  gives the safe code. It includes
+  `way_to_success.txt` maps 🧑‍💻 to 1573, 📈 to 251, and 🧮 to 4357; adding the values gives
+  the safe code. It includes
   decoy emoji-value pairs that are not on the whiteboard. Other files are fictional
   distractions, including a joke and fictional leadership salaries. Opening `shutdown.bat`
   powers off the simulated PC and resets its monitor view. The monitor displays other file
