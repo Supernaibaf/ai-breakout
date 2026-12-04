@@ -49,6 +49,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
 | 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
 | 33  | [Finance rolling office chair](#27-finance-rolling-office-chair)               | done             |
+| 34  | [Mailbox area to Finance](#34-mailbox-area-to-finance)                         | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -423,7 +424,8 @@ by the user.
   clickable.
 - After the hack (janitor knocked out) the elevator is clickable (mouse, Enter/Space). Clicking it
   brings the cabin down through the ceiling (2.2 s), the doors slide open showing the lit cabin
-  (0.9 s), and the elevator says "Going to the **2nd floor**". Clicking it again repeats the bubble.
+  (0.9 s), and the elevator says "Going to the **2nd floor**". It then takes the player to Finance
+  ([milestone 34](#34-mailbox-area-to-finance)).
 - Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
@@ -432,8 +434,8 @@ bubble checked in a browser.
 
 ### 24. Finance & Controlling room
 
-Standalone preview at `/#fnc`, styled like the reception; not yet connected to room
-progression. The room has a whiteboard showing `🧑‍💻 + 📈 + 🧮 = success` on the left, a central
+Preview at `/#fnc`, styled like the reception and reached from the mailbox area's elevator
+([milestone 34](#34-mailbox-area-to-finance)). The room has a whiteboard showing `🧑‍💻 + 📈 + 🧮 = success` on the left, a central
 white sit-stand desk with a PC and monitor, and a safe and exit door on the right.
 
 - The safe has a visible keypad and opens with the four-digit clue from the PC.
@@ -581,6 +583,23 @@ pass formatting checks. `pnpm format:check` reports pre-existing formatting issu
 `docs/PLAN.md` and `scenario1.md`. Checked placement, both rolling directions, upper-chair
 spin, real pointer and keyboard input, reduced motion, off-screen tab order and existing
 PC/light/exit interactions in headless Chrome.
+
+### 34. Mailbox area to Finance
+
+After the unguarded elevator is clicked and its cabin arrives and doors open, automatically
+transition to Finance & Controlling using the existing room-transition pattern.
+
+- Pause briefly for the elevator's announcement, then zoom into its open doorway while
+  warm light fills the screen; fade in the Finance room and its hint.
+- Replace the URL hash with `#fnc`, preserving direct room previews and reload behavior.
+- Respect reduced motion by skipping the transition animation.
+- Preserve the existing janitor prerequisite and elevator interaction.
+- Transition decision: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; `pnpm format:check` reports the
+pre-existing formatting issues in `docs/PLAN.md`. Checked the elevator prerequisite,
+opening, repeated input, transition, hash, reload, tool cleanup and reduced motion in
+headless Chrome with a WebMCP stand-in.
 
 ## Architecture
 

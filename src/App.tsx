@@ -38,7 +38,7 @@ export default function App() {
 
     /** After walking through a door, the new room fades in out of the door's light. */
     function fadeIn(element: HTMLElement | null) {
-        if (walkedIn) {
+        if (walkedIn && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             element?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' });
         }
     }
@@ -61,7 +61,7 @@ export default function App() {
     if (room === 'mailbox-area') {
         return (
             <main key="mailbox-area" ref={fadeIn}>
-                <MailboxArea />
+                <MailboxArea onEnter={() => walkInto('fnc')} />
                 <Hint>You reached the mailbox area. The janitor is guarding the elevator.</Hint>
             </main>
         );

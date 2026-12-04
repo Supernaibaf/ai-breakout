@@ -235,7 +235,10 @@ what a tool call did.
   (lit back and side walls, floor and handrail, clipped to the doorway so the open doors do not look
   through the glass cabin), and the elevator says "Going to the **2nd floor**". Both motions are
   eased frame by frame (`useProgress`, `requestAnimationFrame`) so the perspective stays exact;
-  reduced motion jumps to the end. The `Janitor` stands in front of its doors, 0.9 m
+  reduced motion jumps to the end. After the doors open and the announcement has had 1.2 s to
+  be read, the room zooms into the doorway over 1.1 s while warm light fills the screen; Finance
+  then fades in over 0.9 s. The URL hash is replaced with `#fnc`. Reduced motion skips the
+  transition animation. The `Janitor` stands in front of its doors, 0.9 m
   away from them, wearing white wired earphones whose cable (`EarphoneCable`) runs into his bib
   pocket. He is lost in his podcast: eyes closed, grinning, his head (with the earbuds) nodding via
   the `animate-nod` keyframes in `src/index.css` (skipped with reduced motion), purple sound waves
