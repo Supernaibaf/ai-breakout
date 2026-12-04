@@ -166,6 +166,13 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
             aria-label="Finance and Controlling room"
         >
             <SketchDefs />
+            <defs>
+                <radialGradient id="ebit-glow">
+                    <stop offset="0" stopColor="#ffe99a" stopOpacity={0.85} />
+                    <stop offset="0.55" stopColor="#ffc640" stopOpacity={0.45} />
+                    <stop offset="1" stopColor="#ffc640" stopOpacity={0} />
+                </radialGradient>
+            </defs>
 
             <g filter="url(#wash)" opacity={0.9}>
                 <rect x={-3000} y={-4000} width={7600} height={4000 + WALL_TOP} fill="#dfe4e6" />
@@ -238,6 +245,11 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                 pointerEvents="none"
                 className="transition-opacity duration-300"
             />
+            {!roomLightsOn && safeOpen && !ebitCollected && (
+                <g aria-hidden="true" pointerEvents="none" filter="url(#hand-drawn)">
+                    <EbitTreasure />
+                </g>
+            )}
             <g
                 filter="url(#hand-drawn)"
                 fill="none"
@@ -472,30 +484,7 @@ function Safe({
                             disabled={disabled}
                             fill="transparent"
                         >
-                            <path
-                                d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
-                                fill="#cfaa71"
-                                stroke="#815f39"
-                                strokeWidth={3}
-                            />
-                            <path
-                                d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505"
-                                fill="none"
-                                stroke="#815f39"
-                                strokeWidth={3}
-                            />
-                            <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
-                            <text
-                                x={1104}
-                                y={570}
-                                fontSize={17}
-                                fontWeight="bold"
-                                textAnchor="middle"
-                                stroke="none"
-                                fill="#634721"
-                            >
-                                EBIT
-                            </text>
+                            <EbitTreasure />
                         </SvgButton>
                     )}
                     <rect x={1216} y={480} width={78} height={34} rx={4} fill="#292c36" />
@@ -573,6 +562,43 @@ function Safe({
                     )}
                 </>
             )}
+        </g>
+    );
+}
+
+function EbitTreasure() {
+    return (
+        <g pointerEvents="none">
+            <ellipse
+                cx={1104}
+                cy={554}
+                rx={76}
+                ry={69}
+                fill="url(#ebit-glow)"
+                stroke="none"
+                className="motion-safe:animate-pulse"
+            />
+            <path
+                d="M 1090 527 C1085 519 1088 512 1096 505 L 1115 505 C1123 512 1125 519 1120 527 C1137 539 1145 554 1141 573 C1137 593 1121 603 1104 603 C1086 603 1070 593 1066 573 C1062 554 1073 539 1090 527 Z"
+                fill="#cfaa71"
+                stroke="#815f39"
+                strokeWidth={3}
+            />
+            <path
+                d="M 1090 527 Q1105 535 1120 527 M 1098 505 Q1105 512 1113 505"
+                fill="none"
+                stroke="#815f39"
+                strokeWidth={3}
+            />
+            <path d="M 1076 552 Q1070 570 1079 584" fill="none" stroke="#f4dcaa" strokeWidth={3} />
+            <text x={1104} y={570} fontSize={17} fontWeight="bold" textAnchor="middle" stroke="none" fill="#634721">
+                EBIT
+            </text>
+            <g fill="#fff9d6" stroke="none" className="motion-safe:animate-pulse">
+                <path d="M 1137 507 L 1140 518 L 1151 521 L 1140 524 L 1137 535 L 1134 524 L 1123 521 L 1134 518 Z" />
+                <path d="M 1074 521 L 1076 527 L 1082 529 L 1076 531 L 1074 537 L 1072 531 L 1066 529 L 1072 527 Z" />
+                <path d="M 1141 570 L 1143 576 L 1149 578 L 1143 580 L 1141 586 L 1139 580 L 1133 578 L 1139 576 Z" />
+            </g>
         </g>
     );
 }

@@ -302,7 +302,9 @@ what a tool call did.
 - Keep puzzle interactions local to the room. The visible keypad accepts four digits and
   opens the safe with the code derived from the PC clue, revealing a money bag labelled
   `EBIT`; other entries leave it locked with feedback.
-- Clicking the EBIT bag in the open safe collects it and removes it from the safe.
+- The EBIT bag in the open safe shines with a warm glow and twinkling highlights, visible
+  even with the lights off; reduced motion keeps the shine still. Clicking it collects it
+  and removes it and its shine from the safe.
 - Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
   sends the player to the lost end room. Once the EBIT is collected, the door skips the
   confirmation and sends the player to the won end room instead.
