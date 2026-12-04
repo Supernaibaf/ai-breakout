@@ -486,7 +486,7 @@ export default function Reception({ onEnter }: ReceptionProps) {
                     <ProductTable devicesOn={devicesOn} onToggleDevices={() => setDevicesOn((on) => !on)} />
                 </g>
 
-                <ZuehlkeLogo />
+                <ZelkeaLogo />
                 <SugusNote />
                 <g pointerEvents="none">
                     {sugusDrops.map((drop) => (
@@ -1899,7 +1899,7 @@ function SugusNote() {
 }
 
 /** Small square logo on the dark wall left of the office door. */
-function ZuehlkeLogo() {
+function ZelkeaLogo() {
     const x = 1070;
     const y = 395;
     const size = 80;
@@ -1915,7 +1915,7 @@ function ZuehlkeLogo() {
                 fontSize={22}
                 fill="#ffffff"
             >
-                zühlke
+                zelkea
             </text>
             <text
                 className={'select-none'}
@@ -1923,10 +1923,10 @@ function ZuehlkeLogo() {
                 y={y + 60}
                 textAnchor="middle"
                 fontFamily="'Trebuchet MS', sans-serif"
-                fontSize={8.5}
+                fontSize={7.8}
                 fill="#ffffff"
             >
-                empowering ideas
+                Ideas, engineered.
             </text>
         </g>
     );

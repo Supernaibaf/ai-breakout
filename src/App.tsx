@@ -3,19 +3,26 @@ import Hint from './drawing/Hint';
 import MailboxArea from './mailbox-area/MailboxArea';
 import Reception from './reception/Reception';
 import Entry from './entry/Entry';
+import Home from './home/Home';
 
-type Room = 'entry' | 'reception' | 'mailbox-area';
+type Room = 'home' | 'entry' | 'reception' | 'mailbox-area';
 
-/** Room to start in: /#reception and /#mailbox-area open those rooms directly. */
+/** Room to start in: the home screen, unless /#entry, /#reception or /#mailbox-area opens a room directly. */
 function roomFromHash(): Room {
-    if (location.hash === '#mailbox-area') {
-        return 'mailbox-area';
+    switch (location.hash) {
+        case '#entry':
+            return 'entry';
+        case '#reception':
+            return 'reception';
+        case '#mailbox-area':
+            return 'mailbox-area';
+        default:
+            return 'home';
     }
-    return location.hash === '#reception' ? 'reception' : 'entry';
 }
 
 export default function App() {
-    // Walking through a room's opened door leads to the next room: entry → reception → mailbox area.
+    // Home screen → entry; walking through a room's opened door leads to the next room: entry → reception → mailbox area.
     const [room, setRoom] = useState<Room>(roomFromHash);
     const [walkedIn, setWalkedIn] = useState(false);
 
@@ -47,10 +54,17 @@ export default function App() {
             </main>
         );
     }
+    if (room === 'home') {
+        return (
+            <main key="home">
+                <Home onStart={() => walkInto('entry')} />
+            </main>
+        );
+    }
     return (
-        <main key="entry">
+        <main key="entry" ref={fadeIn}>
             <Entry neonCode="987" onEnter={() => walkInto('reception')} />
-            <Hint>You are a burglar breaking into Zühlke.</Hint>
+            <Hint>You are a burglar breaking into Zelkea.</Hint>
         </main>
     );
 }

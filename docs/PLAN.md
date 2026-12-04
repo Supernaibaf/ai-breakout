@@ -33,6 +33,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 15  | [Mailbox area design](#15-mailbox-area-design)                                 | done             |
 | 16  | [Entry to reception](#16-entry-to-reception)                                   | done             |
 | 17  | [Reception to mailbox area](#17-reception-to-mailbox-area)                     | done             |
+| 18  | [Home screen](#18-home-screen)                                                 | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -62,7 +63,7 @@ and no WebMCP tools yet. Requested directly by the user from whiteboard sketches
 
 - Full-screen, hand-drawn room: back wall with a door and knob; light switch
   left of the door; wall lamp on the left wall.
-- A context hint in the bottom-right corner: "You are a burglar breaking into Zühlke."
+- A context hint in the bottom-right corner: "You are a burglar breaking into Zelkea."
 - Layout: [Presentation](decisions/presentation.md#entry).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
@@ -130,7 +131,7 @@ Requested directly by the user.
 
 ### 8. Reception design
 
-Second room, design only: the Zühlke reception, drawn from a photo of the real one. No logic,
+Second room, design only: the Zelkea reception, drawn from a photo of the real one. No logic,
 not linked to the entry; preview with `/#reception` (reload after changing the hash).
 Requested directly by the user.
 
@@ -179,7 +180,7 @@ From more photos of the reception. Requested directly by the user.
   on the left of the desk together with the guest-badge tray on it.
 - Added: a clear box of Sugus on the counter, two decorated Christmas trees (purple and
   white baubles, fairy lights, silver presents), a wooden table with sample products
-  (bottom right) and a small square Zühlke logo above the office door.
+  (bottom right) and a small square Zelkea logo above the office door.
 - Two wall switches left of the badge reader: room lighting and Christmas-tree lighting.
 - Everything stays in `src/reception/Reception.tsx`; no shared code changed (hackathon,
   avoid refactorings that conflict with other branches).
@@ -219,7 +220,7 @@ Requested directly by the user from a photo of the real entrance (2026-12-03).
   and floor beam fade in.
 - A black steel staircase with a landing right above the door: one flight down to the floor
   on the right (behind the right Christmas tree), one flight up off the top.
-- The Zühlke logo moves to the wall left of the door to make room for the landing.
+- The Zelkea logo moves to the wall left of the door to make room for the landing.
 - Puzzle, door messages and WebMCP tools unchanged.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
@@ -261,7 +262,7 @@ from a whiteboard sketch. No logic, not linked to the other rooms; preview with
 
 - Deep perspective room (14 m) styled after photos of the real office: open ceiling (wood
   slats, steel beams, a round sprinkler pipe with dry sprinkler heads, pendant lights), white
-  walls with the purple Zühlke logo on the left, oak floor.
+  walls with the purple Zelkea logo on the left, oak floor.
 - Foreground, fronts in one line: terminal (monitor on a desk) against the left wall,
   multifunction printer with an open scanner lid, and the white mailbox shelf (4 × 3 slots with
   name tags, letters, a parcel and a box marked "XXX", above 2 package cells with a big pink
@@ -293,7 +294,7 @@ Requested directly by the user (2026-12-03).
 - The URL becomes `#reception` (replaced, no new history entry), so a reload stays in the
   reception; `/#reception` still opens it directly.
 - Reduced motion: no zoom or fade, the room switches at once.
-- The entry's right wall gets a large Zühlke logo like the reception's, in true perspective
+- The entry's right wall gets a large Zelkea logo like the reception's, in true perspective
   (lettering included).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
@@ -312,17 +313,34 @@ Requested directly by the user (2026-12-03).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
 
+### 18. Home screen
+
+Requested directly by the user (2026-12-03); rewritten as a loading screen the same day.
+
+- The game starts on a loading screen before the entry: Zelkea's main entrance drawn in the
+  rooms' style with a burglar running in, pulsing like a heartbeat, with flickering police
+  lights and a big gradient logotype.
+- No loading tips for now; a small line at the bottom left says whether WebMCP is detected and
+  links the Chrome setup steps and the extension if not. Without WebMCP there is no play button (the AI is needed).
+- A short loading spinner turns into **PLAY**, which opens the entry (URL `#entry`, replaced)
+  with a fade-in. `/#entry` opens the entry directly; no hash opens the home screen. No WebMCP
+  tools on this screen.
+- Layout: [Presentation](decisions/presentation.md#home-screen).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
+
 ## Architecture
 
-| Area                | Responsibility                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/App.tsx`       | Current room and the walk between them (entry → reception → mailbox area); hashes open a room directly |
-| `src/square/`       | The square and its animations                                                                          |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
-| `src/entry/`        | Entry drawing and speech bubbles                                                                       |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
-| `src/mailbox-area/` | Mailbox area drawing                                                                                   |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
+| Area                | Responsibility                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`       | Current room and the walk between them (home → entry → reception → mailbox area); hashes open a room directly |
+| `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
+| `src/square/`       | The square and its animations                                                                                 |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                               |
+| `src/entry/`        | Entry drawing and speech bubbles                                                                              |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                          |
+| `src/mailbox-area/` | Mailbox area drawing                                                                                          |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                       |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 

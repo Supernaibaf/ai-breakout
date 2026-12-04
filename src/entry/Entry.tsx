@@ -255,7 +255,7 @@ export default function Entry({ neonCode, onEnter }: EntryProps) {
                     {/* Drawn after the switch so it hides it until it drives away */}
                     <CleaningBot moved={botMoved} />
                 </g>
-                <ZuehlkeLogo />
+                <ZelkeaLogo />
 
                 <rect
                     x={-3000}
@@ -344,6 +344,9 @@ const GLYPH_WIDTHS: Record<string, number> = {
     d: 0.56,
     s: 0.43,
     a: 0.53,
+    I: 0.28,
+    ',': 0.25,
+    '.': 0.25,
     ' ': 0.3,
 };
 
@@ -369,8 +372,8 @@ function WallLogoText({ text, baseline, fontSize }: { text: string; baseline: nu
     });
 }
 
-/** Zühlke logo on the right wall, like the reception's: a purple square in the wall's perspective. */
-function ZuehlkeLogo() {
+/** Zelkea logo on the right wall, like the reception's: a purple square in the wall's perspective. */
+function ZelkeaLogo() {
     const corners = [
         [0, 0],
         [100, 0],
@@ -378,11 +381,11 @@ function ZuehlkeLogo() {
         [0, 100],
     ].map(([x, y]) => wallLogoPoint(x, y));
     return (
-        <g aria-label="Zühlke logo" role="img">
+        <g aria-label="Zelkea logo" role="img">
             <polygon points={corners.map(({ x, y }) => `${x},${y}`).join(' ')} fill="#9461a9" />
             <g fontFamily="'Trebuchet MS', sans-serif" fill="#ffffff">
-                <WallLogoText text="zühlke" baseline={57.5} fontSize={27.5} />
-                <WallLogoText text="empowering ideas" baseline={75} fontSize={10.6} />
+                <WallLogoText text="zelkea" baseline={57.5} fontSize={27.5} />
+                <WallLogoText text="Ideas, engineered." baseline={75} fontSize={9.8} />
             </g>
         </g>
     );

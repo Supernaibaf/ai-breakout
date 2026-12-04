@@ -23,6 +23,34 @@ what a tool call did.
 - 3 hops of decreasing height with a squash on landing.
 - An aborted tool signal cancels the running animation.
 
+## Fictional company
+
+- The company in the game is **Zelkea** with the slogan **"Ideas, engineered."**, so it is
+  legally distinct from the real company the drawings are based on. All logos, signs and
+  texts use it (wordmark lowercase "zelkea"); do not reintroduce the real name or slogan.
+
+## Home screen
+
+- First screen when the URL has no room hash, a loading screen. The picture is Zelkea's main
+  entrance drawn in the rooms' hand-drawn style (ink lines over colour washes, `SketchDefs`
+  filters) after a photo of the real entrance: grey pillar and white wall with the purple
+  Zelkea sign, the black glass façade with the sliding doors open, and the lobby behind it
+  (dark door, sofa, table, a big lit Christmas tree on the right in the reception's tree style; no lettering or banner), hanging lamps with soft glow, a
+  doormat. The drawing uses the photo's 1800×1356 frame with `slice`.
+- A burglar (hoodie, beanie, mask) is caught mid-run through the open doors, a stolen ball
+  robot in Zelkea purple under his arm (an original design, not a film droid).
+- Motion: the drawing pulses like a heartbeat (scale and brightness, 1.6 s); red and blue
+  police lights (strobing from the top corners) are switched off for now; a navy vignette and a dark
+  band at the bottom. Motion is skipped under reduced motion.
+- Logotype top left: "AI BREAKOUT" on one line in white Anton, slightly skewed, with a
+  dark drop and a purple glow.
+- Bottom right, only when WebMCP is detected: a spinner with "Loading" for 2.6 s, then a **PLAY** button in the title's style (white Anton, skewed, dark drop and
+  purple glow, a bit smaller; focused), which opens the entry with the usual fade-in. At the bottom left one small line says
+  whether `document.modelContext` exists, (feature detection, no version or extension check); when it does not, it links Chrome's
+  WebMCP setup steps (`SETUP_URL`) and the inspector extension. No loading
+  tips for now (they were too loud).
+- Anton is loaded from Google Fonts next to Patrick Hand in `index.html`.
+
 ## Entry
 
 - Hand-drawn style (no comic styling, no halftone): dark ink lines over soft colour
@@ -60,7 +88,7 @@ what a tool call did.
   the doorway centre, 1.1 s) and fades a warm light (`#fff6d6`) over the screen; then `App`
   switches to the reception, which fades in. `App` owns only which room is shown; each room
   keeps its own state. Skipped under reduced motion.
-- Zühlke logo on the right wall: the reception's purple square, large (about a third of the
+- Zelkea logo on the right wall: the reception's purple square, large (about a third of the
   wall height), in true perspective. Its corners come from the right wall's edges and their
   vanishing point, with depth foreshortened for a camera 2.5 wall heights from the back wall.
   Each letter is placed with its own SVG matrix (the local slice of the perspective), since
@@ -95,7 +123,7 @@ what a tool call did.
 - Objects that a later puzzle will use are separate components: `ReceptionPc`,
   `GlassDoor`, `BadgeReader`.
 - Decorations: Sugus box on the counter, two Christmas trees, sample-product table bottom
-  right, square Zühlke logo on the wall left of the office door. No context hint in this room.
+  right, square Zelkea logo on the wall left of the office door. No context hint in this room.
 - Two wall switches (room lighting, Christmas-tree lighting) with the same
   click/keyboard/focus behaviour as the entry's light switch. The room starts dark (room
   lights off, tree lights on). Room lights off darkens
@@ -161,7 +189,7 @@ what a tool call did.
   cross-section that faces the eye and outlines its silhouette. It hangs on rods from the ceiling,
   has red clamp rings and pendant `Sprinkler` heads (drop pipe, red glass bulb, deflector). The
   sprinklers are dry: no water is drawn.
-- The purple Zühlke logo (`WallLogo`, borderless, about 1 × 1 m, "zühlke" / "empowering ideas") is
+- The purple Zelkea logo (`WallLogo`, borderless, about 1 × 1 m, "zelkea" / "Ideas, engineered.") is
   on the left wall, 3.55–4.5 m deep: as far forward as the left wall appears on screen, its bottom
   level with the mail shelf's top. The left pendant lamps hang further back so none covers it. The square is projected exactly; the text uses the wall's perspective at the logo's
   centre as an affine transform (SVG has no perspective transform), close enough at this size.
