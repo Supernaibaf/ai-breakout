@@ -469,7 +469,7 @@ decoy emoji-value pairs that are not on the whiteboard. Other files are distract
 including a joke and clearly fictional leadership salaries. No real files are accessed.
 
 - Interaction and file content decisions: [Presentation](decisions/presentation.md#finance--controlling)
-  and [WebMCP](decisions/webmcp.md#browse_pc_files-finance-pc).
+  and [WebMCP](decisions/webmcp.md#browse_pc_files-and-read_pc_file-finance-pc).
 
 **Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check WebMCP
 browsing and reading, the manual power button, safe code `6181`, unknown filenames, and tool
