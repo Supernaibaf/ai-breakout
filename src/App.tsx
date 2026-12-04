@@ -76,7 +76,8 @@ export default function App() {
     if (room === 'home') {
         return (
             <main key="home">
-                <Home onStart={() => walkInto('entry')} />
+                {/* The entry is skipped for now: PLAY goes straight to the reception (/#entry still opens it) */}
+                <Home onStart={() => walkInto('reception')} />
             </main>
         );
     }
