@@ -48,6 +48,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
 | 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
 | 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
+| 33  | [Finance rolling office chair](#27-finance-rolling-office-chair)               | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -563,6 +564,23 @@ pre-existing formatting issues in `docs/PLAN.md` and `scenario1.md`. Checked nat
 registration and execution in Chrome 158, and exercised limits, stuck/retry, movement,
 PC lighting, queueing, cancellation, modal cleanup and reduced motion with a WebMCP
 stand-in in headless Chrome.
+
+### 33. Finance rolling office chair
+
+Add a decorative office chair in front of the Finance desk, drawn from the user's
+reference photo in the room's hand-drawn style: blue padded seat, tall dark back,
+armrests and a silver five-spoke base with black casters.
+
+- Clicking it (or Enter/Space) spins the seat, back and armrests around the stem while
+  the whole chair rolls randomly left or right, independently of the standing desk.
+- It may roll off screen; it has no puzzle role and no WebMCP tool.
+- Respect reduced motion and preserve access to the PC, safe and exit.
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed source and decision files
+pass formatting checks. `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md` and `scenario1.md`. Checked placement, both rolling directions, upper-chair
+spin, real pointer and keyboard input, reduced motion, off-screen tab order and existing
+PC/light/exit interactions in headless Chrome.
 
 ## Architecture
 

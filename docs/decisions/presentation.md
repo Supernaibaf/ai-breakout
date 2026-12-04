@@ -303,6 +303,12 @@ what a tool call did.
   the desk feet stay on the floor, and the PC's illuminated screen and power light follow
   it in the dark. The monitor occludes the clocks behind it at every height, including
   when the lights are off. Reduced motion moves the desk immediately.
+- A decorative office chair stands in front of the desk, independently of its height:
+  blue padded seat, tall dark back, armrests and silver five-spoke base with black casters,
+  based on the user's photo. Click or Enter/Space swivels the upper chair around its stem
+  while the entire chair rolls randomly left or right and slows to a stop. Further clicks
+  repeat the action from its current position; rolling off screen is allowed. Reduced
+  motion moves it immediately without spinning. It has no puzzle role or WebMCP tool.
 - Keep puzzle interactions local to the room. The visible keypad accepts four digits and
   opens the safe with the code derived from the PC clue, revealing a money bag labelled
   `EBIT`; other entries leave it locked with feedback.

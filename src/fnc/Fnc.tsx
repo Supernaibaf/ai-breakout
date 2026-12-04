@@ -3,6 +3,7 @@ import { INK, SketchDefs } from '../drawing/sketch';
 import type { Outcome } from '../end/EndRoom';
 import WorldClocks from './WorldClocks';
 import useDeskHeight from './useDeskHeight';
+import OfficeChair from './OfficeChair';
 
 const WALL_TOP = 230;
 const FLOOR_LINE = 650;
@@ -238,6 +239,7 @@ export default function Fnc({ onEnd }: { onEnd: (outcome: Outcome) => void }) {
                     onTogglePc={togglePc}
                     disabled={confirmExit}
                 />
+                <OfficeChair disabled={confirmExit} />
                 <SvgButton
                     x={590}
                     y={465}
