@@ -235,7 +235,10 @@ what a tool call did.
   (lit back and side walls, floor and handrail, clipped to the doorway so the open doors do not look
   through the glass cabin), and the elevator says "Going to the **2nd floor**". Both motions are
   eased frame by frame (`useProgress`, `requestAnimationFrame`) so the perspective stays exact;
-  reduced motion jumps to the end. The `Janitor` stands in front of its doors, 0.9 m
+  reduced motion jumps to the end. After the doors open and the announcement has had 1.2 s to
+  be read, the room zooms into the doorway over 1.1 s while warm light fills the screen; Finance
+  then fades in over 0.9 s. The URL hash is replaced with `#fnc`. Reduced motion skips the
+  transition animation. The `Janitor` stands in front of its doors, 0.9 m
   away from them, wearing white wired earphones whose cable (`EarphoneCable`) runs into his bib
   pocket. He is lost in his podcast: eyes closed, grinning, his head (with the earbuds) nodding via
   the `animate-nod` keyframes in `src/index.css` (skipped with reduced motion), purple sound waves
@@ -288,3 +291,60 @@ what a tool call did.
   instant with reduced motion). Then `FloorPage` lies flat on the floor in front of the printer
   (A4, turned 25°, drawn in perspective with an affine map like the logo): a small floor plan with
   the F&C room crossed in red. Clicking it shows "F&C room: **2nd floor**".
+
+## Finance & Controlling
+
+- Standalone `/#fnc` preview, drawn in the reception's full-screen 1600×1000 SVG style.
+- Room lighting: the room starts lit, preserving its existing appearance. A manual
+  switch beneath the clocks between the whiteboard and PC toggles room lighting as in the
+  reception; in the dark, the clock hands and exit sign remain illuminated. When the PC is
+  powered on, its screen and power-button light also remain illuminated above the dark overlay.
+- Arrange a whiteboard on the left showing `🧑‍💻 + 📈 + 🧮 = success`, a white sit-stand desk
+  with PC/monitor and no drawers in the middle, and a keypad safe with an exit door on the
+  right. Put an exit symbol above the door.
+- The WebMCP-only `set_desk_height` tool raises or lowers the desk and its PC together;
+  the desk feet stay on the floor, and the PC's illuminated screen and power light follow
+  it in the dark. The monitor occludes the clocks behind it at every height, including
+  when the lights are off. Reduced motion moves the desk immediately.
+- A decorative office chair stands in front of the desk, independently of its height:
+  blue padded seat, tall dark back, armrests and silver five-spoke base with black casters,
+  based on the user's photo. Click or Enter/Space swivels the upper chair around its stem
+  while the entire chair rolls randomly left or right and slows to a stop. Further clicks
+  repeat the action from its current position; rolling off screen is allowed. Reduced
+  motion moves it immediately without spinning. It has no puzzle role or WebMCP tool.
+- Keep puzzle interactions local to the room. The visible keypad accepts four digits and
+  opens the safe with the code derived from the PC clue, revealing a money bag labelled
+  `EBIT`; other entries leave it locked with feedback.
+- The EBIT bag in the open safe shines with a warm glow and twinkling highlights, visible
+  even with the lights off; reduced motion keeps the shine still. Clicking it collects it
+  and removes it and its shine from the safe.
+- Clicking the exit door opens an in-room confirmation. No keeps the player in the room; Yes
+  sends the player to the lost end room. Once the EBIT is collected, the door skips the
+  confirmation and sends the player to the won end room instead.
+- The PC starts off with a black screen. Its power button toggles it on and off and lights
+  up when on; the screen shows a blinking cursor (steady when reduced motion is preferred).
+- The PC power button is manual; file browsing, file selection and returning to the list
+  have no manual controls and are available through WebMCP only. When powered on,
+  `way_to_success.txt` maps 🧑‍💻 to 1573, 📈 to 251, and 🧮 to 4357; adding the values gives
+  the safe code. It includes
+  decoy emoji-value pairs that are not on the whiteboard. Other files are fictional
+  distractions, including a joke and fictional leadership salaries. Opening `shutdown.bat`
+  powers off the simulated PC and resets its monitor view. The monitor displays other file
+  contents, and powering off resets its view. The simulated files never access the user's
+  filesystem or run commands on the visitor's computer.
+- This room remains a standalone preview and is not connected to room progression.
+- Four labelled analog clocks on the back wall show the current local time in Zurich,
+  Sofia, London and Hong Kong, using their IANA time zones and daylight-saving rules.
+  Their faces are black with white hands and hour markers. Their hour and minute hands
+  update at least once per minute. The WebMCP-only
+  `turn_back_time` action rewinds all hands by 24 hours over four seconds, then resumes
+  the current time. Reduced motion replaces the spin with a static rewind indicator.
+  The clocks are not part of the puzzle and have no manual action.
+
+## End room
+
+- The win/loss screen is a separate room managed by `App`, rather than the Finance room.
+  The outcome is transient: it has no direct URL and a reload returns to the Finance room.
+- The win screen has a decorative shower of falling, fluttering banknotes behind its status
+  message. It does not appear on the loss screen; with reduced motion enabled, the notes stay
+  still in a scattered arrangement.

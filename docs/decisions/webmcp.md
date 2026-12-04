@@ -20,6 +20,11 @@ re-check the spec when something stops working.
 - Register with `registerTool(tool, { signal })` inside a React effect and abort the
   `AbortController` in its cleanup. Aborting is how a tool is unregistered; this keeps
   StrictMode double-mounts and HMR free of duplicate registrations.
+- The execute callback receives an execution context with an `AbortSignal` as its second
+  argument; use it to cancel long-running work. Unregistering a tool does not itself cancel
+  in-flight executions, so component cleanup must cancel its own work as well.
+- Chrome supports optional output schemas from version 159 and tool readiness signals
+  from version 160; neither is needed for simple synchronous registration and action results.
 - A tool's `execute` reads component state through the effect's closure, so the effect
   depends on that state and re-registers the tool when it changes. Keep such state small
   (e.g. `doorOpen`), not frequently changing UI state like speech bubbles.
@@ -28,6 +33,20 @@ re-check the spec when something stops working.
 - We do not use `use-webmcp-tool` or the MCP-B polyfill.
 
 ## Tools
+
+### `set_desk_height` (Finance room)
+
+- **Input:** required finite numeric `height`, in centimetres from 65 to 130 inclusive;
+  decimal heights are supported. Invalid or out-of-range values are rejected with the
+  allowed range.
+- The desk starts at 75 cm. Each movement has a 20% chance of getting stuck halfway;
+  the result reports the resulting height and a later call can retry. Otherwise the
+  result reports the requested height. A request for the current height does not move.
+- Calls queue and resolve after their one-second movement. Reduced motion moves
+  immediately. Cancellation or leaving the interactive room stops the movement at
+  its current height and interrupts pending calls.
+- The tool is available only while the Finance room is interactive and has no manual
+  height control, an exception to the general manual-control guidance.
 
 ### `open_door` (Entry)
 
@@ -137,6 +156,32 @@ Removed on 2026-12-03 at the user's request: the human now shakes the tree by cl
   for 1.5 s, then off. The tool resolves once the screen is off.
 - Registered in `MailboxArea`; re-registers when the print status, the coffee machine or the
   janitor's pose changes.
+
+### `browse_pc_files` and `read_pc_file` (Finance PC)
+
+- Both tools are registered by `Fnc` only while the PC is powered on and the room is
+  interactive. They are removed through the effect's abort signal when it powers off, a
+  modal opens, the game ends, or the room unmounts.
+- `browse_pc_files` takes no input, displays the simulated file list on the monitor, and
+  returns the available filenames.
+- `read_pc_file` takes a required `path` containing an exact filename from that list. It
+  displays and returns the file contents; an unknown path displays the file list and returns
+  an explicit not-found result. Opening `shutdown.bat` powers off the simulated PC instead
+  of displaying the file, and returns a shutdown confirmation.
+- Files are static in-game content only. Neither tool reads from the browser's or user's
+  filesystem. The monitor's file list, file selection and file view are controlled only by
+  these WebMCP tools; the physical PC power button remains manual.
+- Tool calls change the visible monitor, so they resolve after the next animation frame.
+
+### `turn_back_time` (Finance room)
+
+- **Input:** none. Available while the room is interactive, independent of PC power.
+- All four clocks rewind together by 24 hours over four seconds, then resume the current
+  local time. Repeated calls queue; each resolves after its own rewind. Cancellation or
+  leaving the interactive room interrupts pending calls rather than reporting success.
+- With reduced motion, a static rewind indicator replaces the spinning hands. The tool is
+  WebMCP-only by explicit request, an exception to the general manual-control guidance.
+- This is a visual effect only and does not affect the puzzle or the actual time.
 
 ### `bounce_square`
 

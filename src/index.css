@@ -2,6 +2,8 @@
 
 @theme {
     --animate-bubble-pop: bubble-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    --animate-money-fall: money-fall 9s linear infinite;
+    --animate-pc-cursor: pc-cursor 1s steps(1, end) infinite;
 
     @keyframes bubble-pop {
         from {
@@ -155,6 +157,34 @@
         }
         50% {
             transform: rotate(14deg);
+        }
+    }
+
+    @keyframes money-fall {
+        from {
+            transform: translateY(-1100px) rotate(-24deg);
+        }
+
+        25% {
+            transform: translateY(-550px) rotate(18deg) scaleX(0.78);
+        }
+
+        50% {
+            transform: translateY(0) rotate(-12deg);
+        }
+
+        75% {
+            transform: translateY(550px) rotate(20deg) scaleX(0.82);
+        }
+
+        to {
+            transform: translateY(1100px) rotate(336deg);
+        }
+    }
+
+    @keyframes pc-cursor {
+        50% {
+            opacity: 0;
         }
     }
 }

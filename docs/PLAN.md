@@ -39,6 +39,17 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
 | 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
 | 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
+| 24  | [Finance & Controlling room](#24-finance--controlling-room)          | done     |
+| 25  | [Finance PC power](#25-finance-pc-power)                             | done     |
+| 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue) | done     |
+| 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
+| 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
+| 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
+| 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
+| 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
+| 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
+| 33  | [Finance rolling office chair](#27-finance-rolling-office-chair)               | done             |
+| 34  | [Mailbox area to Finance](#34-mailbox-area-to-finance)                         | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -413,25 +424,197 @@ by the user.
   clickable.
 - After the hack (janitor knocked out) the elevator is clickable (mouse, Enter/Space). Clicking it
   brings the cabin down through the ceiling (2.2 s), the doors slide open showing the lit cabin
-  (0.9 s), and the elevator says "Going to the **2nd floor**". Clicking it again repeats the bubble.
+  (0.9 s), and the elevator says "Going to the **2nd floor**". It then takes the player to Finance
+  ([milestone 34](#34-mailbox-area-to-finance)).
 - Drawing and animation: [Presentation](decisions/presentation.md#mailbox-area).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
 `document.modelContext`: not clickable before the hack, then the ride down, the open doors and the
 bubble checked in a browser.
 
+### 24. Finance & Controlling room
+
+Preview at `/#fnc`, styled like the reception and reached from the mailbox area's elevator
+([milestone 34](#34-mailbox-area-to-finance)). The room has a whiteboard showing `🧑‍💻 + 📈 + 🧮 = success` on the left, a central
+white sit-stand desk with a PC and monitor, and a safe and exit door on the right.
+
+- The safe has a visible keypad and opens with the four-digit clue from the PC.
+- Clicking the EBIT money bag in the open safe collects it (removes it from the safe).
+- Clicking the exit door asks whether the player really wants to leave. Choosing Yes causes
+  a loss; choosing No keeps the player in the room. If the EBIT was collected, the door
+  instead ends the run with a win ("You successfully stole the EBIT") without confirmation.
+- The door has an exit symbol above it. It has no WebMCP tool or badge requirement.
+- Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the `/#fnc`
+preview, keypad behavior, and both exit-confirmation choices.
+
+### 25. Finance PC power
+
+Add a power button to the PC in the Finance & Controlling room. The PC starts off with a
+black screen; pressing the button turns it on and shows a blinking cursor. Pressing it again
+turns it off. The button lights up while the PC is on and is keyboard accessible.
+
+- Interaction decision: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build` pass; check the initial
+screen, power toggle, blinking cursor and keyboard interaction in the `/#fnc` preview.
+
+### 26. Finance PC files and safe clue
+
+When powered on, the PC offers a simulated file browser controlled only through the
+`browse_pc_files` and `read_pc_file` WebMCP tools; the physical power button remains manual.
+Tool calls show their results on the PC monitor; both tools are registered only while the PC
+is on and the room is interactive. The `way_to_success.txt` clue file maps 🧑‍💻 to 1573,
+📈 to 251, and 🧮 to 4357; their sum, `6181`, opens the safe. It also has
+decoy emoji-value pairs that are not on the whiteboard. Other files are distractions,
+including a joke and clearly fictional leadership salaries. No real files are accessed.
+
+- Interaction and file content decisions: [Presentation](decisions/presentation.md#finance--controlling)
+  and [WebMCP](decisions/webmcp.md#browse_pc_files-and-read_pc_file-finance-pc).
+
+**Verification:** Run `pnpm lint`, `pnpm format:check`, and `pnpm build`; check WebMCP
+browsing and reading, the manual power button, safe code `6181`, unknown filenames, and tool
+registration/cleanup in Chrome with WebMCP enabled.
+
+### 27. Simulated shutdown file
+
+Add `shutdown.bat` to the Finance PC's simulated file list. Opening it powers off the
+simulated PC and resets its monitor view; it must not execute a command or affect the
+visitor's real computer.
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed files pass formatting checks.
+The file appears in manual and agent browsing, and opening it powers off the simulated PC.
+
+### 28. Finance world clocks
+
+Four labelled analog clocks on the Finance room's back wall show live local times in Zurich,
+Sofia, London, and Hong Kong. The WebMCP-only `turn_back_time` tool rewinds their hands by
+24 hours over four seconds; calls queue and do not change the puzzle or actual time.
+
+- Visual and accessibility decisions: [Presentation](decisions/presentation.md#finance--controlling).
+- Tool contract and manual-control exception: [WebMCP](decisions/webmcp.md#turn_back_time-finance-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed code and decision files pass
+formatting checks. The full `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md`, `scenario1.md`, and `src/entry/Entry.tsx`. Checked `/#fnc` clocks,
+daylight-saving transitions, rewind queue, reduced motion, native WebMCP registration and
+execution, cancellation and cleanup, and existing room interactions in Chrome.
+
+### 29. Finance room lights
+
+Add a manual light switch to the Finance room, with the same click and keyboard interaction
+as the reception switch. The room starts lit. Turning the lights off darkens the room while
+the clock hands and exit sign remain illuminated; when the PC is on, its screen and power
+button light remain illuminated too. Turning the lights on restores the room lighting.
+Preserve existing room interactions and clock behavior.
+
+- Visual and interaction decisions: [Presentation](decisions/presentation.md#finance--controlling).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed code and decision files pass
+formatting checks. The full `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md`, `scenario1.md`, and `src/entry/Entry.tsx`. Checked both light states,
+keyboard operation, illuminated hands and exit sign, PC and exit interactions, and clock
+rewind across a light toggle in headless Chrome with a stand-in WebMCP implementation.
+
+### 30. App-managed end room
+
+Move the existing win/loss screen out of the Finance room into a separate room managed by
+`App`. Preserve the existing outcomes, appearance, and exit-confirmation behavior: leaving
+with the EBIT wins, while confirming an exit without it loses.
+
+- The end room is transient, without a direct outcome URL; reloading returns to the
+  Finance room. See [Presentation](decisions/presentation.md#end-room).
+
+**Verification:** Checked both outcomes, exit cancellation, reloads, the unchanged hash,
+and Finance tool cleanup with a WebMCP stand-in in headless Chrome. `pnpm lint` and
+`pnpm build` pass; `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md` and `scenario1.md`.
+
+### 31. Money rain on win screen
+
+Add a celebratory shower of stylized banknotes falling and fluttering across the win screen.
+Keep the effect limited to the won outcome, preserve readable status text, and honor reduced
+motion by showing the money without animation.
+
+- Visual decisions: [Presentation](decisions/presentation.md#end-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass. `pnpm format:check` reports the
+pre-existing issues in `docs/PLAN.md` and `scenario1.md`; the changed source files pass
+formatting checks.
+
+### 32. Finance standing desk
+
+Add a WebMCP-only tool to set the Finance room's sit-stand desk to a requested height.
+The desk and the equipment on it visibly move together; the tool remains unavailable
+when the room is not interactive. The height is specified in centimetres, with limits
+of 65–130 cm. Out-of-range requests are rejected and report the allowed range.
+
+Each movement has an approximately 20% chance of getting stuck partway; a later tool
+call can retry.
+
+Start at 75 cm; accept finite decimal heights; animate movements
+and resolve after movement finishes; queue concurrent requests. A stuck movement stops
+halfway and reports the resulting height. Respect reduced motion and preserve the PC's
+manual power control and illuminated appearance in the dark.
+
+- Interaction and tool decisions: [Presentation](decisions/presentation.md#finance--controlling)
+  and [WebMCP](decisions/webmcp.md#set_desk_height-finance-room).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; `pnpm format:check` reports
+pre-existing formatting issues in `docs/PLAN.md` and `scenario1.md`. Checked native
+registration and execution in Chrome 158, and exercised limits, stuck/retry, movement,
+PC lighting, queueing, cancellation, modal cleanup and reduced motion with a WebMCP
+stand-in in headless Chrome.
+
+### 33. Finance rolling office chair
+
+Add a decorative office chair in front of the Finance desk, drawn from the user's
+reference photo in the room's hand-drawn style: blue padded seat, tall dark back,
+armrests and a silver five-spoke base with black casters.
+
+- Clicking it (or Enter/Space) spins the seat, back and armrests around the stem while
+  the whole chair rolls randomly left or right, independently of the standing desk.
+- It may roll off screen; it has no puzzle role and no WebMCP tool.
+- Respect reduced motion and preserve access to the PC, safe and exit.
+
+**Verification:** `pnpm lint` and `pnpm build` pass; changed source and decision files
+pass formatting checks. `pnpm format:check` reports pre-existing formatting issues in
+`docs/PLAN.md` and `scenario1.md`. Checked placement, both rolling directions, upper-chair
+spin, real pointer and keyboard input, reduced motion, off-screen tab order and existing
+PC/light/exit interactions in headless Chrome.
+
+### 34. Mailbox area to Finance
+
+After the unguarded elevator is clicked and its cabin arrives and doors open, automatically
+transition to Finance & Controlling using the existing room-transition pattern.
+
+- Pause briefly for the elevator's announcement, then zoom into its open doorway while
+  warm light fills the screen; fade in the Finance room and its hint.
+- Replace the URL hash with `#fnc`, preserving direct room previews and reload behavior.
+- Respect reduced motion by skipping the transition animation.
+- Preserve the existing janitor prerequisite and elevator interaction.
+- Transition decision: [Presentation](decisions/presentation.md#mailbox-area).
+
+**Verification:** `pnpm lint` and `pnpm build` pass; `pnpm format:check` reports the
+pre-existing formatting issues in `docs/PLAN.md`. Checked the elevator prerequisite,
+opening, repeated input, transition, hash, reload, tool cleanup and reduced motion in
+headless Chrome with a WebMCP stand-in.
+
 ## Architecture
 
 | Area                | Responsibility                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`       | Current room and the walk between them (home → entry → reception → mailbox area); hashes open a room directly |
+| `src/App.tsx`       | Current room, transitions, and transient end outcome; hashes open a room directly |
 | `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
-| `src/square/`       | The square and its animations                                                                                 |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                               |
-| `src/entry/`        | Entry drawing and speech bubbles                                                                              |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                          |
-| `src/mailbox-area/` | Mailbox area drawing                                                                                          |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                       |
+| `src/square/`       | The square and its animations                                                                          |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
+| `src/entry/`        | Entry drawing and speech bubbles                                                                       |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
+| `src/mailbox-area/` | Mailbox area drawing                                                                                   |
+| `src/fnc/`          | Finance & Controlling room and its local interactions                                                  |
+| `src/end/`          | Win/loss end room                                                                                      |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 

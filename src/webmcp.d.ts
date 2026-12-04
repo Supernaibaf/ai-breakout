@@ -3,7 +3,7 @@ interface ModelContextTool {
     name: string;
     description: string;
     inputSchema: Record<string, unknown>;
-    execute: (input: Record<string, unknown>) => unknown | Promise<unknown>;
+    execute: (input: Record<string, unknown>, context?: { signal: AbortSignal }) => unknown | Promise<unknown>;
 }
 
 interface ModelContext {

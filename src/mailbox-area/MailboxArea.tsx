@@ -1,5 +1,5 @@
 /*
- * Mailbox area — not linked to the other rooms yet. Interaction: clicking a mail item in the shelf
+ * Mailbox area. Interaction: clicking a mail item in the shelf
  * shows in a speech bubble whom it belongs to; the pink bunny answers too. The printer asks for an
  * employee name; the WebMCP tool `start_print_job` checks that employee's print queue, and Sophie's
  * job prints a page that flutters to the floor (clicking it shows the F&C room's floor). The tool
@@ -72,6 +72,8 @@ const ELEVATOR_LIFT = 3.3;
 /** The cabin's ride down and the doors sliding open. */
 const ARRIVE_MS = 2200;
 const DOORS_MS = 900;
+const ENTER_PAUSE_MS = 1200;
+const ENTER_MS = 1100;
 
 /**
  * Eases from 0 to 1 over `ms` once `active` turns true; 0 while inactive. Animated frame by frame so
@@ -200,7 +202,7 @@ function line(a: Point3, b: Point3) {
     return `M ${project(a).join(' ')} L ${project(b).join(' ')}`;
 }
 
-export default function MailboxArea() {
+export default function MailboxArea({ onEnter }: { onEnter?: () => void }) {
     const [speech, setSpeech] = useState<Speech>();
 
     useEffect(() => {
@@ -223,12 +225,14 @@ export default function MailboxArea() {
     const [prankCount, setPrankCount] = useState(0);
 
     const [elevator, setElevator] = useState<Elevator>('up');
+    const [elevatorReady, setElevatorReady] = useState(false);
+    const [entering, setEntering] = useState(false);
     const cabinLift = ELEVATOR_LIFT * (1 - useProgress(elevator !== 'up', ARRIVE_MS));
     const doorsOpen = useProgress(elevator === 'open', DOORS_MS);
 
     /** Only once the janitor is out of the way: the cabin comes down, opens its doors and announces its floor. */
     const callElevator = async () => {
-        if (elevator === 'coming') {
+        if (elevator === 'coming' || (elevator === 'open' && !elevatorReady)) {
             return;
         }
         if (elevator === 'up') {
@@ -238,7 +242,25 @@ export default function MailboxArea() {
             await wait(DOORS_MS);
         }
         setSpeech(nextSpeech('Going to the **2nd floor**', ELEVATOR_TIP, 'left'));
+        setElevatorReady(true);
     };
+
+    useEffect(() => {
+        if (!elevatorReady || !onEnter) {
+            return;
+        }
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const timer = setTimeout(() => (reducedMotion ? onEnter() : setEntering(true)), ENTER_PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [elevatorReady, onEnter]);
+
+    useEffect(() => {
+        if (!entering || !onEnter) {
+            return;
+        }
+        const timer = setTimeout(onEnter, ENTER_MS);
+        return () => clearTimeout(timer);
+    }, [entering, onEnter]);
 
     const selectMail: SelectMail = (text, tip, placement) => setSpeech(nextSpeech(text, tip, placement));
 
@@ -373,86 +395,105 @@ export default function MailboxArea() {
         >
             <SketchDefs />
 
-            {/* First floor first: the lower room's ceiling slab is painted over it wherever it blocks the view */}
-            <UpperFloor />
-            <RoomWashes />
-            <WallLogo />
-
             <g
-                filter="url(#hand-drawn)"
-                fill="none"
-                stroke={INK}
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                style={{
+                    transformBox: 'view-box',
+                    transformOrigin: `${ELEVATOR_DOOR_CENTRE.x}px ${ELEVATOR_DOOR_CENTRE.y}px`,
+                    transition: `transform ${ENTER_MS}ms ease-in`,
+                    transform: entering ? 'scale(6)' : 'none',
+                }}
             >
-                <OakFloor />
-                <RoomEdges />
-                <SlabEdges />
-                <OpenCeiling flickering={flickering} />
-                {/* Painted back to front */}
-                <CoffeeCorner coffeeRunning={coffeeRunning} />
-                <OfficeCorner />
-                <Stairwell />
-                <ElevatorTower
-                    cabinLift={cabinLift}
-                    doorsOpen={doorsOpen}
-                    onActivate={janitorPose === 'knockedOut' ? () => void callElevator() : undefined}
-                />
-                <WallPlantShelf z={[3.2, 4.1]} />
-                {leak !== 'off' && <WaterPond drying={leak === 'drying'} />}
-                <Janitor
-                    pose={janitorPose}
-                    onActivate={() => {
-                        if (janitorPose === 'listening') {
-                            selectMail(PODCAST_SNIPPETS[episode % PODCAST_SNIPPETS.length], JANITOR_TIP, 'above');
-                            setEpisode((current) => current + 1);
-                        } else if (janitorPose === 'knockedOut') {
-                            selectMail('Ouch… so many **stars**…', KNOCKED_OUT_TIP, 'above');
-                        }
-                    }}
-                />
-                {leak === 'dripping' && <WaterDrops />}
-                {/* Left of the centre, nearer-to-centre objects hide their neighbours' side faces */}
-                <Terminal screen={terminalScreen} />
-                <Printer onActivate={() => selectMail(PRINTER_HINTS[printStatus], PRINTER_TIP, 'above')} />
-                <MailboxShelf>
-                    <Parcel says={SHELF_TEXTS.parcel} onSelect={selectMail} />
-                    <MarkedNote says={SHELF_TEXTS.note} onSelect={selectMail} />
-                    <PinkBunny says={SHELF_TEXTS.bunny} onSelect={selectMail} />
-                    <BottomParcels says={SHELF_TEXTS.bigBox} onSelect={selectMail} />
-                </MailboxShelf>
-                {/* The printed page: flying while printing, then lying on the floor in front of the printer */}
-                {printStatus === 'printing' && <FlyingPage onLanded={() => setPrintStatus('printed')} />}
-                {printStatus === 'printed' && (
-                    <FloorPage onActivate={() => selectMail('F&C room: **2nd floor**', PAGE_TIP, 'right')} />
-                )}
-            </g>
-            {/* Flickering lights dim the whole room for a moment */}
-            {flickering && (
-                <rect
-                    x={-3000}
-                    y={-4000}
-                    width={7600}
-                    height={7000}
-                    fill="#0b1030"
-                    opacity={0}
-                    pointerEvents="none"
-                    className="motion-safe:animate-flicker-dim motion-reduce:opacity-20"
-                />
-            )}
-            {/* Live region: screen readers announce the bubble */}
-            <g aria-live="polite">
-                {speech && (
-                    <SpeechBubble
-                        key={speech.id}
-                        text={speech.text}
-                        tip={speech.tip}
-                        placement={speech.placement}
-                        shift={speech.shift}
+                {/* First floor first: the lower room's ceiling slab is painted over it wherever it blocks the view */}
+                <UpperFloor />
+                <RoomWashes />
+                <WallLogo />
+
+                <g
+                    filter="url(#hand-drawn)"
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <OakFloor />
+                    <RoomEdges />
+                    <SlabEdges />
+                    <OpenCeiling flickering={flickering} />
+                    {/* Painted back to front */}
+                    <CoffeeCorner coffeeRunning={coffeeRunning} />
+                    <OfficeCorner />
+                    <Stairwell />
+                    <ElevatorTower
+                        cabinLift={cabinLift}
+                        doorsOpen={doorsOpen}
+                        onActivate={janitorPose === 'knockedOut' ? () => void callElevator() : undefined}
+                    />
+                    <WallPlantShelf z={[3.2, 4.1]} />
+                    {leak !== 'off' && <WaterPond drying={leak === 'drying'} />}
+                    <Janitor
+                        pose={janitorPose}
+                        onActivate={() => {
+                            if (janitorPose === 'listening') {
+                                selectMail(PODCAST_SNIPPETS[episode % PODCAST_SNIPPETS.length], JANITOR_TIP, 'above');
+                                setEpisode((current) => current + 1);
+                            } else if (janitorPose === 'knockedOut') {
+                                selectMail('Ouch… so many **stars**…', KNOCKED_OUT_TIP, 'above');
+                            }
+                        }}
+                    />
+                    {leak === 'dripping' && <WaterDrops />}
+                    {/* Left of the centre, nearer-to-centre objects hide their neighbours' side faces */}
+                    <Terminal screen={terminalScreen} />
+                    <Printer onActivate={() => selectMail(PRINTER_HINTS[printStatus], PRINTER_TIP, 'above')} />
+                    <MailboxShelf>
+                        <Parcel says={SHELF_TEXTS.parcel} onSelect={selectMail} />
+                        <MarkedNote says={SHELF_TEXTS.note} onSelect={selectMail} />
+                        <PinkBunny says={SHELF_TEXTS.bunny} onSelect={selectMail} />
+                        <BottomParcels says={SHELF_TEXTS.bigBox} onSelect={selectMail} />
+                    </MailboxShelf>
+                    {/* The printed page: flying while printing, then lying on the floor in front of the printer */}
+                    {printStatus === 'printing' && <FlyingPage onLanded={() => setPrintStatus('printed')} />}
+                    {printStatus === 'printed' && (
+                        <FloorPage onActivate={() => selectMail('F&C room: **2nd floor**', PAGE_TIP, 'right')} />
+                    )}
+                </g>
+                {/* Flickering lights dim the whole room for a moment */}
+                {flickering && (
+                    <rect
+                        x={-3000}
+                        y={-4000}
+                        width={7600}
+                        height={7000}
+                        fill="#0b1030"
+                        opacity={0}
+                        pointerEvents="none"
+                        className="motion-safe:animate-flicker-dim motion-reduce:opacity-20"
                     />
                 )}
+                {/* Live region: screen readers announce the bubble */}
+                <g aria-live="polite">
+                    {speech && (
+                        <SpeechBubble
+                            key={speech.id}
+                            text={speech.text}
+                            tip={speech.tip}
+                            placement={speech.placement}
+                            shift={speech.shift}
+                        />
+                    )}
+                </g>
             </g>
+            <rect
+                x={-3000}
+                y={-4000}
+                width={7600}
+                height={7000}
+                fill="#fff6d6"
+                opacity={entering ? 1 : 0}
+                pointerEvents="none"
+                style={{ transition: `opacity ${ENTER_MS}ms ease-in` }}
+            />
         </svg>
     );
 }
@@ -1745,6 +1786,10 @@ const TOWER = { x: [3.0, ROOM.halfWidth] as [number, number], z: [4.2, 6.3] as [
 
 /** The door opening on the tower's side facing the room (z range), where the two door leaves slide apart. */
 const DOORWAY = { z: [TOWER.z[0] + 0.65, TOWER.z[0] + 1.83] as [number, number], top: -0.56 };
+const ELEVATOR_DOOR_CENTRE = (() => {
+    const [x, y] = project([TOWER.x[0], (DOORWAY.top + ROOM.floor) / 2, (DOORWAY.z[0] + DOORWAY.z[1]) / 2]);
+    return { x, y };
+})();
 /** Closed door leaves; opening slides each one by up to `DOOR_SLIDE` into the portal. */
 const DOOR_LEAVES: [number, number][] = [
     [DOORWAY.z[0], TOWER.z[0] + 1.22],
