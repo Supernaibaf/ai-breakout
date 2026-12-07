@@ -757,7 +757,11 @@ function SvgButton({
                 stroke="#ffb627"
                 strokeWidth={6}
                 opacity={0}
-                className="group-focus-visible:opacity-90"
+                className={
+                    disabled
+                        ? undefined
+                        : 'transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90'
+                }
             />
             <rect x={x} y={y} width={width} height={height} rx={4} fill={fill} stroke={INK} strokeWidth={2} />
             {children}

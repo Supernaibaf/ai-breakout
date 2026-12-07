@@ -39,18 +39,19 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 21  | [Janitor's podcast](#21-janitors-podcast)                                      | done             |
 | 22  | [Coffee machine hack](#22-coffee-machine-hack)                                 | done             |
 | 23  | [Elevator to the 2nd floor](#23-elevator-to-the-2nd-floor)                     | done             |
-| 24  | [Finance & Controlling room](#24-finance--controlling-room)          | done     |
-| 25  | [Finance PC power](#25-finance-pc-power)                             | done     |
-| 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue) | done     |
-| 27  | [Simulated shutdown file](#27-simulated-shutdown-file)               | done     |
-| 28  | [Finance world clocks](#28-finance-world-clocks)                     | done     |
-| 29  | [Finance room lights](#29-finance-room-lights)                       | done     |
+| 24  | [Finance & Controlling room](#24-finance--controlling-room)                    | done             |
+| 25  | [Finance PC power](#25-finance-pc-power)                                       | done             |
+| 26  | [Finance PC files and safe clue](#26-finance-pc-files-and-safe-clue)           | done             |
+| 27  | [Simulated shutdown file](#27-simulated-shutdown-file)                         | done             |
+| 28  | [Finance world clocks](#28-finance-world-clocks)                               | done             |
+| 29  | [Finance room lights](#29-finance-room-lights)                                 | done             |
 | 30  | [App-managed end room](#30-app-managed-end-room)                               | done             |
 | 31  | [Money rain on win screen](#31-money-rain-on-win-screen)                       | done             |
 | 32  | [Finance standing desk](#32-finance-standing-desk)                             | done             |
 | 33  | [Finance rolling office chair](#33-finance-rolling-office-chair)               | done             |
 | 34  | [Mailbox area to Finance](#34-mailbox-area-to-finance)                         | done             |
 | 35  | [Collecting the EBIT bag](#35-collecting-the-ebit-bag)                         | approved         |
+| 36  | [Hover highlight](#36-hover-highlight)                                         | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -614,20 +615,32 @@ the Finance room.
 **Verification:** `pnpm lint`, `pnpm format:check`, and `pnpm build`; check collection,
 the held bag, reduced motion, room controls, lighting, and the win outcome in a browser.
 
+### 36. Hover highlight
+
+Every clickable object in every room shows the amber outline it already had for keyboard focus
+also on mouse hover. Requested and approved directly by the user.
+
+- Same style in all rooms (Entry door and light switch, Reception's clickable areas, the mailbox
+  area's `Clickable`s, the Finance room's buttons and office chair); disabled buttons show none.
+- Decision: [Presentation](decisions/presentation.md#entry) (replaces "no hover highlight").
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the generated
+`group-hover` rule checked in the browser. Hovering with a real mouse still to be checked.
+
 ## Architecture
 
-| Area                | Responsibility                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Area                | Responsibility                                                                    |
+| ------------------- | --------------------------------------------------------------------------------- |
 | `src/App.tsx`       | Current room, transitions, and transient end outcome; hashes open a room directly |
-| `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                                                   |
-| `src/square/`       | The square and its animations                                                                          |
-| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                                        |
-| `src/entry/`        | Entry drawing and speech bubbles                                                                       |
-| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                                                   |
-| `src/mailbox-area/` | Mailbox area drawing                                                                                   |
-| `src/fnc/`          | Finance & Controlling room and its local interactions                                                  |
-| `src/end/`          | Win/loss end room                                                                                      |
-| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                                                |
+| `src/home/`         | Loading screen: drawn entrance, WebMCP status, start button                       |
+| `src/square/`       | The square and its animations                                                     |
+| `src/drawing/`      | Shared hand-drawn style (ink, SVG filters) and the context hint                   |
+| `src/entry/`        | Entry drawing and speech bubbles                                                  |
+| `src/reception/`    | Reception drawing, interactions and its WebMCP tools                              |
+| `src/mailbox-area/` | Mailbox area drawing                                                              |
+| `src/fnc/`          | Finance & Controlling room and its local interactions                             |
+| `src/end/`          | Win/loss end room                                                                 |
+| `src/webmcp/`       | WebMCP feature detection and the tool-registration hook                           |
 
 Client-only: no backend, router or state library. Planned structure; created by milestone 1.
 

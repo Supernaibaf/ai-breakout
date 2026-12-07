@@ -1603,7 +1603,7 @@ type ShelfItemProps = {
 
 /**
  * A clickable item in the mail shelf: click or Enter/Space shows its text in a bubble on the item's
- * side, the tail pointing at that edge; amber outline on keyboard focus.
+ * side, the tail pointing at that edge; amber outline on hover and keyboard focus.
  */
 function ShelfItem({ label, says, onSelect, box, children }: ShelfItemProps) {
     const select = () => {
@@ -1640,7 +1640,7 @@ type ClickableProps = {
     children: ReactNode;
 };
 
-/** Clickable object like the entry's door: click or Enter/Space activates it; amber outline on keyboard focus. */
+/** Clickable object like the entry's door: click or Enter/Space activates it; amber outline on hover and keyboard focus. */
 function Clickable({ label, onActivate, outline, outlineWidth, children }: ClickableProps) {
     function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -1666,7 +1666,7 @@ function Clickable({ label, onActivate, outline, outlineWidth, children }: Click
                 strokeWidth={outlineWidth}
                 strokeLinejoin="round"
                 opacity={0}
-                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+                className="transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90"
             />
         </g>
     );

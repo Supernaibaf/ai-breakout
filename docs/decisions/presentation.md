@@ -69,9 +69,9 @@ what a tool call did.
   is open and whether the lights are on) and registers the WebMCP tools that change it; `App` only composes the page.
   The neon code is still a prop.
 - Clickable objects have an invisible hit area, `role="button"`, keyboard support
-  (Enter/Space) and a pointer cursor, but no hover highlight (no hints in the room).
-  Exception: keyboard focus (`:focus-visible`) shows an amber marker-style outline around
-  the object, so keyboard users can see where they are. Mouse clicks do not show it.
+  (Enter/Space), a pointer cursor and an amber marker-style outline around the object. The
+  outline shows on mouse hover (`group-hover`) and on keyboard focus (`:focus-visible`), the same
+  style in every room; a disabled button shows neither. A mouse click alone does not keep it.
   Overlays such as the darkness layer use `pointer-events: none` so they never block clicks.
 - The door's hinge is on the right (knob on the left). Opening squeezes the panel towards
   the hinge (`scaleX`, 700 ms) and reveals the lit room behind it: a warm glow fills the
@@ -275,14 +275,14 @@ what a tool call did.
 - Items in the shelf (`ShelfItem`: Annika's parcel, Lukas's "XXX" note, Beat's
   big parcel, and Sophie's pink bunny) are clickable like the entry's door: invisible hit area a
   little larger than the item, `role="button"`, Enter/Space, pointer cursor, amber outline on
-  keyboard focus. A click shows a speech bubble on that item's fixed side (`SHELF_TEXTS`): Lukas
+  hover and keyboard focus. A click shows a speech bubble on that item's fixed side (`SHELF_TEXTS`): Lukas
   above; Annika and Beat to the right; the bunny below ("Bunny for Sophie", one line so
   it fits below the bunny, which sits low in the picture). Owners are shown by first name only,
   without accents, in bold. The tail points at the item's edge on that side. The room is an SVG
   `role="group"` so the buttons are exposed to assistive technology.
 - `Clickable` is the shared clickable wrapper in this room (shelf items, printer, printed page):
   an invisible polygon hit area, `role="button"`, Enter/Space, pointer cursor, and the same polygon
-  as an amber outline on keyboard focus.
+  as an amber outline on hover and keyboard focus.
 - The `Printer` is clickable: its bubble (above it) hints "I need an **employee name** to print the
   last job in the queue." (later "Printing…" and "All done! The page fell on the floor."). The agent
   passes names with `start_print_job` (see [WebMCP](webmcp.md#start_print_job-mailbox-area)).

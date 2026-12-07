@@ -413,13 +413,13 @@ function Door({ open, onClick }: { open: boolean; onClick: () => void }) {
             onKeyDown={handleKeyDown}
             className="group cursor-pointer outline-none"
         >
-            {/* Focus highlight: a marker-style glow around the frame, shown only for keyboard focus */}
+            {/* Highlight: a marker-style glow around the frame, on hover and keyboard focus */}
             <path
                 d="M 676 762 L 676 316 L 924 316 L 924 762"
                 stroke="#ffb627"
                 strokeWidth={12}
                 opacity={0}
-                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+                className="transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90"
             />
             {/* Invisible hit area: the door outline itself has no fill to click on */}
             <rect x={690} y={330} width={220} height={430} fill="none" stroke="none" pointerEvents="all" />
@@ -489,7 +489,7 @@ function LightSwitch({ on, reachable, onToggle }: { on: boolean; reachable: bool
             onKeyDown={activateOnEnterOrSpace(onToggle)}
             className="group cursor-pointer outline-none"
         >
-            {/* Focus highlight, shown only for keyboard focus */}
+            {/* Highlight on hover and keyboard focus */}
             <rect
                 x={604}
                 y={518}
@@ -499,7 +499,7 @@ function LightSwitch({ on, reachable, onToggle }: { on: boolean; reachable: bool
                 stroke="#ffb627"
                 strokeWidth={10}
                 opacity={0}
-                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+                className="transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90"
             />
             {/* Invisible hit area, a little larger than the small switch plate */}
             <rect x={604} y={518} width={48} height={60} fill="none" stroke="none" pointerEvents="all" />

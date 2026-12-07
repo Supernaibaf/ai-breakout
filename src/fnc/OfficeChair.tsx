@@ -143,7 +143,11 @@ export default function OfficeChair({ disabled }: { disabled: boolean }) {
                 stroke="#ffb627"
                 strokeWidth={6}
                 opacity={0}
-                className="group-focus-visible:opacity-90"
+                className={
+                    disabled
+                        ? undefined
+                        : 'transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90'
+                }
             />
             <ellipse cx={0} cy={134} rx={111} ry={24} fill="#74777b" stroke="none" opacity={0.18} />
             <g stroke={INK} strokeWidth={3}>

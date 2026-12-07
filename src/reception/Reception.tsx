@@ -1096,7 +1096,7 @@ function activateOnEnterOrSpace(action: () => void) {
     };
 }
 
-/** Clickable area: button semantics, Enter/Space, an invisible hit `zone` and a keyboard focus outline. */
+/** Clickable area: button semantics, Enter/Space, an invisible hit `zone` and an outline on hover and keyboard focus. */
 function Clickable({
     label,
     zone,
@@ -1120,14 +1120,14 @@ function Clickable({
             onKeyDown={activateOnEnterOrSpace(onActivate)}
             className="group cursor-pointer outline-none"
         >
-            {/* Focus highlight, shown only for keyboard focus */}
+            {/* Highlight on hover and keyboard focus */}
             <rect
                 {...zone}
                 rx={8}
                 stroke="#ffb627"
                 strokeWidth={10}
                 opacity={0}
-                className="transition-opacity duration-150 group-focus-visible:opacity-90"
+                className="transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90"
             />
             <rect {...zone} fill="none" stroke="none" pointerEvents="all" />
             {children}
