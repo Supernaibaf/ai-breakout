@@ -83,7 +83,7 @@ export default function App() {
     }
     return (
         <main key="entry" ref={fadeIn}>
-            <Entry neonCode="987" onEnter={() => walkInto('reception')} />
+            <Entry neonCode="987" />
             <Hint>You are a burglar breaking into Zelkea.</Hint>
         </main>
     );

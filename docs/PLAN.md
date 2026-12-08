@@ -52,6 +52,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 34  | [Mailbox area to Finance](#34-mailbox-area-to-finance)                         | done             |
 | 35  | [Collecting the EBIT bag](#35-collecting-the-ebit-bag)                         | approved         |
 | 36  | [Hover highlight](#36-hover-highlight)                                         | done             |
+| 37  | [No walk-through from the entry](#37-no-walk-through-from-the-entry)           | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -312,6 +313,7 @@ Requested directly by the user (2026-12-03).
 - The URL becomes `#reception` (replaced, no new history entry), so a reload stays in the
   reception; `/#reception` still opens it directly.
 - Reduced motion: no zoom or fade, the room switches at once.
+- The walk-through was removed again by [milestone 37](#37-no-walk-through-from-the-entry).
 - The entry's right wall gets a large Zelkea logo like the reception's, in true perspective
   (lettering included).
 
@@ -626,6 +628,20 @@ also on mouse hover. Requested and approved directly by the user.
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; the generated
 `group-hover` rule checked in the browser. Hovering with a real mouse still to be checked.
+
+### 37. No walk-through from the entry
+
+Requested and approved directly by the user. Replaces the walk-through of
+[milestone 16](#16-entry-to-reception).
+
+- Once the entry's door has opened, the room stays as it is: no zoom into the doorway, no light
+  filling the screen, no switch to the reception. The door stays open and still answers "The door
+  is open." when clicked.
+- The reception is still reached from the home screen (PLAY) or `/#reception`.
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
+`document.modelContext`, `open_door` with the right code leaves the open entry on screen (still
+`#entry` 3.5 s later), checked in a browser.
 
 ## Architecture
 

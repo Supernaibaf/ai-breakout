@@ -84,10 +84,9 @@ what a tool call did.
 - With the lights off, the bot's eyes glow cyan: a copy of the eyes is drawn above the dark
   overlay with the same transform as the bot, so it follows the bot's movement.
 
-- Walking through: starts by itself 0.6 s after the door has finished opening and zooms the whole drawing (scale 6 around
-  the doorway centre, 1.1 s) and fades a warm light (`#fff6d6`) over the screen; then `App`
-  switches to the reception, which fades in. `App` owns only which room is shown; each room
-  keeps its own state. Skipped under reduced motion.
+- No walk-through: once the door has opened, the entry stays as it is (open door, light falling
+  in); it does not lead to the reception (removed in milestone 37). `App` owns only which room
+  is shown; each room keeps its own state.
 - Zelkea logo on the right wall: the reception's purple square, large (about a third of the
   wall height), in true perspective. Its corners come from the right wall's edges and their
   vanishing point, with depth foreshortened for a camera 2.5 wall heights from the back wall.

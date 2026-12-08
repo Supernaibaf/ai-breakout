@@ -16,13 +16,6 @@ const SPEECH_MS = 4000;
 /** How long the door takes to swing open. */
 const DOOR_OPEN_MS = 700;
 
-/** Pause after the door has swung open, so its light can fall into the room before the player walks through. */
-const ENTER_PAUSE_MS = 600;
-/** How long walking through the open door takes: zoom into the doorway while its light fills the screen. */
-const ENTER_MS = 1100;
-/** Centre of the doorway, where the walk-through zoom heads. */
-const DOORWAY_CENTRE = { x: 800, y: 545 };
-
 /** Door panel transform: the hinge is on the right (knob on the left), so opening squeezes the panel to the right. */
 const DOOR_PANEL_STYLE = {
     transformBox: 'view-box',
@@ -64,17 +57,14 @@ function nextSpeech(text: string) {
 type EntryProps = {
     /** Door code shown as neon on the left wall when the lights are off. */
     neonCode: string;
-    /** Called once the player has walked through the door, which starts by itself shortly after it opens. */
-    onEnter?: () => void;
 };
 
-export default function Entry({ neonCode, onEnter }: EntryProps) {
+export default function Entry({ neonCode }: EntryProps) {
     /** Lights on: lamp shines, neon code hidden. Lights off: room dark, neon code visible. */
     const [lightsOn, setLightsOn] = useState(true);
     const [doorSpeech, setDoorSpeech] = useState<Speech>();
     const [doorOpen, setDoorOpen] = useState(false);
     const [botMoved, setBotMoved] = useState(false);
-    const [entering, setEntering] = useState(false);
 
     useEffect(() => {
         if (!doorSpeech) {
@@ -87,26 +77,6 @@ export default function Entry({ neonCode, onEnter }: EntryProps) {
     function handleDoorClick() {
         setDoorSpeech(nextSpeech(doorOpen ? 'The door is open.' : "You can't unlock electronic locks."));
     }
-
-    // As soon as the door has opened, the player walks through by themselves: after a short pause the room
-    // zooms into the doorway while its light fills the screen (skipped under reduced motion).
-    useEffect(() => {
-        if (!doorOpen || !onEnter) {
-            return;
-        }
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const timer = setTimeout(() => (reducedMotion ? onEnter() : setEntering(true)), DOOR_OPEN_MS + ENTER_PAUSE_MS);
-        return () => clearTimeout(timer);
-    }, [doorOpen, onEnter]);
-
-    // Hand over to the next room once the walk-through animation has finished
-    useEffect(() => {
-        if (!entering || !onEnter) {
-            return;
-        }
-        const timer = setTimeout(onEnter, ENTER_MS);
-        return () => clearTimeout(timer);
-    }, [entering, onEnter]);
 
     useEffect(() => {
         const modelContext = document.modelContext;
@@ -209,81 +179,60 @@ export default function Entry({ neonCode, onEnter }: EntryProps) {
                 </linearGradient>
             </defs>
 
-            {/* Everything zooms into the doorway when the player walks through the open door */}
-            <g
-                style={{
-                    transformBox: 'view-box',
-                    transformOrigin: `${DOORWAY_CENTRE.x}px ${DOORWAY_CENTRE.y}px`,
-                    transition: `transform ${ENTER_MS}ms ease-in`,
-                    transform: entering ? 'scale(6)' : 'none',
-                }}
-            >
-                {/* Colour washes under the ink lines */}
-                <g filter="url(#wash)" opacity={0.9}>
-                    <polygon points="-3000,-4000 4600,-4000 4600,-1792 1040,220 560,220 -3000,-1792" fill="#f3e7cf" />
-                    <polygon points="-3000,-1792 560,220 560,760 -1943,3000 -3000,3000" fill="#b9d6e3" />
-                    <polygon points="4600,-1792 1040,220 1040,760 3543,3000 4600,3000" fill="#a6c8da" />
-                    <polygon points="560,220 1040,220 1040,760 560,760" fill="#d6e8ef" />
-                    <polygon points="-1943,3000 3543,3000 1040,760 560,760" fill="#d8b28a" />
-                    {/* Dark doorway behind the door panel, visible once the door swings open */}
-                    <polygon points="690,760 690,330 910,330 910,760" fill="#2b2b3a" />
-                    <polygon
-                        points="690,760 690,330 910,330 910,760"
-                        fill="#c4553b"
-                        style={{ ...DOOR_PANEL_STYLE, transform: doorOpen ? 'scaleX(0.22)' : 'none' }}
-                    />
-                    {lightsOn && <polygon points="222,336 290,322 470,820 60,860" fill="url(#lamp-light)" />}
-                </g>
-
-                <g
-                    filter="url(#hand-drawn)"
-                    fill="none"
-                    stroke={INK}
-                    strokeWidth={4}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                >
-                    {/* Room edges */}
-                    <path d="M -3000 -1792 L 560 220 L 560 760 L -1943 3000" />
-                    <path d="M 4600 -1792 L 1040 220 L 1040 760 L 3543 3000" />
-                    <path d="M 560 220 L 1040 220" />
-                    <path d="M 560 760 L 1040 760" />
-
-                    <Door open={doorOpen} onClick={handleDoorClick} />
-                    <LightSwitch on={lightsOn} reachable={botMoved} onToggle={() => setLightsOn((on) => !on)} />
-                    <WallLamp on={lightsOn} />
-                    {/* Drawn after the switch so it hides it until it drives away */}
-                    <CleaningBot moved={botMoved} />
-                </g>
-                <ZelkeaLogo />
-
-                <rect
-                    x={-3000}
-                    y={-4000}
-                    width={7600}
-                    height={7000}
-                    fill="#0b1030"
-                    opacity={lightsOn ? 0 : 0.85}
-                    pointerEvents="none"
+            {/* Colour washes under the ink lines */}
+            <g filter="url(#wash)" opacity={0.9}>
+                <polygon points="-3000,-4000 4600,-4000 4600,-1792 1040,220 560,220 -3000,-1792" fill="#f3e7cf" />
+                <polygon points="-3000,-1792 560,220 560,760 -1943,3000 -3000,3000" fill="#b9d6e3" />
+                <polygon points="4600,-1792 1040,220 1040,760 3543,3000 4600,3000" fill="#a6c8da" />
+                <polygon points="560,220 1040,220 1040,760 560,760" fill="#d6e8ef" />
+                <polygon points="-1943,3000 3543,3000 1040,760 560,760" fill="#d8b28a" />
+                {/* Dark doorway behind the door panel, visible once the door swings open */}
+                <polygon points="690,760 690,330 910,330 910,760" fill="#2b2b3a" />
+                <polygon
+                    points="690,760 690,330 910,330 910,760"
+                    fill="#c4553b"
+                    style={{ ...DOOR_PANEL_STYLE, transform: doorOpen ? 'scaleX(0.22)' : 'none' }}
                 />
-                {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
-                <DoorLight open={doorOpen} />
-                <BotEyesGlow moved={botMoved} visible={!lightsOn} />
-                <NeonCode code={neonCode} visible={!lightsOn} />
-                {/* Live region: screen readers announce what the door says */}
-                <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
+                {lightsOn && <polygon points="222,336 290,322 470,820 60,860" fill="url(#lamp-light)" />}
             </g>
-            {/* The light behind the door fills the screen as the player steps through */}
+
+            <g
+                filter="url(#hand-drawn)"
+                fill="none"
+                stroke={INK}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                {/* Room edges */}
+                <path d="M -3000 -1792 L 560 220 L 560 760 L -1943 3000" />
+                <path d="M 4600 -1792 L 1040 220 L 1040 760 L 3543 3000" />
+                <path d="M 560 220 L 1040 220" />
+                <path d="M 560 760 L 1040 760" />
+
+                <Door open={doorOpen} onClick={handleDoorClick} />
+                <LightSwitch on={lightsOn} reachable={botMoved} onToggle={() => setLightsOn((on) => !on)} />
+                <WallLamp on={lightsOn} />
+                {/* Drawn after the switch so it hides it until it drives away */}
+                <CleaningBot moved={botMoved} />
+            </g>
+            <ZelkeaLogo />
+
             <rect
                 x={-3000}
                 y={-4000}
                 width={7600}
                 height={7000}
-                fill="#fff6d6"
-                opacity={entering ? 1 : 0}
+                fill="#0b1030"
+                opacity={lightsOn ? 0 : 0.85}
                 pointerEvents="none"
-                style={{ transition: `opacity ${ENTER_MS}ms ease-in` }}
             />
+            {/* Above the dark overlay: light from the room behind the door stays bright when the lights are off */}
+            <DoorLight open={doorOpen} />
+            <BotEyesGlow moved={botMoved} visible={!lightsOn} />
+            <NeonCode code={neonCode} visible={!lightsOn} />
+            {/* Live region: screen readers announce what the door says */}
+            <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
         </svg>
     );
 }
