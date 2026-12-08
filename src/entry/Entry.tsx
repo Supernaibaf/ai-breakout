@@ -216,7 +216,6 @@ export default function Entry({ neonCode }: EntryProps) {
                 {/* Drawn after the switch so it hides it until it drives away */}
                 <CleaningBot moved={botMoved} />
             </g>
-            <ZelkeaLogo />
 
             <rect
                 x={-3000}
@@ -234,109 +233,6 @@ export default function Entry({ neonCode }: EntryProps) {
             {/* Live region: screen readers announce what the door says */}
             <g aria-live="polite">{doorSpeech && <SpeechBubble key={doorSpeech.id} text={doorSpeech.text} />}</g>
         </svg>
-    );
-}
-
-/** Right wall edges: from the back wall's corners (1040, 220) and (1040, 760) towards the viewer. */
-const WALL_TOP_SLOPE = (-1792 - 220) / (4600 - 1040);
-const WALL_BOTTOM_SLOPE = (3000 - 760) / (3543 - 1040);
-/** Where the right wall's edges meet: the vanishing point of its horizontal lines. */
-const WALL_VANISHING_X = 1040 + (760 - 220) / (WALL_TOP_SLOPE - WALL_BOTTOM_SLOPE);
-/** Screen distance from the vanishing point per pixel of wall height (constant in one-point perspective). */
-const WALL_SPREAD = (1040 - WALL_VANISHING_X) / 540;
-/** Camera distance to the back wall in wall heights: sets how strongly depth is foreshortened. */
-const CAMERA_DISTANCE = 2.5;
-
-/** Logo on the right wall: its front edge's screen x, its size and its top edge in wall heights. */
-const WALL_LOGO = { frontX: 1520, size: 0.32, top: 0.75 };
-
-/**
- * Screen point for a point on the logo, in logo units: x 0–100 from its back edge to its front
- * edge, y 0–100 from top to bottom. Depth is converted with real perspective, so equal steps
- * along the wall get wider towards the viewer.
- */
-function wallLogoPoint(logoX: number, logoY: number) {
-    const focal = CAMERA_DISTANCE * 540;
-    const frontDepth = (WALL_SPREAD * focal) / (WALL_LOGO.frontX - WALL_VANISHING_X);
-    const depth = frontDepth + WALL_LOGO.size * (1 - logoX / 100);
-    const x = WALL_VANISHING_X + (WALL_SPREAD * focal) / depth;
-    const wallHeight = (x - WALL_VANISHING_X) / WALL_SPREAD;
-    const wallBottom = 760 + WALL_BOTTOM_SLOPE * (x - 1040);
-    const height = WALL_LOGO.top - (logoY / 100) * WALL_LOGO.size;
-    return { x, y: wallBottom - height * wallHeight };
-}
-
-/** SVG matrix that draws logo units around (logoX, logoY) onto the wall: the local slice of the perspective. */
-function wallLogoMatrix(logoX: number, logoY: number) {
-    const origin = wallLogoPoint(logoX, logoY);
-    const right = wallLogoPoint(logoX + 1, logoY);
-    const down = wallLogoPoint(logoX, logoY + 1);
-    return `matrix(${right.x - origin.x} ${right.y - origin.y} ${down.x - origin.x} ${down.y - origin.y} ${origin.x} ${origin.y})`;
-}
-
-/** Approximate glyph widths (in em) of the logo font, to place each letter on its own. */
-const GLYPH_WIDTHS: Record<string, number> = {
-    z: 0.48,
-    ü: 0.56,
-    h: 0.56,
-    l: 0.29,
-    k: 0.52,
-    e: 0.55,
-    m: 0.83,
-    p: 0.56,
-    o: 0.55,
-    w: 0.76,
-    r: 0.41,
-    i: 0.29,
-    n: 0.56,
-    g: 0.5,
-    d: 0.56,
-    s: 0.43,
-    a: 0.53,
-    I: 0.28,
-    ',': 0.25,
-    '.': 0.25,
-    ' ': 0.3,
-};
-
-/** One line of logo text, centred on logo x 50; every letter gets its own perspective matrix. */
-function WallLogoText({ text, baseline, fontSize }: { text: string; baseline: number; fontSize: number }) {
-    const widths = [...text].map((char) => (GLYPH_WIDTHS[char] ?? 0.55) * fontSize);
-    const total = widths.reduce((sum, width) => sum + width, 0);
-    let x = 50 - total / 2;
-    return [...text].map((char, i) => {
-        const centre = x + widths[i] / 2;
-        x += widths[i];
-        return (
-            <text
-                className={'select-none'}
-                key={i}
-                transform={wallLogoMatrix(centre, baseline)}
-                fontSize={fontSize}
-                textAnchor="middle"
-            >
-                {char}
-            </text>
-        );
-    });
-}
-
-/** Zelkea logo on the right wall, like the reception's: a purple square in the wall's perspective. */
-function ZelkeaLogo() {
-    const corners = [
-        [0, 0],
-        [100, 0],
-        [100, 100],
-        [0, 100],
-    ].map(([x, y]) => wallLogoPoint(x, y));
-    return (
-        <g aria-label="Zelkea logo" role="img">
-            <polygon points={corners.map(({ x, y }) => `${x},${y}`).join(' ')} fill="#9461a9" />
-            <g fontFamily="'Trebuchet MS', sans-serif" fill="#ffffff">
-                <WallLogoText text="zelkea" baseline={57.5} fontSize={27.5} />
-                <WallLogoText text="Ideas, engineered." baseline={75} fontSize={9.8} />
-            </g>
-        </g>
     );
 }
 

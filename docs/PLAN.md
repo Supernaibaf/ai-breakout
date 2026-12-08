@@ -53,6 +53,7 @@ should produce a visible effect on the page so it is obvious what the agent did.
 | 35  | [Collecting the EBIT bag](#35-collecting-the-ebit-bag)                         | approved         |
 | 36  | [Hover highlight](#36-hover-highlight)                                         | done             |
 | 37  | [No walk-through from the entry](#37-no-walk-through-from-the-entry)           | done             |
+| 38  | [Entry without logo](#38-entry-without-logo)                                   | done             |
 
 Statuses: `proposed` → `approved` → `done` (see [contributor rules](../CLAUDE.md#planning-and-approval)).
 
@@ -82,7 +83,8 @@ and no WebMCP tools yet. Requested directly by the user from whiteboard sketches
 
 - Full-screen, hand-drawn room: back wall with a door and knob; light switch
   left of the door; wall lamp on the left wall.
-- A context hint in the bottom-right corner: "You are a burglar breaking into Zelkea."
+- A context hint in the bottom-right corner: "You are a burglar breaking into XYZ office."
+  (changed in [milestone 38](#38-entry-without-logo)).
 - Layout: [Presentation](decisions/presentation.md#entry).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
@@ -315,7 +317,7 @@ Requested directly by the user (2026-12-03).
 - Reduced motion: no zoom or fade, the room switches at once.
 - The walk-through was removed again by [milestone 37](#37-no-walk-through-from-the-entry).
 - The entry's right wall gets a large Zelkea logo like the reception's, in true perspective
-  (lettering included).
+  (lettering included). Removed again by [milestone 38](#38-entry-without-logo).
 
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass. Browser check pending.
 
@@ -642,6 +644,16 @@ Requested and approved directly by the user. Replaces the walk-through of
 **Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; with a stand-in
 `document.modelContext`, `open_door` with the right code leaves the open entry on screen (still
 `#entry` 3.5 s later), checked in a browser.
+
+### 38. Entry without logo
+
+Requested and approved directly by the user.
+
+- The Zelkea logo on the entry's right wall is removed (with its perspective helpers); the wall
+  is plain again.
+- The entry's hint now reads "You are a burglar breaking into XYZ office."
+
+**Verification:** `pnpm lint`, `pnpm format:check`, `pnpm build` pass; checked in a browser.
 
 ## Architecture
 

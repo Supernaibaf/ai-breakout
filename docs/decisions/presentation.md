@@ -87,11 +87,8 @@ what a tool call did.
 - No walk-through: once the door has opened, the entry stays as it is (open door, light falling
   in); it does not lead to the reception (removed in milestone 37). `App` owns only which room
   is shown; each room keeps its own state.
-- Zelkea logo on the right wall: the reception's purple square, large (about a third of the
-  wall height), in true perspective. Its corners come from the right wall's edges and their
-  vanishing point, with depth foreshortened for a camera 2.5 wall heights from the back wall.
-  Each letter is placed with its own SVG matrix (the local slice of the perspective), since
-  SVG has no projective transform.
+- No logo on the right wall (removed in milestone 38); the room's hint reads "You are a burglar
+  breaking into XYZ office."
 
 ## Speech bubbles
 
