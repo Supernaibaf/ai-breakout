@@ -17,6 +17,8 @@ with pnpm, linted with oxlint and formatted with oxfmt.
 - Tailwind v4 through `@tailwindcss/vite`; CSS entry is `src/index.css`.
 - TypeScript is pinned to 6.0.x. The pin was made for `typescript-eslint`, which is no longer
   installed since the switch to oxlint; upgrading to TypeScript 7 is open.
+- GitHub Pages deploys `dist/` via `.github/workflows/deploy-pages.yml`; its build sets Vite's
+  base path to `/ai-breakout/` while local builds use the default root path.
 
 ## Lint and format
 
